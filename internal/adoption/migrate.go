@@ -26,9 +26,60 @@ type migration struct {
 	managed                                map[string][]string
 }
 
+// encoding/json matches struct keys case-insensitively. Check the original
+// member names at each control-bearing object before decoding into structs.
+func exactLegacyKeys(obj map[string]json.RawMessage, names ...string) error {
+	for _, key := range slices.Sorted(maps.Keys(obj)) {
+		for _, name := range names {
+			if key != name && strings.EqualFold(key, name) {
+				return fmt.Errorf("ambiguous legacy field %q (expected %q)", key, name)
+			}
+		}
+	}
+	return nil
+}
+
+func validateLegacyKeys(data []byte) (map[string]json.RawMessage, error) {
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal(data, &root); err != nil {
+		return nil, err
+	}
+	if err := exactLegacyKeys(root, "schema_version", "starter", "components", "host", "skill_source", "adr_policy"); err != nil {
+		return nil, err
+	}
+	for _, entry := range []struct {
+		key    string
+		fields []string
+	}{{"starter", []string{"version", "release", "repository", "revision"}}, {"adr_policy", []string{"mode"}}} {
+		if raw, ok := root[entry.key]; ok {
+			var obj map[string]json.RawMessage
+			if err := json.Unmarshal(raw, &obj); err != nil {
+				return nil, err
+			}
+			if err := exactLegacyKeys(obj, entry.fields...); err != nil {
+				return nil, err
+			}
+		}
+	}
+	var parts []map[string]json.RawMessage
+	if err := json.Unmarshal(root["components"], &parts); err != nil {
+		return nil, err
+	}
+	for _, part := range parts {
+		if err := exactLegacyKeys(part, "name", "repository", "revision"); err != nil {
+			return nil, err
+		}
+	}
+	return root, nil
+}
+
 func readMigration(dir string, data, history []byte) (migration, string, string, error) {
 	m := migration{dir: dir, components: map[string]bool{}}
 	if err := validateJSON(data); err != nil {
+		return m, "", "", err
+	}
+	extra, err := validateLegacyKeys(data)
+	if err != nil {
 		return m, "", "", err
 	}
 	var lock struct {
@@ -80,10 +131,6 @@ func readMigration(dir string, data, history []byte) (migration, string, string,
 		m.components[c.Name] = true
 	}
 	m.provenance, _ = json.Marshal(map[string]string{"repository": m.origin, "revision": m.revision, "snapshot": snapshot, "version": s.Version})
-	var extra map[string]json.RawMessage
-	if err := json.Unmarshal(data, &extra); err != nil {
-		return m, "", "", err
-	}
 	// Keep the original starter and component metadata alongside project extensions.
 	for _, k := range []string{"schema_version", "host", "skill_source"} {
 		delete(extra, k)
@@ -202,12 +249,28 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 			return block("unsupported legacy host " + h + " requires explicit supported target")
 		}
 	}
-	// Observe discovery scopes before enabling a native gz-skills source.
-	for _, h := range s.Hosts {
-		scope := ".agents/skills"
-		if h == "claude" {
-			scope = ".claude/skills"
+	// Bind all selected discovery scopes, including the historical Codex surface.
+	var scopes []string
+	if slices.Contains(s.Hosts, "codex") {
+		scopes = append(scopes, ".agents/skills", ".codex/skills")
+	}
+	if slices.Contains(s.Hosts, "claude") {
+		scopes = append(scopes, ".claude/skills")
+		const path = ".claude/settings.local.json"
+		overlay, e := read(path)
+		if e != nil {
+			return block(e.Error())
 		}
+		if overlay.Kind != "absent" {
+			if overlay.Kind != "file" {
+				return block("unsafe Claude local settings")
+			}
+			if err := m.checkClaudeOverlay(overlay.Data, nativeKeys("claude", target, payload)); err != nil {
+				return block(path + ": " + err.Error())
+			}
+		}
+	}
+	for _, scope := range scopes {
 		entries, e := read(scope)
 		if e != nil {
 			return block(e.Error())
@@ -216,8 +279,9 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 			return block("invalid skill discovery directory " + scope)
 		}
 		for _, name := range slices.Sorted(maps.Keys(entries.Children)) {
-			if strings.HasPrefix(name, "gzs-") {
-				return block("ambiguous local gz-skills source in " + scope)
+			skill := entries.Children[name].Children["SKILL.md"]
+			if strings.HasPrefix(name, "gzs-") || vendoredSkillHeader(skill.Data) {
+				return block("ambiguous local gz-skills source in " + scope + "/" + name)
 			}
 		}
 	}
@@ -291,4 +355,24 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 	slices.Sort(plan.Observations)
 	plan.Changes = append(plan.Changes, change.New(dir, "retire", "save original legacy state in private journal", legacy, change.Absent()))
 	return plan, nil
+}
+
+// Read only the front matter so a reference in the body of an unrelated
+// project skill does not make it a duplicate gz-skills installation.
+func vendoredSkillHeader(data []byte) bool {
+	text := bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n"))
+	front, ok := bytes.CutPrefix(text, []byte("---\n"))
+	if !ok {
+		return false
+	}
+	header, _, ok := bytes.Cut(front, []byte("\n---"))
+	if !ok {
+		return false
+	}
+	for line := range strings.SplitSeq(string(header), "\n") {
+		if name, ok := strings.CutPrefix(line, "name:"); ok {
+			return strings.HasPrefix(strings.Trim(strings.TrimSpace(name), "'\""), "gzs-")
+		}
+	}
+	return false
 }

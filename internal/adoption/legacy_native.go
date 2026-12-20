@@ -53,7 +53,15 @@ func (m migration) stripNative(host string, data []byte) ([]byte, error) {
 			source, ref = table["source"], table["ref"]
 		} else {
 			nested, _ := table["source"].(map[string]any)
-			if len(table) > 2 || len(nested) != 3 || nested["source"] != "git" || table["autoUpdate"] != nil && table["autoUpdate"] != false {
+			for _, field := range slices.Sorted(maps.Keys(table)) {
+				if field != "source" && field != "autoUpdate" {
+					return nil, fmt.Errorf("unowned legacy catalog field %s.%s", m.market, field)
+				}
+			}
+			if auto, exists := table["autoUpdate"]; exists && auto != false {
+				return nil, fmt.Errorf("conflicting legacy catalog %s.autoUpdate", m.market)
+			}
+			if len(nested) != 3 || nested["source"] != "git" {
 				return nil, fmt.Errorf("conflicting legacy catalog %s", m.market)
 			}
 			source, ref = nested["url"], nested["ref"]
@@ -176,4 +184,45 @@ func dropJSONEntry(data []byte, group, key string) ([]byte, error) {
 		first = false
 	}
 	return nil, fmt.Errorf("missing legacy JSON key %s", key)
+}
+
+func (m migration) checkClaudeOverlay(data []byte, want Groups) error {
+	doc, err := parseNative("claude", data)
+	if err != nil {
+		return err
+	}
+	if doc == nil {
+		return fmt.Errorf("expected settings object")
+	}
+	names := map[string]bool{}
+	for identity := range want["enabledPlugins"] {
+		name, _, _ := strings.Cut(identity, "@")
+		names[name] = true
+	}
+	for _, group := range []string{"enabledPlugins", "extraKnownMarketplaces"} {
+		raw, exists := doc[group]
+		if !exists {
+			continue
+		}
+		entries, ok := raw.(map[string]any)
+		if !ok {
+			return fmt.Errorf("invalid local settings group %s", group)
+		}
+		for _, key := range slices.Sorted(maps.Keys(entries)) {
+			value := entries[key]
+			if expected, owned := want[group][key]; owned {
+				if !reflect.DeepEqual(expected, value) {
+					return fmt.Errorf("conflicting local %s.%s", group, key)
+				}
+				continue
+			}
+			if group == "enabledPlugins" {
+				name, source, _ := strings.Cut(key, "@")
+				if (source == m.market || names[name]) && value != false {
+					return fmt.Errorf("duplicate local plugin %s", key)
+				}
+			}
+		}
+	}
+	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -17,7 +18,17 @@ func TestMigrateLegacyShapes(t *testing.T) {
 	} {
 		t.Run(tc.rev, func(t *testing.T) {
 			tree, r, p := fixture(t)
-			record := `{"schema_version":1,"starter":{` + tc.version + `,"repository":"https://github.com/tvproductions/` + tc.repo + `.git","revision":"` + tc.rev + `"},"components":[],"invented":"orchard"}`
+			origin := "https://github.com/tvproductions/" + tc.repo + ".git"
+			parts := `[{"name":"superpowers","repository":"https://example.invalid/orchard/superpowers","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","enabled_by_default":true,"invented_note":"keep"},{"name":"gz-skills","repository":"https://example.invalid/orchard/gz-skills","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","enabled_by_default":false}]`
+			original := "[marketplaces.\"skills-first-starter\"]\nsource_type = \"git\"\nsource = \"" + origin + "\"\nref = \"" + tc.rev + "\"\n" + `[plugins."superpowers@skills-first-starter"]
+enabled = true
+[plugins."gz-skills@skills-first-starter"]
+enabled = false
+[project]
+name = "orchard" # retain spelling
+`
+			put(t, filepath.Join(tree.Root, hostPaths["codex"]), original)
+			record := `{"schema_version":1,"starter":{` + tc.version + `,"repository":"https://github.com/tvproductions/` + tc.repo + `.git","revision":"` + tc.rev + `"},"components":` + parts + `,"invented":"orchard"}`
 			put(t, filepath.Join(tree.Root, ".skills-first/bundle.lock.json"), record)
 			put(t, filepath.Join(tree.Root, "AGENTS.md"), "See .skills-first/")
 			skill := filepath.Join(tree.Root, ".agents/skills/update-gz-template/SKILL.md")
@@ -61,6 +72,26 @@ func TestMigrateLegacyShapes(t *testing.T) {
 			if err != nil || !strings.Contains(string(lock.MigratedFrom), tc.rev) || !strings.Contains(string(lock.LegacyExtra), "orchard") {
 				t.Fatal(lock, err)
 			}
+			var carried struct{ Components []map[string]any }
+			var expected []map[string]any
+			if err := json.Unmarshal(lock.LegacyExtra, &carried); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal([]byte(parts), &expected); err != nil || !reflect.DeepEqual(carried.Components, expected) {
+				t.Fatal(carried, err)
+			}
+			native, err := os.ReadFile(filepath.Join(tree.Root, hostPaths["codex"]))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, token := range []string{p.Marketplace, "superpowers@" + p.Marketplace, "gz-skills@" + p.Marketplace, `name = "orchard" # retain spelling`} {
+				if !strings.Contains(string(native), token) {
+					t.Fatal("missing native entry", token)
+				}
+			}
+			if strings.Contains(string(native), "skills-first-starter") {
+				t.Fatal("historical catalog still present")
+			}
 			saved, err := os.ReadFile(result.Locations[len(result.Locations)-1])
 			if err != nil || !json.Valid(saved) {
 				t.Fatal(err)
@@ -74,16 +105,18 @@ func TestMigrateLegacyShapes(t *testing.T) {
 			if err := json.Unmarshal(saved, &journal); err != nil {
 				t.Fatal(err)
 			}
-			installed, restorable := false, false
+			installed, restorable, nativeSaved := false, false, false
 			for _, step := range journal.Steps {
 				switch step.Path {
+				case hostPaths["codex"]:
+					nativeSaved = string(step.Original.Data) == original
 				case LockPath:
 					installed = true
 				case ".skills-first/bundle.lock.json":
 					restorable = installed && string(step.Original.Data) == record
 				}
 			}
-			if !restorable {
+			if !restorable || !nativeSaved {
 				t.Fatal("missing ordered before-image")
 			}
 			if _, err := os.Stat(filepath.Join(tree.Root, ".skills-first")); !os.IsNotExist(err) {
@@ -191,5 +224,76 @@ name = 'orchard' # keep this comment
 		if err != nil || strings.Contains(string(data), "skills-first-starter") || !strings.Contains(string(data), p.Marketplace) || !strings.Contains(string(data), "orchard") {
 			t.Fatal(host, string(data), err)
 		}
+	}
+}
+
+func TestMigrationReviewedScopes(t *testing.T) {
+	for _, tc := range []struct{ name, path, contents, host string }{
+		{"active legacy overlay", ".claude/settings.local.json", `{"enabledPlugins":{"superpowers@skills-first-starter":true}}`, "claude"},
+		{"target override", ".claude/settings.local.json", `{"enabledPlugins":{"superpowers@gzglite-0-1-0":false}}`, "claude"},
+		{"old catalog project field", ".claude/settings.json", `{"extraKnownMarketplaces":{"skills-first-starter":{"source":{"source":"git","url":"https://github.com/tvproductions/skills-first-starter.git","ref":"88928b2c6c663e37f739c80376dae42b5d8e5b4e"},"project":"keep"}}}`, "claude"},
+		{"codex skill", ".codex/skills/gzs-orchard/SKILL.md", "---\nname: gzs-orchard\n---\n", "codex"},
+		{"renamed skill", ".agents/skills/orchard/SKILL.md", "---\nname: gzs-original\n---\n", "codex"},
+		{"ambiguous host", ".skills-first/bundle.lock.json", strings.Replace(orchardLock, `"starter"`, `"host":"opencode","Host":"codex","starter"`, 1), "codex"},
+		{"ambiguous starter", ".skills-first/bundle.lock.json", strings.Replace(orchardLock, `"version"`, `"Version":"1.2.3","version"`, 1), "codex"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tree, r, p := fixture(t)
+			put(t, filepath.Join(tree.Root, ".skills-first/bundle.lock.json"), orchardLock)
+			path := filepath.Join(tree.Root, tc.path)
+			put(t, path, tc.contents)
+			plan, err := Migrate(tree, r, p, Selection{Hosts: []string{tc.host}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			result, err := plan.Preview(tree)
+			if err != nil || result.Status != "blocked" || result.Fingerprint != "" || len(result.Changes) > 0 {
+				t.Fatal(result.Status, result.Findings, err)
+			}
+			data, err := os.ReadFile(path)
+			if err != nil || string(data) != tc.contents {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(tree.Root, ".gzglite")); !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+func TestMigrateOverlayReviewBindsBytes(t *testing.T) {
+	tree, r, p := fixture(t)
+	put(t, filepath.Join(tree.Root, ".skills-first/bundle.lock.json"), orchardLock)
+	path := filepath.Join(tree.Root, ".claude/settings.local.json")
+	build := func() (change.Plan, error) { return Migrate(tree, r, p, Selection{Hosts: []string{"claude"}}) }
+	put(t, path, `{"project":"orchard"}`)
+	plan, err := build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	review, err := plan.Preview(tree)
+	if err != nil || review.Fingerprint == "" {
+		t.Fatal(review, err)
+	}
+	put(t, path, `{"project":"pear"}`)
+	if _, err := (change.Engine{Tree: tree}).Apply(t.Context(), review.Fingerprint, build); err == nil {
+		t.Fatal("stale overlay accepted")
+	}
+	if _, err := os.Stat(filepath.Join(tree.Root, LockPath)); !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	plan, err = build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	review, err = plan.Preview(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (change.Engine{Tree: tree}).Apply(t.Context(), review.Fingerprint, build); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != `{"project":"pear"}` {
+		t.Fatal("overlay changed", err)
 	}
 }
