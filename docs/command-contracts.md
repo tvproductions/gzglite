@@ -1,9 +1,9 @@
 # Adoption and command contracts
 
-These are planning inputs for the Go CLI. The command names in issue #21
-are the intended shared interface. Details from GZ Lite describe the parity
-reference. The Go design must establish exact syntax, state, and verification
-where the historical planning left them open.
+These are design inputs for the Go CLI. Its first-release command scope is
+approved in [ADR-0001 edition 1](decisions/ADR-0001-001-select-first-release-command-scope.md).
+Details from GZ Lite describe the parity reference. The remaining Go design
+establishes exact syntax, state, and verification where needed.
 
 The [implementation crosswalk](parity-reference.md) links the exact upstream
 commands and tests used for comparison.
@@ -12,15 +12,15 @@ commands and tests used for comparison.
 
 | Surface | Intended behavior |
 | --- | --- |
-| Fresh adoption | Set up the managed project configuration for a new Go project. Carry the reference behaviors for configuration preview, repository-scoped native activation, status, and explicit profile selection into the Go design. |
+| `configure`, `status`, `version` | Preview and apply fresh project configuration, inspect repository-managed state and selected hosts, and identify the running CLI. |
 | `migrate` | Read a recognized legacy starter lock, identify the source revision, preview the move to `.gzglite/`, and apply the reviewed transformation. |
 | `freshen` | Reconcile an existing Go-tier adoption to a reviewed target release, including owned manifests, update guidance, and component pins. Give project-owned findings to the project for review. |
 | `project-settings inspect`, `initialize`, and `select` | Inspect settings, initialize when absent, or explicitly select the project mode using the shared settings contract. |
-| `portability` | Run read-only Go-tier portability checks and return actionable findings. Tracked line endings were the first proposed check. |
+| `portability` | Inspect line endings in the selected Git index and report tracked CRLF and mixed endings in scope. Distinguish clean results, findings, and invalid or unavailable inspection. |
 | `vendor` | Offer the reviewed snapshot route when a project uses vendored skills. The reference surface is `list`, `install`, `status`, `update`, and `propagate`. |
 | `catalog check` | Validate a skills catalog, including skill inventory, references, router coverage, native invocation policy, and relevant version and pin agreement. |
-| Release integrity | Check version, package and manifest identities, component pins, and evidence for the exact Go tier release. |
-| `baseline diff` and `verify` | Draft candidates for assessment and verification of an existing Go project. The first-release boundary is still open. |
+| `release check` | Check version, package and manifest identities, component pins, and evidence for the exact Go tier release. |
+| `baseline diff` and `verify` | Compare existing project artifacts with the Go baseline without writes or code execution. Run the Go checks explicitly through `verify` and report each applicable result. |
 
 [Go-tier scope](https://github.com/tvproductions/gzlite/issues/21) · [Reference command contracts](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/superpowers/specs/2026-11-27-gzlite-rename-and-tool-split-design.md#5-gzlite-0140-commands)
 

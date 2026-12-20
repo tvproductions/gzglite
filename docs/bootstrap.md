@@ -1,5 +1,11 @@
 # Development bootstrap
 
+Start with `gz-atlas` for orientation to GovZero principles and the portfolio.
+In GZ Go Lite, the maintainer approves consequential choices, the repository
+preserves the reviewed intent and evidence, and adopters approve changes to
+their own projects. Keep the development procedure proportionate to the work.
+[Public GovZero command doctrine](https://www.gzkit.org/governance/GovZero/command-doctrine/)
+
 GZ Go Lite uses Superpowers and gz-skills while its own Go tooling and
 engineering baseline are being established. The development workflow applies
 to this repository now. The maintainer identifies gz-skills and Superpowers
@@ -27,15 +33,17 @@ belong to the Go project's reviewed scope and activation.
 
 ## Establish the Go-owned baseline
 
-The Go design should select and verify the supported Go runtime, dependency and
-module policy, repository checks, CLI distribution, and release platforms. The
-first implementation plan can then attach its checks to normal Go entry points
-and run the [release qualification cases](qualification.md) through an installed
-artifact. Keep the Go adopter-facing CLI and the publisher's local development
-scripts in their respective scopes. The local scripting language remains open.
-Python is a candidate when the project reviews those scripts. The development
-stack can continue to supply feature workflows and portable engineering
-disciplines as the Go tier gains its own capabilities.
+The approved [Go engineering baseline](decisions/ADR-0002-001-select-go-engineering-baseline.md)
+and [platform policy](decisions/ADR-0003-001-select-distribution-and-platform-support.md)
+set the runtime, dependency and module policy, repository checks, CLI distribution,
+and release platforms. The implementation plan will attach those checks to
+normal Go entry points and run the [release qualification cases](qualification.md)
+through an installed artifact. Keep the Go adopter-facing CLI and the publisher's
+development tooling in their respective scopes. Go is a prerequisite for
+adopter development and the default for helpers on either side. Use standard
+Go and Git commands for simple tasks and `go run` for Go helpers distributed
+as source. The development stack continues to supply feature workflows and
+portable engineering disciplines as the Go tier gains its own capabilities.
 
 The [first-release pins](sources.md#first-release-component-pins) describe the
 original adopter bundle decision. The tools available for developing this

@@ -1,10 +1,48 @@
 # Proposed first-release design
 
-The intended first release is GZ Go Lite `0.1.0`. The recorded scope and decisions below provide the starting point for reviewing the Go design.
+The intended first release is GZ Go Lite `0.1.0`. The recorded scope and approved
+decisions below govern the remaining release design.
+
+Review the [0.1.0 release design](superpowers/specs/2026-12-20-gzglite-0.1.0-release-design.md)
+and its [proposal for interrupted-write recovery](superpowers/specs/2026-12-20-gzglite-0.1.0-decisions/ADR-0004-001-recover-interrupted-project-changes.md).
+The [parity roadmap](roadmap.md) sequences later GZ Lite outcomes for separate
+Go review and qualification.
+The [design-review handoff](handoffs/2026-12-20-gzglite-0.1.0-design-review.md)
+records the current resume point.
+
+## Approved architectural decisions
+
+The maintainer approved edition 1 of each decision on December 20, 2026.
+[GZ Lite issue #21](https://github.com/tvproductions/gzlite/issues/21)
+
+- [ADR-0001, command scope](decisions/ADR-0001-001-select-first-release-command-scope.md)
+- [ADR-0002, Go engineering baseline](decisions/ADR-0002-001-select-go-engineering-baseline.md)
+- [ADR-0003, distribution and supported platforms](decisions/ADR-0003-001-select-distribution-and-platform-support.md)
 
 ## Purpose and ownership
 
-The November 27 plan gave the GovZero skills stack a permanent Go tier. The Go CLI should make deterministic project operations repeatable and reviewable. It should cover both starting a Go project and updating a project that already uses the skills stack. The Go project owns its runtime, tooling, verification policy, and product code. GZ Lite supplies a reviewed behavioral reference for shared features.
+GZ Go Lite is the Go tier of the lightweight GovZero portfolio. GovZero
+principles govern both its product behavior and its engineering practice. The
+CLI previews adoption changes and binds migration and freshening to the inputs
+the adopter reviewed. The project preserves human decisions and records
+verification evidence for the exact artifacts it qualifies. Start with `gz-atlas`
+for GovZero orientation.
+
+Go and Git are prerequisites for the adopter's development environment. Use
+the approved Go toolchain for project development, verification, and any
+source-run helpers deployed with the tier.
+
+The portfolio's other language tier is GZ Lite. It serves Python projects in
+tandem with gz-skills and Superpowers Backplane. The tiers' repositories,
+implementations, workflows, component activation, and releases are independent.
+
+The Go CLI makes deterministic project operations repeatable and reviewable
+for both new Go repositories and projects that already use the skills stack.
+Go module conventions, project layout, tooling, and verification define the
+adopter experience. GZ Go Lite monitors GZ Lite's published behavior and
+mirrors adopter outcomes that fit the Go ecosystem. GZ Lite `v0.14.1` supplies
+the first-release behavioral reference. Use the [parity review](feature-parity.md)
+to assess later public changes and document Go's own behavior.
 
 | Owner | Responsibility |
 | --- | --- |
@@ -26,15 +64,27 @@ The [approved tool ownership ADR](https://github.com/tvproductions/gzlite/blob/3
 
 [Release order](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/superpowers/specs/2026-11-27-gzlite-rename-and-tool-split-design.md#3-release-train-m) · [Go design handoff](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/handoffs/2026-11-28-gzglite-design-continuation.md#confirmed-release-scope)
 
-## Decisions still open in the design
+## Release design review
 
-| Decision | Recorded proposal or question |
-| --- | --- |
-| Assessment of an existing Go project | Use `baseline diff` and `verify` for the first release. Defer `backport` and structural takeover to separate strict-hexagonal work. The maintainer had yet to resolve this scope call when the handoff was saved. |
-| Portability rules | Start with tracked-file line-ending inspection. Specify Go-specific checks, input scope, findings, and exit behavior before treating it as the first-release contract. |
-| Distribution and host coverage | The draft proposed Windows CI with PowerShell. Confirm whether macOS or Linux must also pass before release, which native hosts to qualify on each OS, and how users install the Go CLI. |
-| Go engineering baseline | Set the supported Go family and patch policy, tool and dependency policy, module conventions, and project verification commands for an actual Go consumer. |
-| Local development scripts | Choose script tooling when the repository has a concrete need. Python remains an option. The Go adopter-facing CLI and local development scripts are distinct decisions. |
-| Command and artifact parity | Settle the Go command and state contracts, shared history fixture, native manifests, parity records, and release evidence against the exact Python-tier reference. |
+The release design proposes CLI flags, state and output schemas, a recovery
+boundary, native manifests, and embedded history provenance. It distinguishes
+the implementer's deployed `.gzglite/` support from publisher-only helpers.
+Review it against the [command contracts](command-contracts.md) and the
+[approved platform matrix](qualification.md#release-matrix).
 
-The handoff calls for reviewing the reconciled Go design before implementation. Where the reconciled design requires a new architectural decision, preserve approval of the exact decision edition before dependent work. [Unresolved decisions and authority](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/handoffs/2026-11-28-gzglite-design-continuation.md#resume-here)
+The handoff calls for separate review of the reconciled Go design before
+implementation. Preserve approval of the exact edition for any new
+architectural decision before dependent work.
+[Design handoff](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/handoffs/2026-11-28-gzglite-design-continuation.md#resume-here)
+
+## Architectural decision approval
+
+Agent transcription from the December 20, 2026 GZ Go Lite design-review
+conversation. The three linked proposals were each presented as edition 1.
+The human maintainer replied to that review request:
+
+> Now, for your adrs: adr0001, yes; adr-0002, yes; adr-0003, yes.
+
+Each current ADR links to the exact reviewed proposal and records its content
+hash. The current records add approval metadata and adjust relative links for
+their location in `docs/decisions/`.

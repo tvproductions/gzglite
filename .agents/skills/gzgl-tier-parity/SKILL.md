@@ -12,13 +12,15 @@ counterpart source or release relevant to the change. GZ Lite is
 [the Python counterpart](https://github.com/tvproductions/gzlite).
 
 Compare inputs, outputs, preserved state, side effects, failure cases, and
-completion evidence. Record whether the behavior should match, use a Go-specific
-implementation with equivalent behavior, stay language-specific, or be deferred.
+completion evidence. Use idiomatic Go conventions for the adopter experience
+and preserve shared formats where compatibility requires them. Record whether
+the behavior should match, use a Go-specific implementation with equivalent
+behavior, stay language-specific, or be deferred.
 Identify the reviewed versions or commits and the reason for any difference.
 Treat proposed behavior and verified released behavior as distinct evidence.
 
-Record the decision in the owning design, issue, or release record. Link Go-side
-improvements that may apply to GZ Lite so the Python project can review them.
+Record the decision in the owning Go design, issue, or release record. Cite the
+published GZ Lite evidence and document Go-side behavior in the same record.
 For an authorized local change, verify the affected behavior with Go-owned
 commands and carry the result into the owning workflow. Keep releases, engineering
 policy, and decisions with their owners. A parity review gives no authority to

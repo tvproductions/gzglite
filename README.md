@@ -6,7 +6,8 @@ The project is in planning. The intended first release is `0.1.0`. The November 
 
 | Document | Contents |
 | --- | --- |
-| [First-release design](docs/design.md) | Purpose, ownership, planned scope, historical decisions, and open questions. |
+| [First-release design](docs/design.md) | The `0.1.0` proposal, approved scope, and decisions for review. |
+| [Parity roadmap](docs/roadmap.md) | Sequence for mirroring later published GZ Lite behavior in Go. |
 | [Development bootstrap](docs/bootstrap.md) | Use Superpowers and gz-skills while establishing the project-owned Go tooling. |
 | [Adoption and command contracts](docs/command-contracts.md) | Intended CLI, project state, migration behavior, and owner boundaries. |
 | [Feature parity with GZ Lite](docs/feature-parity.md) | Fixed first-release baseline, ongoing review of changes in both projects, and recorded differences. |
