@@ -43,3 +43,14 @@ The Go-side entries describe intended scope.
 | Existing-project assessment | Assess existing state and preserve project ownership and behavior. | `baseline diff` and `verify` cover assessment and execution. `backport` is deferred. |
 
 [Go-tier scope](https://github.com/tvproductions/gzlite/issues/21) · [Tool ownership ADR](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/decisions/ADR-0008-003-tools-move-to-tier-packages.md)
+
+## Parity exclusions
+
+X-Plane and XPPython3 are outside GZ Go Lite's scope. GZ Lite's separate
+Python 3.12 baseline, dependency lock and scans, and embedded-host checks
+address requirements of its Python adopter path. GZ Go Lite has one Go
+engineering baseline and no simulator-specific adoption, tooling, or
+qualification path. Its generic legacy migration still recognizes the approved
+tagged `v0.6.0` lock identity through the same path as other recognized locks.
+[Published Python baseline](reference/gzlite/v0.30.0/docs/baseline-policy.md#scheduled-dependency-scanning) ·
+[Legacy fixture identities](parity-reference.md#legacy-migration-cases)

@@ -32,7 +32,11 @@ commands and tests used for comparison.
 4. Preserve project-owned guidance, recognized extra lock keys, extra catalogs, and configured hosts. For tier-owned files, preserve locally edited copies and report where they are saved. Surface old skill references in project-owned Markdown for the adopter to review. The reference refuses unsafe or ambiguous state such as conflicting legacy directories, links, an unreadable or unknown lock, or gzkit ownership.
 5. Check the resulting state and lock against the target release. Review the project diff and preserved files. Run verification and check fresh native discovery separately. Preview `freshen` independently of `migrate`.
 
-The two original Go cases were the `windows-health` untagged 0.3.2 lock and the `xplane-health` v0.6.0 lock. Use invented fixtures to reproduce their shapes. A real adopter keeps its own approval, project instructions, and acceptance process. [Reference migration procedure](https://github.com/tvproductions/gzlite/blob/a1992c659d15ee5b5c7f97ec0cb5989a216c5c58/docs/migrating-from-gz-starter.md) · [Go acceptance inputs](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/handoffs/2026-11-28-gzglite-design-continuation.md#confirmed-release-scope)
+Exercise the untagged 0.3.2 and tagged v0.6.0 lock shapes with invented ordinary
+Go fixtures through the same migration command. A real adopter keeps its own
+approval, project instructions, and acceptance process.
+[Legacy fixture identities](parity-reference.md#legacy-migration-cases) ·
+[Reference migration procedure](https://github.com/tvproductions/gzlite/blob/a1992c659d15ee5b5c7f97ec0cb5989a216c5c58/docs/migrating-from-gz-starter.md)
 
 ## Project settings and skill discovery
 

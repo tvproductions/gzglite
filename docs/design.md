@@ -4,7 +4,7 @@ The intended first release is GZ Go Lite `0.1.0`. The recorded scope and approve
 decisions below govern the remaining release design.
 
 Review the [0.1.0 release design](superpowers/specs/2026-12-20-gzglite-0.1.0-release-design.md)
-and its [proposal for interrupted-write recovery](superpowers/specs/2026-12-20-gzglite-0.1.0-decisions/ADR-0004-001-recover-interrupted-project-changes.md).
+and its [decision for interrupted-write recovery, ADR-0004 edition 2](decisions/ADR-0004-002-recover-interrupted-project-changes.md).
 The [parity roadmap](roadmap.md) sequences later GZ Lite outcomes for separate
 Go review and qualification.
 The [design-review handoff](handoffs/2026-12-20-gzglite-0.1.0-design-review.md)
@@ -12,12 +12,13 @@ records the current resume point.
 
 ## Approved architectural decisions
 
-The maintainer approved edition 1 of each decision on December 20, 2026.
+The maintainer approved these editions on December 20, 2026.
 [GZ Lite issue #21](https://github.com/tvproductions/gzlite/issues/21)
 
-- [ADR-0001, command scope](decisions/ADR-0001-001-select-first-release-command-scope.md)
-- [ADR-0002, Go engineering baseline](decisions/ADR-0002-001-select-go-engineering-baseline.md)
-- [ADR-0003, distribution and supported platforms](decisions/ADR-0003-001-select-distribution-and-platform-support.md)
+- [ADR-0001 edition 1, command scope](decisions/ADR-0001-001-select-first-release-command-scope.md)
+- [ADR-0002 edition 1, Go engineering baseline](decisions/ADR-0002-001-select-go-engineering-baseline.md)
+- [ADR-0003 edition 1, distribution and supported platforms](decisions/ADR-0003-001-select-distribution-and-platform-support.md)
+- [ADR-0004 edition 2, interrupted-write recovery](decisions/ADR-0004-002-recover-interrupted-project-changes.md)
 
 ## Purpose and ownership
 
@@ -57,6 +58,7 @@ The [approved tool ownership ADR](https://github.com/tvproductions/gzlite/blob/3
 ## Recorded first-release scope
 
 - Implement the Go tier from the behavioral reference in GZ Lite `v0.14.1`. Use `gzglite` for the CLI, `.gzglite/` for tier state, `gzglite-0-1-0` for the first release marketplace, and `gzgl-` for tier skills, starting with `gzgl-update`.
+- Use the single Go engineering baseline. X-Plane and XPPython3 support belong to GZ Lite's Python path. See [parity exclusions](feature-parity.md#parity-exclusions).
 - Cover a fresh Go adopter, direct migration from the earlier GZ Starter state, reviewed updates within the Go tier, project settings, portability, skill vendoring, catalog validation, and release integrity.
 - Use the exact `v0.14.1` companion component pins for the first Go release. Superpowers and gz-skills are enabled in that pinned bundle. Superpowers Backplane is pinned with activation deferred. See [the pinned bundle and follow-on sequence](sources.md#first-release-component-pins).
 - Preserve the portable fallback supplied by gz-skills `v0.15.0`. The November 28 handoff schedules dedicated Go language references through gz-skills after the initial Go tier release, followed by a later aligned tier pin.
@@ -88,3 +90,25 @@ The human maintainer replied to that review request:
 Each current ADR links to the exact reviewed proposal and records its content
 hash. The current records add approval metadata and adjust relative links for
 their location in `docs/decisions/`.
+
+### ADR-0004 edition 2 approval
+
+Agent transcription from the December 20, 2026 GZ Go Lite design-review
+conversation. After presenting [ADR-0004 edition 2](superpowers/specs/2026-12-20-gzglite-0.1.0-decisions/ADR-0004-002-recover-interrupted-project-changes.md),
+the assistant asked, “Do you approve ADR-0004 edition 2 as drafted?” The
+GZ Go Lite maintainer replied:
+
+> approve
+
+## Release design approval
+
+Agent transcription from the December 20, 2026 GZ Go Lite design review. After
+the assistant asked, “Do you approve the full `0.1.0` release design as
+drafted?” the maintainer replied:
+
+> yes, approve as drafted
+
+The approved text was [the `0.1.0` release design](superpowers/specs/2026-12-20-gzglite-0.1.0-release-design.md).
+Its exact reviewed bytes are preserved as Git blob
+`fd29e0e2f60c5e9308c4fa1f997ce12eb8c94380`, with SHA-256
+`f3f9e695fd83cc616709adcf0dd9f7f4ee780a9bd5898fbf148a22f2c09b052d`.

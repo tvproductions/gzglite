@@ -31,6 +31,8 @@ scope and release decisions. Upstream version numbers identify evidence.
   builds, and testing come from Go conventions. Python's `uv`, Ruff, ty,
   `src/` layout, and `pydantic-settings` stay with GZ Lite. Mirror an observable
   engineering outcome when the Go case calls for it.
+- Keep X-Plane and XPPython3 in the Python tier across all milestones.
+  [Parity exclusions](feature-parity.md#parity-exclusions)
 - Keep `gzglite` as the first-release executable. Consider `gzgl` as a later
   convenience alias alongside the `gzl` precedent in `v0.29.0`. A Go release
   with an alias should prove both names reach the same installed behavior.

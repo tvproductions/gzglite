@@ -22,14 +22,16 @@ to qualify the fresh Go consumer. Release qualification is pending.
 | --- | --- |
 | Fresh Go project | Run the installed CLI in a disposable Go repository. Review the configuration preview and resulting project files, state directory, bundle lock, and status. Verify the selected component revisions and run the project's Go checks. |
 | Legacy untagged starter revision | Use an invented fixture with the documented 0.3.2 lock shape. Verify historical revision resolution, stable preview, preservation of edits, and direct migration to the Go tier. |
-| Legacy tagged starter revision | Exercise the v0.6.0 lock shape through the same reviewed migration. Inspect the rewritten lock, project manifests, and preserved files. |
+| Legacy tagged starter revision | Use an invented ordinary Go repository with the v0.6.0 lock shape. Exercise the same reviewed migration and inspect the rewritten lock, project manifests, and preserved files. |
 | Preview and drift | Repeat the same preview and compare outputs and fingerprints. Change one input and verify that applying the former preview stops without writes. Exercise local edits, additional catalogs, unknown revisions, and ambiguous or invalid state. |
+| Interrupted-write recovery | Under [ADR-0004 edition 2](decisions/ADR-0004-002-recover-interrupted-project-changes.md#confirmation), exercise recovery preview and apply, reject stale and forward fingerprints, show zero recovery writes when a path conflicts at preflight, and recover remaining paths after a second interruption. |
 | Freshen | Update a Go-tier fixture to a reviewed immutable release identity, independently review its fingerprint, and confirm preserved local edits and reported project-owned findings. |
 | Baseline assessment | Compare a disposable Go project with the baseline. Observe matches, gaps, and checks requiring execution. Confirm assessment makes zero writes and executes zero project code. |
 | Go verification | Run the approved Go checks on a disposable consumer with actual Go source and a test. Observe explicit failure for an unsupported toolchain, formatting drift, and a failed test. |
 | Profile settings | Cover a new pending settings file, explicit selection, repeated valid operations, unsupported or malformed input, and the existing gzkit and unsafe filesystem boundaries. |
 | Portability | Exercise each selected Go check with clean, finding, and invalid-input fixtures. Confirm that inspection preserves the input files. |
 | Skill distribution | Verify the exact advertised catalog and modes. Observe installed source identity, project scope, and fresh-session discovery on each supported native host. Verify the outside-project control and preserve user-scoped settings. |
+| Switch to vendoring | In a project configured for Codex and Claude, preview and apply the pinned copies, one vendor lock, and the project plugin settings together. Show one selected source per host, refusal after drift, and restoration of both the skill files and host settings after interruption. |
 | Vendoring | Run with a pinned local source fixture, verify tree hashes and lock provenance, and exercise drift preservation and the managed-plugin duplication boundary. |
 | Release integrity | Compare the tag, binary or other selected distribution, declared version, embedded data, and component pins. Verify the published artifact in a disposable project and retain the actual host and platform coverage. |
 

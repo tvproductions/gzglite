@@ -23,10 +23,11 @@ The [frozen release data](reference/gzlite/v0.14.1/src/gzlite/resources/release_
 has exact identities for both approved fixture inputs. The untagged Windows
 case is `88928b2c6c663e37f739c80376dae42b5d8e5b4e`. History associates it with
 release context `v0.3.0` and its own snapshot, `0.3.2-fb451ef629db`. The tagged
-X-Plane case uses `v0.6.0` at `c0a6945b2170e1cf5bee3e80738916f5b62d13a5`.
-Use those records to construct invented public fixtures and verify that
-migration chooses the correct files for each source identity. Keep fixture
-acceptance separate from an actual project's migration.
+case uses `v0.6.0` at `c0a6945b2170e1cf5bee3e80738916f5b62d13a5`. Use both
+records to construct invented ordinary Go fixtures and verify that migration
+chooses the correct files for each source identity. Keep fixture acceptance
+separate from an actual project's migration.
+[Parity exclusions](feature-parity.md#parity-exclusions)
 
 ## Later parity candidates
 

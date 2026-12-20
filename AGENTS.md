@@ -21,7 +21,8 @@ and prefer standard Go commands and Go source for development helpers.
 Use the repo-local [gzgl-tier-parity skill](.agents/skills/gzgl-tier-parity/SKILL.md)
 when a feature affects a shared contract with GZ Lite. Document applicable
 differences and give each repository ownership of its implementation and
-release.
+release. Keep X-Plane and XPPython3 support in the Python tier. See the
+[parity exclusions](docs/feature-parity.md#parity-exclusions).
 
 Resolve the open Go design decisions before implementing dependent behavior.
 Keep bootstrap tooling distinct from the [planned release bundle](docs/sources.md#first-release-component-pins).
