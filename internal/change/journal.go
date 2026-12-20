@@ -430,3 +430,11 @@ func (e Engine) write(ctx context.Context, n string, from Identity, to Image, st
 	}
 	return syncDir(parent)
 }
+
+// Active observes writer exclusion without creating a lock file.
+func (e Engine) Active() (bool, error) {
+	if err := boundaries(e.Tree); err != nil {
+		return false, err
+	}
+	return probeLock(filepath.Join(e.Tree.GitDir, "gzglite.lock"))
+}

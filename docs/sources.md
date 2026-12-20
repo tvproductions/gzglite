@@ -29,3 +29,14 @@ The November 27 design grouped the Go references with the Go-tier work. The Nove
 ## Standalone draft checkpoint
 
 The public handoffs name the early `2026-11-27-gzg-starter-design.md` and the newer `2026-11-28-gzglite-design.md`. The November 28 handoff records SHA-256 `901198d2638ed9e24aa74f71dae9f195035e5ef7f36ed372f2b82ea484b6abe7` for the newer draft. It says the drafts were kept outside the GZ Lite checkout. The tracked handoff and issue supply the reconstructable scope and unresolved decisions. The draft itself was unavailable when these documents were assembled. The [first-release design](design.md) therefore records the recovered requirements and open questions for review.
+
+## Publisher TOML dependency
+
+Go Lite uses the MIT-licensed `github.com/pelletier/go-toml/v2` v2.4.3 to
+validate the complete Codex configuration before and after scoped edits. Go's
+standard library has no TOML decoder. The module requires Go 1.21 and adds no
+transitive modules or cgo requirement. Review upgrades against the project
+configuration fixtures, including malformed TOML, existing comments, and
+conflicting plugin sources. Go module checksums pin the reviewed dependency.
+[Upstream release](https://github.com/pelletier/go-toml/releases/tag/v2.4.3) ·
+[Go dependency policy](decisions/ADR-0002-001-select-go-engineering-baseline.md)

@@ -21,12 +21,18 @@ const (
 // It returns 0 on success, 1 for a finding or blocked operation, and 2 for
 // invalid invocation or unusable input.
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	return run(ctx, args, stdout, stderr, bundle.ResolveRelease)
+}
+
+func run(ctx context.Context, args []string, stdout, stderr io.Writer, resolve resolver) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: gzglite version [--json]")
+		fmt.Fprintln(stderr, "usage: gzglite <version|configure|status> [options]")
 		return exitInvalid
 	}
 
 	switch args[0] {
+	case "configure", "status":
+		return runAdoption(ctx, args[0], args[1:], stdout, stderr, resolve)
 	case "version":
 		return runVersion(args[1:], stdout, stderr)
 	default:

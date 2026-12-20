@@ -130,3 +130,30 @@ func createPrivate(n string) (*os.File, error) {
 	}
 	return f, nil
 }
+
+func probeLock(name string) (bool, error) {
+	p, err := syscall.UTF16PtrFromString(name)
+	if err != nil {
+		return false, err
+	}
+	h, err := syscall.CreateFile(p, syscall.GENERIC_READ, syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, syscall.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err == syscall.Errno(32) {
+		return true, nil
+	}
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	f := os.NewFile(uintptr(h), name)
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return false, err
+	}
+	if unsafeEntry(info) || !info.Mode().IsRegular() {
+		return false, fmt.Errorf("unsafe lock %s", name)
+	}
+	return false, nil
+}

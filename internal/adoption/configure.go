@@ -1,0 +1,143 @@
+package adoption
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+
+	"github.com/tvproductions/gzglite/internal/bundle"
+	"github.com/tvproductions/gzglite/internal/change"
+	"github.com/tvproductions/gzglite/internal/worktree"
+)
+
+type Selection struct {
+	Hosts       []string
+	SkillSource string
+	Skills      []string
+	All         bool
+}
+
+func Configure(tree worktree.Tree, target bundle.Release, payload bundle.Payload, s Selection) (change.Plan, error) {
+	hosts := slices.Clone(s.Hosts)
+	slices.Sort(hosts)
+	hosts = slices.Compact(hosts)
+	p := change.Plan{Operation: "configure", From: "unadopted", To: target.Version, Target: target.Repository + "@" + target.Commit + ":" + target.PayloadSHA256, Options: map[string]string{"hosts": strings.Join(hosts, ","), "skill_source": "native"}, Inputs: map[string]change.Identity{}}
+	block := func(msg string) (change.Plan, error) { p.Changes = nil; p.Findings = []string{msg}; return p, nil }
+	if !validRelease(target) || payload.Digest != target.PayloadSHA256 {
+		return p, fmt.Errorf("invalid target identity")
+	}
+	if len(hosts) == 0 || s.SkillSource != "" && s.SkillSource != "native" || s.All || len(s.Skills) > 0 {
+		return p, fmt.Errorf("configure requires selected native hosts")
+	}
+	read := func(path string) (change.Image, error) {
+		i, err := change.Capture(tree, path)
+		if err == nil {
+			p.Inputs[path] = i.Identity()
+		}
+		return i, err
+	}
+	if err := checkOwner(tree); err != nil {
+		return block(err.Error())
+	}
+	p.Inputs[".gzkit"] = change.Absent().Identity()
+	for _, path := range []string{".gz-starter/bundle.lock.json", ".skills-first/bundle.lock.json"} {
+		i, err := read(path)
+		if err != nil {
+			return p, err
+		}
+		if i.Kind != "absent" {
+			return block("existing project ownership at " + path)
+		}
+	}
+	old, err := read(LockPath)
+	if err != nil {
+		return p, err
+	}
+	l := Lock{SchemaVersion: 1, Tier: "gzglite", Release: target, Hosts: hosts, SkillSource: "native"}
+	for _, c := range payload.Components {
+		l.Components = append(l.Components, Component{c.Name, c.Repository, c.Release, c.Revision, c.EnabledByDefault})
+	}
+	add := func(path string, before change.Image, after []byte, diff string) {
+		if before.Kind == "file" && bytes.Equal(after, before.Data) {
+			return
+		}
+		mode := fs.FileMode(0644)
+		action := "create"
+		if before.Kind == "file" {
+			mode = before.Mode
+			action = "update"
+		}
+		c := change.New(path, action, "configure project adoption", before, change.File(after, mode))
+		c.Diff = diff
+		p.Changes = append(p.Changes, c)
+	}
+	readme, err := fs.ReadFile(payload.Files, "managed/README.md")
+	if err != nil {
+		return p, err
+	}
+	ri, err := read(ReadmePath)
+	if err != nil {
+		return p, err
+	}
+	if ri.Kind != "absent" && (old.Kind == "absent" || !bytes.Equal(ri.Data, readme)) {
+		return block("existing managed README requires review")
+	}
+	add(ReadmePath, ri, readme, string(readme))
+	l.Managed = append(l.Managed, Managed{Path: ReadmePath, SHA256: change.File(readme, 0644).Identity().SHA256})
+	for _, h := range hosts {
+		path := hostPaths[h]
+		if path == "" {
+			return p, fmt.Errorf("unsupported host %q", h)
+		}
+		i, err := read(path)
+		if err != nil {
+			return p, err
+		}
+		if i.Kind != "absent" && i.Kind != "file" {
+			return block("unsafe native path " + path)
+		}
+		keys := nativeKeys(h, target, payload)
+		after, err := patchNative(h, i.Data, i.Kind == "absent", keys)
+		if err != nil {
+			return block(path + ": " + err.Error())
+		}
+		diff, _ := json.MarshalIndent(keys, "", "  ")
+		add(path, i, after, string(diff))
+		l.Managed = append(l.Managed, Managed{Path: path, Keys: keys})
+	}
+	data, err := json.MarshalIndent(l, "", "  ")
+	if err != nil {
+		return p, err
+	}
+	data = append(data, '\n')
+	if old.Kind != "absent" {
+		previous, err := DecodeLock(old.Data)
+		if err != nil {
+			return p, err
+		}
+		p.From = previous.Release.Version
+		if !reflect.DeepEqual(previous, l) || len(p.Changes) > 0 {
+			return block("existing adoption requires freshen")
+		}
+		return p, nil
+	}
+	add(LockPath, old, data, string(data))
+	return p, nil
+}
+
+func checkOwner(tree worktree.Tree) error {
+	_, err := os.Lstat(filepath.Join(tree.Root, ".gzkit"))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return fmt.Errorf("conflicting project ownership at .gzkit")
+}
