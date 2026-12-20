@@ -10,7 +10,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tvproductions/gzglite/internal/adoption"
 	"github.com/tvproductions/gzglite/internal/bundle"
+	"github.com/tvproductions/gzglite/internal/change"
+	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
 func TestConfigureRouting(t *testing.T) {
@@ -135,5 +138,77 @@ func TestMigrateRouting(t *testing.T) {
 	out.Reset()
 	if code := run(t.Context(), append(args, "--apply", "--fingerprint", preview.Fingerprint), &out, &diag, resolve); code != 0 {
 		t.Fatal(code, diag.String())
+	}
+}
+
+func TestFreshenRouting(t *testing.T) {
+	root := t.TempDir()
+	if err := exec.Command("git", "init", "-q", root).Run(); err != nil {
+		t.Fatal(err)
+	}
+	tree, err := worktree.Open(t.Context(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := bundle.Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := bundle.Release{Version: "0.0.8", Commit: strings.Repeat("8", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: strings.Repeat("9", 64)}
+	previous := p
+	previous.Digest = old.PayloadSHA256
+	previous.Marketplace = "gzglite-0-0-8"
+	build := func() (change.Plan, error) {
+		return adoption.Configure(tree, old, previous, adoption.Selection{Hosts: []string{"codex"}})
+	}
+	plan, err := build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := plan.Fingerprint(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = (change.Engine{Tree: tree}).Apply(t.Context(), token, build); err != nil {
+		t.Fatal(err)
+	}
+	resolve := func(context.Context, string) (bundle.Release, error) {
+		return bundle.Release{Version: "0.1.0", Commit: strings.Repeat("a", 40), Repository: old.Repository, PayloadSHA256: p.Digest}, nil
+	}
+	args := []string{"freshen", "--project", root}
+	call := func(code int, extra ...string) change.Result {
+		t.Helper()
+		var out, diag bytes.Buffer
+		if got := run(t.Context(), append(args, extra...), &out, &diag, resolve); got != code {
+			t.Fatalf("exit %d: %s %s", got, out.String(), diag.String())
+		}
+		var r change.Result
+		if out.Len() > 0 {
+			if e := json.Unmarshal(out.Bytes(), &r); e != nil {
+				t.Fatal(e)
+			}
+		}
+		return r
+	}
+	preview := call(0)
+	if preview.From != old.Version || preview.To != "0.1.0" || preview.Operation != "freshen" || preview.Fingerprint == "" {
+		t.Fatal(preview)
+	}
+	path := filepath.Join(root, adoption.ReadmePath)
+	if err := os.WriteFile(path, []byte("local orchard instructions"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	call(1, "--apply", "--fingerprint", preview.Fingerprint)
+	b, e := os.ReadFile(path)
+	if e != nil || string(b) != "local orchard instructions" {
+		t.Fatal(string(b), e)
+	}
+	preview = call(0)
+	result := call(0, "--apply", "--fingerprint", preview.Fingerprint)
+	if result.Status != "completed" || len(result.Locations) == 0 {
+		t.Fatal(result)
+	}
+	if again := call(0); len(again.Changes) != 0 {
+		t.Fatal(again)
 	}
 }

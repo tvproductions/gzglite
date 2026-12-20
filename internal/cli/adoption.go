@@ -92,6 +92,9 @@ func runAdoption(ctx context.Context, op string, args []string, out, diag io.Wri
 			return fail(exitBlocked, e)
 		}
 		build := func() (change.Plan, error) {
+			if op == "freshen" {
+				return adoption.Freshen(tree, target, payload, selection)
+			}
 			if op == "migrate" {
 				return adoption.Migrate(tree, target, payload, selection)
 			}

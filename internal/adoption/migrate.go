@@ -281,7 +281,7 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 	}
 	if slices.Contains(s.Hosts, "claude") {
 		scopes = append(scopes, ".claude/skills")
-		if e := m.checkClaudeOverlay(overlay, nativeKeys("claude", target, payload)); e != nil {
+		if e := overlay.check(m.market, nativeKeys("claude", target, payload)); e != nil {
 			return block(localClaudePath + ": " + e.Error())
 		}
 	}
@@ -300,7 +300,7 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 			}
 		}
 	}
-	plan, err := installNative(tree, target, payload, s, &m)
+	plan, err := installNative(tree, target, payload, s, "migrate", &m)
 	if err != nil || len(plan.Findings) > 0 {
 		return plan, err
 	}
@@ -327,8 +327,28 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 			plan.Changes = append(plan.Changes, change.New(path, "retire", "save legacy managed file in private journal", i, change.Absent()))
 		}
 	}
+	err = observeMarkdown(tree, &plan, dir, retired, func(data []byte) string {
+		if renamedSkillReference.Match(data) {
+			return "review renamed skill reference"
+		}
+		for _, v := range []string{".skills-first", ".gz-starter", "skills-first-starter", "AGENTS.skills-first", "update-gz-template"} {
+			if bytes.Contains(data, []byte(v)) {
+				return "review legacy reference"
+			}
+		}
+		return ""
+	})
+	if err != nil {
+		return block(err.Error())
+	}
+	slices.Sort(plan.Observations)
+	plan.Changes = append(plan.Changes, change.New(dir, "retire", "save original legacy state in private journal", legacy, change.Absent()))
+	return plan, nil
+}
+
+func observeMarkdown(tree worktree.Tree, plan *change.Plan, dir string, retired map[string]bool, finding func([]byte) string) error {
 	// WalkDir does not follow symlinks. Capture checks the path again before reading.
-	err = filepath.WalkDir(tree.Root, func(path string, d fs.DirEntry, e error) error {
+	return filepath.WalkDir(tree.Root, func(path string, d fs.DirEntry, e error) error {
 		if e != nil {
 			return e
 		}
@@ -350,26 +370,12 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 		if e != nil {
 			return e
 		}
-		if renamedSkillReference.Match(i.Data) {
+		if msg := finding(i.Data); msg != "" {
 			plan.Inputs[rel] = i.Identity()
-			plan.Observations = append(plan.Observations, "review renamed skill reference in "+rel)
-			return nil
-		}
-		for _, v := range []string{".skills-first", ".gz-starter", "skills-first-starter", "AGENTS.skills-first", "update-gz-template"} {
-			if bytes.Contains(i.Data, []byte(v)) {
-				plan.Inputs[rel] = i.Identity()
-				plan.Observations = append(plan.Observations, "review legacy reference in "+rel)
-				break
-			}
+			plan.Observations = append(plan.Observations, msg+" in "+rel)
 		}
 		return nil
 	})
-	if err != nil {
-		return block(err.Error())
-	}
-	slices.Sort(plan.Observations)
-	plan.Changes = append(plan.Changes, change.New(dir, "retire", "save original legacy state in private journal", legacy, change.Absent()))
-	return plan, nil
 }
 
 // Read only the front matter so a reference in the body of an unrelated

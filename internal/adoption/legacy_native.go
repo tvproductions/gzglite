@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
+	"github.com/pelletier/go-toml/v2/unstable"
 )
 
 func parseNative(host string, b []byte) (map[string]any, error) {
@@ -98,8 +99,13 @@ func (m migration) stripNative(host string, data []byte) ([]byte, error) {
 	if !owned {
 		return data, nil
 	}
+	return removeNativeKeys(host, data, expected, keys)
+}
+
+func removeNativeKeys(host string, data []byte, expected map[string]any, keys map[string]map[string]bool) ([]byte, error) {
+	var err error
 	if host == "claude" {
-		for _, g := range []string{group, plugins} {
+		for _, g := range slices.Sorted(maps.Keys(keys)) {
 			for _, k := range slices.Sorted(maps.Keys(keys[g])) {
 				data, err = dropJSONEntry(data, g, k)
 				if err != nil {
@@ -108,6 +114,10 @@ func (m migration) stripNative(host string, data []byte) ([]byte, error) {
 			}
 		}
 	} else {
+		data, err = removeInlineCodexKeys(data, keys)
+		if err != nil {
+			return nil, err
+		}
 		var out bytes.Buffer
 		drop := false
 		for _, line := range bytes.SplitAfter(data, []byte("\n")) {
@@ -139,14 +149,75 @@ func (m migration) stripNative(host string, data []byte) ([]byte, error) {
 		return nil, err
 	}
 	if host == "codex" {
-		for _, g := range []string{group, plugins} {
+		for _, g := range slices.Sorted(maps.Keys(keys)) {
 			if t, ok := expected[g].(map[string]any); ok && len(t) == 0 && got[g] == nil {
 				delete(expected, g)
 			}
 		}
 	}
 	if !reflect.DeepEqual(got, expected) {
-		return nil, fmt.Errorf("legacy %s settings require scoped reconciliation", host)
+		return nil, fmt.Errorf("%s settings require scoped reconciliation", host)
+	}
+	return data, nil
+}
+
+// Remove selected members of root inline tables. Parser offsets locate keys;
+// decoding the individual assignment finds its end even for quoted values
+// containing commas or braces. The caller verifies the entire postimage.
+func removeInlineCodexKeys(data []byte, keys map[string]map[string]bool) ([]byte, error) {
+	var parser unstable.Parser
+	parser.Reset(data)
+	type span struct{ start, end int }
+	var removals []span
+	for parser.NextExpression() {
+		expr := parser.Expression()
+		if expr.Kind != unstable.KeyValue {
+			break
+		}
+		group := expr.Key()
+		if !group.Next() || !group.IsLast() || expr.Value().Kind != unstable.InlineTable {
+			continue
+		}
+		owned := keys[string(group.Node().Data)]
+		for it := expr.Value().Children(); it.Next(); {
+			child := it.Node()
+			if child.Kind != unstable.KeyValue {
+				continue
+			}
+			k := child.Key()
+			if !k.Next() || !k.IsLast() || !owned[string(k.Node().Data)] {
+				continue
+			}
+			start := int(k.Node().Raw.Offset)
+			for end := start; end < len(data); end++ {
+				if data[end] != ',' && data[end] != '}' {
+					continue
+				}
+				var v map[string]any
+				if toml.Unmarshal(data[start:end], &v) != nil || len(v) != 1 {
+					continue
+				}
+				if bytes.Contains(data[start:end], []byte("#")) {
+					return nil, fmt.Errorf("cannot safely retire commented inline entry %s", k.Node().Data)
+				}
+				removals = append(removals, span{start, end})
+				break
+			}
+		}
+	}
+	if err := parser.Error(); err != nil {
+		return nil, err
+	}
+	for _, r := range slices.Backward(removals) {
+		if data[r.end] == ',' {
+			r.end++
+		} else {
+			prev := bytes.TrimRight(data[:r.start], " \t\r\n")
+			if len(prev) > 0 && prev[len(prev)-1] == ',' {
+				r.start = len(prev) - 1
+			}
+		}
+		data = bytes.Join([][]byte{data[:r.start], data[r.end:]}, nil)
 	}
 	return data, nil
 }
@@ -230,7 +301,7 @@ func (o claudeOverlay) legacyEvidence(m migration) (bool, error) {
 	return false, nil
 }
 
-func (m migration) checkClaudeOverlay(overlay claudeOverlay, want Groups) error {
+func (overlay claudeOverlay) check(retired string, want Groups) error {
 	names := map[string]bool{}
 	for identity := range want["enabledPlugins"] {
 		name, _, _ := strings.Cut(identity, "@")
@@ -248,7 +319,7 @@ func (m migration) checkClaudeOverlay(overlay claudeOverlay, want Groups) error 
 			}
 			if group == "enabledPlugins" {
 				name, source, _ := strings.Cut(key, "@")
-				if (source == m.market || names[name]) && value != false {
+				if (retired != "" && source == retired || names[name]) && value != false {
 					return fmt.Errorf("duplicate local plugin %s", key)
 				}
 			}
