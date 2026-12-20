@@ -238,6 +238,31 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 			}
 		}
 	}
+	const localClaudePath = ".claude/settings.local.json"
+	var overlay claudeOverlay
+	if len(s.Hosts) == 0 || slices.Contains(s.Hosts, "claude") {
+		img, e := read(localClaudePath)
+		if e != nil {
+			return block(e.Error())
+		}
+		switch img.Kind {
+		case "file":
+			overlay, e = parseClaudeOverlay(img.Data)
+			if e != nil {
+				return block(localClaudePath + ": " + e.Error())
+			}
+			configured, e := overlay.legacyEvidence(m)
+			if e != nil {
+				return block(localClaudePath + ": " + e.Error())
+			}
+			if configured {
+				inferred = append(inferred, "claude")
+			}
+		case "absent":
+		default:
+			return block("unsafe Claude local settings")
+		}
+	}
 	if len(s.Hosts) == 0 {
 		s.Hosts = inferred
 	}
@@ -256,18 +281,8 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 	}
 	if slices.Contains(s.Hosts, "claude") {
 		scopes = append(scopes, ".claude/skills")
-		const path = ".claude/settings.local.json"
-		overlay, e := read(path)
-		if e != nil {
-			return block(e.Error())
-		}
-		if overlay.Kind != "absent" {
-			if overlay.Kind != "file" {
-				return block("unsafe Claude local settings")
-			}
-			if err := m.checkClaudeOverlay(overlay.Data, nativeKeys("claude", target, payload)); err != nil {
-				return block(path + ": " + err.Error())
-			}
+		if e := m.checkClaudeOverlay(overlay, nativeKeys("claude", target, payload)); e != nil {
+			return block(localClaudePath + ": " + e.Error())
 		}
 	}
 	for _, scope := range scopes {

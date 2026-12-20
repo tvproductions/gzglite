@@ -297,3 +297,68 @@ func TestMigrateOverlayReviewBindsBytes(t *testing.T) {
 		t.Fatal("overlay changed", err)
 	}
 }
+
+func TestMigrationInfersLocalClaude(t *testing.T) {
+	const registration = `{"extraKnownMarketplaces":{"skills-first-starter":{"source":{"source":"git","url":"https://github.com/tvproductions/skills-first-starter.git","ref":"88928b2c6c663e37f739c80376dae42b5d8e5b4e"}}}}`
+	for _, tc := range []struct {
+		name, data                string
+		blocked, claude, explicit bool
+	}{
+		{"active", `{"enabledPlugins":{"superpowers@skills-first-starter":true}}`, true, false, false},
+		{"registered", registration, false, true, false},
+		{"conflicting origin", strings.Replace(registration, "github.com/tvproductions", "example.invalid/orchard", 1), true, false, false},
+		{"invalid group", `{"enabledPlugins":[]}`, true, false, false},
+		{"registered and overridden", strings.Replace(registration, `{"extraKnownMarketplaces"`, `{"enabledPlugins":{"superpowers@gzglite-0-1-0":false},"extraKnownMarketplaces"`, 1), true, false, false},
+		{"unrelated", `{"enabledPlugins":{"orchard@custom":true}}`, false, false, false},
+		{"inactive", `{"enabledPlugins":{"superpowers@skills-first-starter":false}}`, false, false, false},
+		{"explicit codex", `{"enabledPlugins":{"superpowers@skills-first-starter":true}}`, false, false, true},
+		{"absent", "", false, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tree, r, p := fixture(t)
+			put(t, filepath.Join(tree.Root, ".skills-first/bundle.lock.json"), orchardLock)
+			const path = ".claude/settings.local.json"
+			if tc.data != "" {
+				put(t, filepath.Join(tree.Root, path), tc.data)
+			}
+			var s Selection
+			if tc.explicit {
+				s.Hosts = []string{"codex"}
+			}
+			build := func() (change.Plan, error) { return Migrate(tree, r, p, s) }
+			plan, err := build()
+			if err != nil {
+				t.Fatal(err)
+			}
+			review, err := plan.Preview(tree)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.blocked {
+				if review.Status != "blocked" || review.Fingerprint != "" {
+					t.Fatal("approved local legacy activation")
+				}
+				if _, e := os.Stat(filepath.Join(tree.Root, LockPath)); !os.IsNotExist(e) {
+					t.Fatal(e)
+				}
+				got, e := os.ReadFile(filepath.Join(tree.Root, path))
+				if e != nil || string(got) != tc.data {
+					t.Fatal("local settings changed", e)
+				}
+				return
+			}
+			if review.Fingerprint == "" || strings.Contains(plan.Options["hosts"], "claude") != tc.claude {
+				t.Fatal(review.Status, plan.Options)
+			}
+			_, bound := plan.Inputs[path]
+			if bound == tc.explicit {
+				t.Fatal("incorrect local overlay scope", plan.Inputs)
+			}
+			put(t, filepath.Join(tree.Root, path), `{"project":"independent edit"}`)
+			_, err = (change.Engine{Tree: tree}).Apply(t.Context(), review.Fingerprint, build)
+			if (err == nil) != tc.explicit {
+				t.Fatal("unexpected apply result", err)
+			}
+		})
+	}
+}

@@ -186,19 +186,17 @@ func dropJSONEntry(data []byte, group, key string) ([]byte, error) {
 	return nil, fmt.Errorf("missing legacy JSON key %s", key)
 }
 
-func (m migration) checkClaudeOverlay(data []byte, want Groups) error {
-	doc, err := parseNative("claude", data)
-	if err != nil {
-		return err
+type claudeOverlay map[string]map[string]any
+
+func parseClaudeOverlay(data []byte) (claudeOverlay, error) {
+	doc, e := parseNative("claude", data)
+	if e != nil {
+		return nil, e
 	}
 	if doc == nil {
-		return fmt.Errorf("expected settings object")
+		return nil, fmt.Errorf("expected settings object")
 	}
-	names := map[string]bool{}
-	for identity := range want["enabledPlugins"] {
-		name, _, _ := strings.Cut(identity, "@")
-		names[name] = true
-	}
+	overlay := claudeOverlay{}
 	for _, group := range []string{"enabledPlugins", "extraKnownMarketplaces"} {
 		raw, exists := doc[group]
 		if !exists {
@@ -206,8 +204,40 @@ func (m migration) checkClaudeOverlay(data []byte, want Groups) error {
 		}
 		entries, ok := raw.(map[string]any)
 		if !ok {
-			return fmt.Errorf("invalid local settings group %s", group)
+			return nil, fmt.Errorf("invalid local settings group %s", group)
 		}
+		overlay[group] = entries
+	}
+	return overlay, nil
+}
+
+func (o claudeOverlay) legacyEvidence(m migration) (bool, error) {
+	if raw, ok := o["extraKnownMarketplaces"][m.market]; ok {
+		entry, _ := raw.(map[string]any)
+		source, _ := entry["source"].(map[string]any)
+		url, _ := source["url"].(string)
+		ref, _ := source["ref"].(string)
+		if source["source"] != "git" || strings.TrimSuffix(url, ".git") != strings.TrimSuffix(m.origin, ".git") || !strings.EqualFold(ref, m.revision) {
+			return false, fmt.Errorf("conflicting local legacy marketplace %s", m.market)
+		}
+		return true, nil
+	}
+	for identity, active := range o["enabledPlugins"] {
+		if strings.HasSuffix(identity, "@"+m.market) && active != false {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (m migration) checkClaudeOverlay(overlay claudeOverlay, want Groups) error {
+	names := map[string]bool{}
+	for identity := range want["enabledPlugins"] {
+		name, _, _ := strings.Cut(identity, "@")
+		names[name] = true
+	}
+	for _, group := range []string{"enabledPlugins", "extraKnownMarketplaces"} {
+		entries := overlay[group]
 		for _, key := range slices.Sorted(maps.Keys(entries)) {
 			value := entries[key]
 			if expected, owned := want[group][key]; owned {
