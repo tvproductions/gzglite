@@ -106,3 +106,34 @@ func TestCodexProjectTableTopology(t *testing.T) {
 		})
 	}
 }
+
+func TestMigrateRouting(t *testing.T) {
+	root := t.TempDir()
+	if err := exec.Command("git", "init", "-q", root).Run(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, ".skills-first"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	record := `{"schema_version":1,"starter":{"repository":"https://github.com/tvproductions/skills-first-starter.git","version":"0.3.2","revision":"88928b2c6c663e37f739c80376dae42b5d8e5b4e"},"components":[]}`
+	if err := os.WriteFile(filepath.Join(root, ".skills-first", "bundle.lock.json"), []byte(record), 0644); err != nil {
+		t.Fatal(err)
+	}
+	resolve := func(context.Context, string) (bundle.Release, error) {
+		p, err := bundle.Embedded()
+		return bundle.Release{Version: "0.1.0", Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, err
+	}
+	args := []string{"migrate", "--project", root}
+	var out, diag bytes.Buffer
+	if code := run(t.Context(), args, &out, &diag, resolve); code != 0 {
+		t.Fatal(code, diag.String())
+	}
+	var preview struct{ Fingerprint, Operation string }
+	if err := json.Unmarshal(out.Bytes(), &preview); err != nil || preview.Operation != "migrate" || preview.Fingerprint == "" {
+		t.Fatal(out.String(), err)
+	}
+	out.Reset()
+	if code := run(t.Context(), append(args, "--apply", "--fingerprint", preview.Fingerprint), &out, &diag, resolve); code != 0 {
+		t.Fatal(code, diag.String())
+	}
+}

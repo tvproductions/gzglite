@@ -281,6 +281,12 @@ func (e Engine) Apply(ctx context.Context, fingerprint string, build func() (Pla
 		if err := e.write(ctx, s.Path, s.Before, s.next, s.Stage); err != nil {
 			return r, err
 		}
+		// A later retirement step may depend on the newly published file.
+		if s.After.Kind == "file" {
+			if err := e.verify(s.Path, s.After, false); err != nil {
+				return r, err
+			}
+		}
 	}
 	for _, c := range p.Changes {
 		if err := e.verify(c.Path, c.After, true); err != nil {

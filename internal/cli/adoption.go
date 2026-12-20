@@ -23,7 +23,7 @@ func runAdoption(ctx context.Context, op string, args []string, out, diag io.Wri
 	selection := adoption.Selection{}
 	flags.StringVar(&project, "project", "", "Git worktree root")
 	flags.Bool("json", false, "JSON output")
-	if op == "configure" {
+	if op != "status" {
 		flags.Func("host", "project host", func(h string) error {
 			if h != "codex" && h != "claude" {
 				return fmt.Errorf("unknown host %q", h)
@@ -35,17 +35,19 @@ func runAdoption(ctx context.Context, op string, args []string, out, diag io.Wri
 		flags.BoolVar(&apply, "apply", false, "apply reviewed changes")
 		flags.BoolVar(&recovering, "recover", false, "recover pending changes")
 		flags.StringVar(&token, "fingerprint", "", "reviewed fingerprint")
-		flags.StringVar(&selection.SkillSource, "skill-source", "native", "native skill source")
+		if op == "configure" {
+			flags.StringVar(&selection.SkillSource, "skill-source", "native", "native skill source")
+		}
 	}
 	fail := func(code int, err error) int { fmt.Fprintln(diag, err); return code }
 	if err := flags.Parse(args); err != nil {
 		return exitInvalid
 	}
-	if op == "configure" {
-		if selection.SkillSource != "native" {
+	if op != "status" {
+		if op == "configure" && selection.SkillSource != "native" {
 			return fail(exitInvalid, fmt.Errorf("configure currently supports --skill-source native"))
 		}
-		if !recovering && len(selection.Hosts) == 0 {
+		if op == "configure" && !recovering && len(selection.Hosts) == 0 {
 			return fail(exitInvalid, fmt.Errorf("configure requires --host"))
 		}
 		if recovering && (ref != "" || len(selection.Hosts) > 0) {
@@ -89,7 +91,12 @@ func runAdoption(ctx context.Context, op string, args []string, out, diag io.Wri
 		if e != nil {
 			return fail(exitBlocked, e)
 		}
-		build := func() (change.Plan, error) { return adoption.Configure(tree, target, payload, selection) }
+		build := func() (change.Plan, error) {
+			if op == "migrate" {
+				return adoption.Migrate(tree, target, payload, selection)
+			}
+			return adoption.Configure(tree, target, payload, selection)
+		}
 		if apply {
 			result, err = engine.Apply(ctx, token, build)
 		} else {

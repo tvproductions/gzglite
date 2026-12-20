@@ -26,12 +26,12 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer, resolve resolver) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: gzglite <version|configure|status> [options]")
+		fmt.Fprintln(stderr, "usage: gzglite <version|configure|migrate|status> [options]")
 		return exitInvalid
 	}
 
 	switch args[0] {
-	case "configure", "status":
+	case "configure", "migrate", "status":
 		return runAdoption(ctx, args[0], args[1:], stdout, stderr, resolve)
 	case "version":
 		return runVersion(args[1:], stdout, stderr)

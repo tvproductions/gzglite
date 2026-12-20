@@ -212,43 +212,10 @@ func readStatus(e change.Engine, r Report) (Report, error) {
 }
 
 func recognizeLegacy(dir string, data []byte) error {
-	if err := validateJSON(data); err != nil {
-		return err
-	}
-	var record struct {
-		SchemaVersion int `json:"schema_version"`
-		Starter       struct{ Revision, Repository, Version, Release string }
-		Components    []struct{ Name, Repository, Revision string }
-	}
-	if err := json.Unmarshal(data, &record); err != nil {
-		return err
-	}
-	starter := record.Starter
-	if record.SchemaVersion != 1 || record.Components == nil || !digest(starter.Revision, 40) || starter.Version == "" && starter.Release == "" || starter.Version != "" && starter.Release != "" && strings.TrimPrefix(starter.Release, "v") != strings.TrimPrefix(starter.Version, "v") {
-		return fmt.Errorf("invalid legacy lock in %s", dir)
-	}
-	for _, c := range record.Components {
-		if c.Name == "" || c.Repository == "" || c.Revision == "" {
-			return fmt.Errorf("invalid legacy component")
-		}
-	}
-	p, err := bundle.Embedded()
+	payload, err := bundle.Embedded()
 	if err != nil {
 		return err
 	}
-	var history struct {
-		Revisions map[string]struct{ Snapshot string }
-		Snapshots map[string]struct {
-			Origin    string
-			Directory string `json:"state_directory"`
-		}
-	}
-	if err = json.Unmarshal(p.History, &history); err != nil {
-		return err
-	}
-	v := history.Snapshots[history.Revisions[starter.Revision].Snapshot]
-	if v.Directory != dir || strings.TrimSuffix(v.Origin, ".git") != strings.TrimSuffix(starter.Repository, ".git") {
-		return fmt.Errorf("unrecognized legacy identity in %s", dir)
-	}
-	return nil
+	_, _, _, err = readMigration(dir, data, payload.History)
+	return err
 }

@@ -99,6 +99,7 @@ type Plan struct {
 	Options                     map[string]string
 	Inputs                      map[string]Identity
 	Changes                     []Change
+	Observations                []string
 	Findings                    []string
 }
 
@@ -117,7 +118,7 @@ type Result struct {
 func (p Plan) result(status string) Result {
 	changes := append([]Change{}, p.Changes...)
 	slices.SortFunc(changes, func(a, b Change) int { return strings.Compare(a.Path, b.Path) })
-	return Result{SchemaVersion: 1, Operation: p.Operation, From: p.From, To: p.To, Status: status, Changes: changes, Findings: append([]string{}, p.Findings...)}
+	return Result{SchemaVersion: 1, Operation: p.Operation, From: p.From, To: p.To, Status: status, Changes: changes, Findings: append(append([]string{}, p.Findings...), p.Observations...)}
 }
 
 // Preview returns a sorted public view without opening the writer lock.

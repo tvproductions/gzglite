@@ -24,6 +24,10 @@ type Selection struct {
 }
 
 func Configure(tree worktree.Tree, target bundle.Release, payload bundle.Payload, s Selection) (change.Plan, error) {
+	return installNative(tree, target, payload, s, nil)
+}
+
+func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Payload, s Selection, legacy *migration) (change.Plan, error) {
 	hosts := slices.Clone(s.Hosts)
 	slices.Sort(hosts)
 	hosts = slices.Compact(hosts)
@@ -51,7 +55,7 @@ func Configure(tree worktree.Tree, target bundle.Release, payload bundle.Payload
 		if err != nil {
 			return p, err
 		}
-		if i.Kind != "absent" {
+		if i.Kind != "absent" && (legacy == nil || path != legacy.dir+"/bundle.lock.json") {
 			return block("existing project ownership at " + path)
 		}
 	}
@@ -60,6 +64,15 @@ func Configure(tree worktree.Tree, target bundle.Release, payload bundle.Payload
 		return p, err
 	}
 	l := Lock{SchemaVersion: 1, Tier: "gzglite", Release: target, Hosts: hosts, SkillSource: "native"}
+	if legacy != nil {
+		p.Operation = "migrate"
+		p.From = legacy.version
+		l.MigratedFrom = legacy.provenance
+		l.LegacyExtra = legacy.extra
+		if old.Kind != "absent" {
+			return block("existing Go adoption and legacy state")
+		}
+	}
 	for _, c := range payload.Components {
 		l.Components = append(l.Components, Component{c.Name, c.Repository, c.Release, c.Revision, c.EnabledByDefault})
 	}
@@ -73,7 +86,7 @@ func Configure(tree worktree.Tree, target bundle.Release, payload bundle.Payload
 			mode = before.Mode
 			action = "update"
 		}
-		c := change.New(path, action, "configure project adoption", before, change.File(after, mode))
+		c := change.New(path, action, p.Operation+" project adoption", before, change.File(after, mode))
 		c.Diff = diff
 		p.Changes = append(p.Changes, c)
 	}
@@ -103,12 +116,23 @@ func Configure(tree worktree.Tree, target bundle.Release, payload bundle.Payload
 			return block("unsafe native path " + path)
 		}
 		keys := nativeKeys(h, target, payload)
-		after, err := patchNative(h, i.Data, i.Kind == "absent", keys)
+		input := i.Data
+		if legacy != nil && i.Kind == "file" {
+			input, err = legacy.stripNative(h, input)
+			if err != nil {
+				return block(path + ": " + err.Error())
+			}
+		}
+		after, err := patchNative(h, input, i.Kind == "absent", keys)
 		if err != nil {
 			return block(path + ": " + err.Error())
 		}
 		diff, _ := json.MarshalIndent(keys, "", "  ")
-		add(path, i, after, string(diff))
+		review := string(diff)
+		if legacy != nil && !bytes.Equal(input, i.Data) {
+			review = "Retire recorded entries from " + legacy.market + "\n" + review
+		}
+		add(path, i, after, review)
 		l.Managed = append(l.Managed, Managed{Path: path, Keys: keys})
 	}
 	data, err := json.MarshalIndent(l, "", "  ")
@@ -126,6 +150,9 @@ func Configure(tree worktree.Tree, target bundle.Release, payload bundle.Payload
 			return block("existing adoption requires freshen")
 		}
 		return p, nil
+	}
+	if _, err := DecodeLock(data); err != nil {
+		return p, err
 	}
 	add(LockPath, old, data, string(data))
 	return p, nil

@@ -29,6 +29,15 @@ chooses the correct files for each source identity. Keep fixture acceptance
 separate from an actual project's migration.
 [Parity exclusions](feature-parity.md#parity-exclusions)
 
+The Go migration uses the snapshot’s managed paths and preserves retired
+before-images in the worktree’s private transaction journal. The applied
+result reports the journal location. It reports old project Markdown references
+for review and leaves that guidance in place. An explicit supported host
+allows migration while retaining unsupported native configuration. Historical
+source conflicts require project reconciliation before approval.
+[Go transaction decision](decisions/ADR-0004-002-recover-interrupted-project-changes.md) ·
+[GZ Lite migration cases](https://github.com/tvproductions/gzlite/blob/a1992c659d15ee5b5c7f97ec0cb5989a216c5c58/tests/test_migrate.py)
+
 ## Release identity and native delivery
 
 The Go bundle matches the [v0.14.1 component pins and activation flags](reference/gzlite/v0.14.1/bundle.json).
