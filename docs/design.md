@@ -34,6 +34,7 @@ The [approved tool ownership ADR](https://github.com/tvproductions/gzlite/blob/3
 | Portability rules | Start with tracked-file line-ending inspection. Specify Go-specific checks, input scope, findings, and exit behavior before treating it as the first-release contract. |
 | Distribution and host coverage | The draft proposed Windows CI with PowerShell. Confirm whether macOS or Linux must also pass before release, which native hosts to qualify on each OS, and how users install the Go CLI. |
 | Go engineering baseline | Set the supported Go family and patch policy, tool and dependency policy, module conventions, and project verification commands for an actual Go consumer. |
+| Local development scripts | Choose script tooling when the repository has a concrete need. Python remains an option. The Go adopter-facing CLI and local development scripts are distinct decisions. |
 | Command and artifact parity | Settle the Go command and state contracts, shared history fixture, native manifests, parity records, and release evidence against the exact Python-tier reference. |
 
 The handoff calls for reviewing the reconciled Go design before implementation. Where the reconciled design requires a new architectural decision, preserve approval of the exact decision edition before dependent work. [Unresolved decisions and authority](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/handoffs/2026-11-28-gzglite-design-continuation.md#resume-here)

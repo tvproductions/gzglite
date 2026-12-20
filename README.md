@@ -7,6 +7,7 @@ GZ Go Lite (`gzglite`) is the Go counterpart to [GZ Lite](https://github.com/tvp
 | Document | Contents |
 | --- | --- |
 | [First-release design](docs/design.md) | Purpose, ownership, planned scope, historical decisions, and open questions. |
+| [Development bootstrap](docs/bootstrap.md) | Use Superpowers and gz-skills while establishing the project-owned Go tooling. |
 | [Adoption and command contracts](docs/command-contracts.md) | Intended CLI, project state, migration behavior, and owner boundaries. |
 | [Feature parity with GZ Lite](docs/feature-parity.md) | Fixed first-release baseline, ongoing review of changes in both projects, and recorded differences. |
 | [Local parity skill](.agents/skills/gzgl-tier-parity/SKILL.md) | Review shared behavior during design, implementation, or release work. |
