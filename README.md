@@ -1,0 +1,16 @@
+# GZ Go Lite
+
+GZ Go Lite (`gzglite`) is the Go counterpart to [GZ Lite](https://github.com/tvproductions/gzlite). It is intended to give Go projects a repeatable way to adopt the GovZero skills stack, maintain their project-scoped configuration, check adoption and portability, and migrate from earlier starter installations. The CLI and Go engineering baseline belong here. [gz-skills](https://github.com/tvproductions/gz-skills) owns the portable judgment skills and their language references.
+
+**Status:** Planning. The intended first release is `0.1.0`. The November 27 release sequence and November 28 component-pin decision are recorded. The detailed Go design still needs review. This repository currently contains planning documentation.
+
+| Document | Contents |
+| --- | --- |
+| [First-release design](docs/design.md) | Purpose, ownership, planned scope, historical decisions, and open questions. |
+| [Adoption and command contracts](docs/command-contracts.md) | Intended CLI, project state, migration behavior, and owner boundaries. |
+| [Feature parity with GZ Lite](docs/feature-parity.md) | Fixed first-release baseline, ongoing review of changes in both projects, and recorded differences. |
+| [Local parity skill](.agents/skills/gzgl-tier-parity/SKILL.md) | Review shared behavior during design, implementation, or release work. |
+| [Qualification plan](docs/qualification.md) | What to verify for a fresh Go adopter, both legacy migration cases, native discovery, and release acceptance. |
+| [Planning sources](docs/sources.md) | Exact historical sources, component pins, and the missing draft checkpoint. |
+
+The original Go-tier work is tracked in [GZ Lite issue #21](https://github.com/tvproductions/gzlite/issues/21). The first release is planned against [GZ Lite v0.14.1](https://github.com/tvproductions/gzlite/releases/tag/v0.14.1). Each project owns its implementation, engineering policies, and releases. The [parity review procedure](docs/feature-parity.md) records how they stay aware of each other as they evolve.
