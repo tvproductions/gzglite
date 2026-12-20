@@ -186,13 +186,21 @@ func Capture(tree worktree.Tree, name string) (Image, error) {
 }
 
 func boundaries(tree worktree.Tree) error {
-	for _, dir := range []string{tree.Root, tree.GitDir} {
-		info, err := os.Lstat(dir)
-		if err != nil {
-			return err
+	for _, boundary := range []string{tree.Root, tree.GitDir} {
+		if !filepath.IsAbs(boundary) || filepath.Clean(boundary) != boundary {
+			return fmt.Errorf("invalid worktree boundary %q", boundary)
 		}
-		if !filepath.IsAbs(dir) || !info.IsDir() || unsafeEntry(info) {
-			return fmt.Errorf("unsafe worktree boundary %q", dir)
+		for dir := boundary; ; dir = filepath.Dir(dir) {
+			info, err := os.Lstat(dir)
+			if err != nil {
+				return err
+			}
+			if !info.IsDir() || unsafeEntry(info) {
+				return fmt.Errorf("unsafe worktree boundary %q", dir)
+			}
+			if filepath.Dir(dir) == dir {
+				break
+			}
 		}
 	}
 	return nil
@@ -350,6 +358,18 @@ func (p Plan) prepare(tree worktree.Tree) ([]step, error) {
 		}
 		if err := expand(&steps, c.Path, actual, c.after); err != nil {
 			return nil, err
+		}
+	}
+	// Include implicit parents and whole-tree descendants. Even distinct
+	// leaves must agree on each ancestor spelling on case-folding systems.
+	spellings := map[string]string{}
+	for _, s := range steps {
+		for n := s.Path; n != "."; n = path.Dir(n) {
+			key := strings.ToLower(n)
+			if old, ok := spellings[key]; ok && old != n {
+				return nil, fmt.Errorf("ambiguous paths %s and %s", old, n)
+			}
+			spellings[key] = n
 		}
 	}
 	return steps, nil

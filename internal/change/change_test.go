@@ -178,7 +178,8 @@ func TestPendingRecoveryRefusesWholeBatch(t *testing.T) {
 	}
 	refuse := func(s string) {
 		t.Helper()
-		if _, err := e.Recover(t.Context(), "freshen", s); err == nil || !capture(t, e, "sub/c").Identity().Exists {
+		before := snapshot(t, e)
+		if _, err := e.Recover(t.Context(), "freshen", s); err == nil || snapshot(t, e) != before {
 			t.Fatal("partial restoration")
 		}
 	}
@@ -272,7 +273,30 @@ func TestLinkedWorktreeWriter(t *testing.T) {
 	state := func() string {
 		return git(t, linked, "ls-files", "--stage") + git(t, linked, "rev-parse", "HEAD") + git(t, linked, "stash", "list")
 	}
+	check(t, os.WriteFile(filepath.Join(linked, "a"), []byte("stashed"), 0644))
+	git(t, linked, "-c", "user.email=test@example.org", "-c", "user.name=Test", "stash", "push", "-m", "keep")
+	if git(t, linked, "stash", "list") == "" {
+		t.Fatal("missing stash")
+	}
 	before := state()
+	crash(t, other, "partial", token(t, other, plan(t, other)))
+	crash(t, other, "recover", preview(t, other))
+	contended := false
+	ctx := cancelWhen{t.Context(), func() bool {
+		if !contended {
+			contended = true
+			if unlock, err := other.guard(t.Context()); err == nil {
+				unlock()
+				t.Fatal("entered during recovery")
+			}
+		}
+		return false
+	}}
+	_, restoreErr := other.Recover(ctx, "freshen", preview(t, other))
+	check(t, restoreErr)
+	if !contended || state() != before {
+		t.Fatal("recovery changed Git state or missed contender")
+	}
 	p := plan(t, other)
 	_, err := other.Apply(t.Context(), token(t, other, p), func() (Plan, error) {
 		if _, err := other.WriteSingle(t.Context(), nil); err == nil {
@@ -422,5 +446,129 @@ func TestPrivateJournalAndWholeTreeRemoval(t *testing.T) {
 	check(t, err)
 	if capture(t, e, "skill").Identity() != i.Identity() {
 		t.Fatal("tree not restored")
+	}
+}
+
+// Snapshot all worktree entries without traversing a redirected boundary.
+func snapshot(t *testing.T, e Engine) string {
+	t.Helper()
+	journal, err := os.ReadFile(e.location())
+	check(t, err)
+	entries := map[string]string{}
+	check(t, filepath.WalkDir(e.Tree.Root, func(n string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.Name() == ".git" {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		value := info.Mode().String()
+		if unsafeEntry(info) {
+			dest, err := os.Readlink(n)
+			if err != nil {
+				return err
+			}
+			value += dest
+		} else if info.Mode().IsRegular() {
+			b, err := os.ReadFile(n)
+			if err != nil {
+				return err
+			}
+			value += digest(b)
+		}
+		entries[n] = value
+		return nil
+	}))
+	b, err := json.Marshal(entries)
+	check(t, err)
+	return digest(b) + digest(journal)
+}
+
+func TestMissingRecoveryParent(t *testing.T) {
+	e := fixture(t)
+	p := Plan{Operation: "freshen", Changes: []Change{
+		New("skill/b", "remove", "test", capture(t, e, "skill/b"), Absent()),
+		New("a", "replace", "test", capture(t, e, "a"), File([]byte("new"), 0644)),
+		New("z", "remove", "test", capture(t, e, "z"), Absent()),
+	}}
+	ctx := cancelWhen{t.Context(), func() bool { return string(capture(t, e, "a").Data) == "new" }}
+	if _, err := e.Apply(ctx, token(t, e, p), build(p)); err == nil {
+		t.Fatal("missed interruption")
+	}
+	reviewed := preview(t, e)
+	check(t, os.Remove(filepath.Join(e.Tree.Root, "skill")))
+	before := snapshot(t, e)
+	for _, s := range []string{"", reviewed} {
+		r, err := e.Recover(t.Context(), "freshen", s)
+		if err == nil || r.Fingerprint != "" || len(r.Findings) == 0 || before != snapshot(t, e) {
+			t.Fatalf("missing restore parent: %v %v", r, err)
+		}
+	}
+}
+
+func TestRejectUnrecoverableLayouts(t *testing.T) {
+	e := fixture(t)
+	f := File([]byte("new"), 0644)
+	for _, changes := range [][]Change{
+		{New("Foo/a", "create", "test", Absent(), f), New("foo/b", "create", "test", Absent(), f)},
+		{New("skill", "replace", "test", capture(t, e, "skill"), Directory(0555, map[string]Image{"b": f}))},
+		{New("new", "create", "test", Absent(), Directory(0555, map[string]Image{"b": f}))},
+	} {
+		p := Plan{Operation: "freshen", Changes: changes}
+		if _, err := p.Fingerprint(e.Tree); err == nil {
+			t.Errorf("accepted %s", changes[0].Path)
+		}
+	}
+}
+
+func TestChangedWorktreeAssociation(t *testing.T) {
+	e := fixture(t)
+	root := e.Tree.Root
+	git(t, root, "add", ".")
+	git(t, root, "-c", "user.email=test@example.org", "-c", "user.name=Test", "commit", "-m", "base")
+	linked := filepath.Join(t.TempDir(), "linked")
+	git(t, root, "worktree", "add", "--detach", linked)
+	other := openEngine(t, linked)
+	p := plan(t, other)
+	s := token(t, other, p)
+	_, err := other.Apply(t.Context(), s, func() (Plan, error) {
+		check(t, os.WriteFile(filepath.Join(linked, ".git"), []byte("gitdir: "+filepath.ToSlash(e.Tree.GitDir)+"\n"), 0644))
+		return p, nil
+	})
+	if err == nil || string(capture(t, other, "a").Data) != "old" {
+		t.Fatal("association changed while rebuilding")
+	}
+
+	if _, err := other.Apply(t.Context(), s, build(p)); err == nil || string(capture(t, other, "a").Data) != "old" {
+		t.Fatal("stale worktree association")
+	}
+}
+
+func TestRedirectedAncestor(t *testing.T) {
+	e := fixture(t)
+	alias := filepath.Join(t.TempDir(), "alias")
+	if runtime.GOOS == "windows" {
+		check(t, exec.Command("cmd", "/c", "mklink", "/J", alias, filepath.Dir(e.Tree.Root)).Run())
+	} else {
+		check(t, os.Symlink(filepath.Dir(e.Tree.Root), alias))
+	}
+	for _, field := range []string{"root", "git"} {
+		bad := e
+		redirected := filepath.Join(alias, filepath.Base(e.Tree.Root))
+		if field == "root" {
+			bad.Tree.Root = redirected
+		} else {
+			bad.Tree.GitDir = filepath.Join(redirected, ".git")
+		}
+		if _, err := bad.Pending(); err == nil {
+			t.Errorf("redirected %s ancestor", field)
+		}
 	}
 }

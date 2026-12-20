@@ -14,7 +14,7 @@ import (
 // Vendor callers must select the pending lock using Pending.Options.
 func (e Engine) Recover(ctx context.Context, operation, fingerprint string) (Result, error) {
 	if fingerprint != "" {
-		unlock, err := e.guard()
+		unlock, err := e.guard(ctx)
 		if err != nil {
 			return Result{}, err
 		}
@@ -48,6 +48,9 @@ func (e Engine) Recover(ctx context.Context, operation, fingerprint string) (Res
 		return r, fmt.Errorf("stale recovery fingerprint")
 	}
 	if err := ctx.Err(); err != nil {
+		return r, err
+	}
+	if err := e.association(ctx); err != nil {
 		return r, err
 	}
 	j.Generation = rand.Text()
@@ -91,8 +94,12 @@ func (e Engine) Recover(ctx context.Context, operation, fingerprint string) (Res
 func (e Engine) restorePlan(j journal) Result {
 	p := Plan{Operation: j.Operation}
 	known := map[string]bool{}
+	restoreDirs := map[string]bool{}
 	for _, s := range j.Steps {
 		known[s.Path] = true
+		if s.Before.Kind == "directory" {
+			restoreDirs[s.Path] = true
+		}
 		if s.Stage != "" {
 			known[s.Stage] = true
 			i, err := inspect(e.Tree, s.Stage, false)
@@ -112,6 +119,14 @@ func (e Engine) restorePlan(j journal) Result {
 		id := got.Identity()
 		if err == nil && id != s.Before && id != s.After {
 			err = fmt.Errorf("unexpected identity")
+		}
+		// An absent leaf may also mean its unjournaled parent vanished.
+		// Every journaled directory is checked by its own step.
+		if parent := path.Dir(s.Path); err == nil && s.Before.Exists && !id.Exists && parent != "." && !restoreDirs[parent] {
+			dir, parentErr := inspect(e.Tree, parent, false)
+			if parentErr != nil || dir.Kind != "directory" {
+				err = fmt.Errorf("missing or unsafe restore parent %s", parent)
+			}
 		}
 		// A directory's own identity tracks permissions. Its membership must
 		// also agree with the union of the two reviewed inventories.

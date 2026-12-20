@@ -53,6 +53,11 @@ func expand(out *[]step, n string, b, a Image) error {
 		*out = append(*out, newStep(n, b, a))
 		return nil
 	}
+	// Child writes must remain possible in both directions. Refuse
+	// restrictive trees and in-place permission changes before journaling.
+	if (b.Kind == "directory" && b.Mode&0700 != 0700) || (a.Kind == "directory" && a.Mode&0700 != 0700) || (b.Kind == a.Kind && b.Mode != a.Mode) {
+		return fmt.Errorf("unsupported directory permissions %s", n)
+	}
 	old, newDir := b, a
 	old.Children = nil
 	newDir.Children = nil
@@ -164,8 +169,29 @@ func writeSync(f *os.File, data []byte) error {
 	return err
 }
 
-func (e Engine) guard() (func(), error) {
+func (e Engine) association(ctx context.Context) error {
 	if err := boundaries(e.Tree); err != nil {
+		return err
+	}
+	metadata, err := os.Lstat(filepath.Join(e.Tree.Root, ".git"))
+	if err != nil {
+		return err
+	}
+	if unsafeEntry(metadata) || (!metadata.IsDir() && !metadata.Mode().IsRegular()) {
+		return fmt.Errorf("unsafe Git metadata")
+	}
+	current, err := worktree.Open(ctx, e.Tree.Root)
+	if err != nil {
+		return err
+	}
+	if current != e.Tree {
+		return fmt.Errorf("worktree association changed")
+	}
+	return nil
+}
+
+func (e Engine) guard(ctx context.Context) (func(), error) {
+	if err := e.association(ctx); err != nil {
 		return nil, err
 	}
 	f, err := lock(filepath.Join(e.Tree.GitDir, "gzglite.lock"))
@@ -189,7 +215,7 @@ func (e Engine) ready() (journal, error) {
 // Apply rebuilds and checks the reviewed plan under the per-worktree
 // lock. Failures after journal publication leave explicit recovery pending.
 func (e Engine) Apply(ctx context.Context, fingerprint string, build func() (Plan, error)) (Result, error) {
-	unlock, err := e.guard()
+	unlock, err := e.guard(ctx)
 	if err != nil {
 		return Result{}, err
 	}
@@ -220,6 +246,10 @@ func (e Engine) Apply(ctx context.Context, fingerprint string, build func() (Pla
 		return r, nil
 	}
 	if err := ctx.Err(); err != nil {
+		return r, err
+	}
+	// Re-resolve under the lock after the caller has rebuilt the plan.
+	if err := e.association(ctx); err != nil {
 		return r, err
 	}
 	if prev.State != "" {
@@ -268,7 +298,7 @@ func (e Engine) Apply(ctx context.Context, fingerprint string, build func() (Pla
 // WriteSingle performs one settings file write under the same lock and
 // pending-operation guard as multi-file changes.
 func (e Engine) WriteSingle(ctx context.Context, build func() (Change, error)) (Result, error) {
-	unlock, err := e.guard()
+	unlock, err := e.guard(ctx)
 	if err != nil {
 		return Result{}, err
 	}
@@ -290,6 +320,9 @@ func (e Engine) WriteSingle(ctx context.Context, build func() (Change, error)) (
 		return r, fmt.Errorf("expected one settings file")
 	}
 	if err := ctx.Err(); err != nil {
+		return r, err
+	}
+	if err := e.association(ctx); err != nil {
 		return r, err
 	}
 	// Parents are created only for initialization. On failure remove just
@@ -387,6 +420,9 @@ func (e Engine) write(ctx context.Context, n string, from Identity, to Image, st
 			if !from.Exists {
 				os.Remove(dest)
 			}
+			return err
+		}
+		if err := syncDir(dest); err != nil {
 			return err
 		}
 	default:
