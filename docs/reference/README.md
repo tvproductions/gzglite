@@ -41,6 +41,8 @@ The verbatim [v0.14.1 release history](gzlite/v0.14.1/src/gzlite/resources/relea
 and its [schema](gzlite/v0.14.1/src/gzlite/resources/schemas/release-history.schema.json)
 are available here. The data has 23 releases, 114 revision records, and 47
 snapshots. The [skill snapshot lock schema](gzlite/v0.14.1/src/gzlite/resources/schemas/skill-lock.schema.json)
-is archived alongside it. The future Go build can select these same bytes from
-this archive or fetch the same source at the full published revision. Verify
-the source and hash before embedding it in a release.
+is archived alongside it. Go Lite embeds all three files verbatim. The
+[reference manifest](manifest.json) records their embedded paths, upstream
+revision, and SHA-256 values. See the
+[Go Lite payload manifest](../../internal/bundle/payload.manifest.json) for
+the identity supplied by the executable.

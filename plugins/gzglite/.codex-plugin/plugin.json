@@ -1,0 +1,22 @@
+{
+  "name": "gzglite",
+  "version": "0.1.0",
+  "description": "Review and update a project's GZ Go Lite adoption.",
+  "author": {
+    "name": "tvproductions",
+    "url": "https://github.com/tvproductions"
+  },
+  "homepage": "https://github.com/tvproductions/gzglite",
+  "repository": "https://github.com/tvproductions/gzglite",
+  "skills": "./skills/",
+  "interface": {
+    "capabilities": [
+      "Interactive"
+    ],
+    "category": "Developer Tools",
+    "developerName": "tvproductions",
+    "displayName": "GZ Go Lite",
+    "longDescription": "Preview changes to your GZ Go Lite adoption and apply the reviewed fingerprint.",
+    "shortDescription": "Review and update a project's GZ Go Lite adoption."
+  }
+}

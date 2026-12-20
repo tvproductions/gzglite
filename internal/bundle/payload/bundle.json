@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "name": "gzglite",
+  "version": "0.1.0",
+  "repository": "https://github.com/tvproductions/gzglite",
+  "owner": "tvproductions",
+  "description": "Review and update a project's GZ Go Lite adoption.",
+  "history": {
+    "repository": "https://github.com/tvproductions/gzlite",
+    "revision": "a1992c659d15ee5b5c7f97ec0cb5989a216c5c58",
+    "path": "src/gzlite/resources/release_history.json",
+    "sha256": "5cc7308b920e658a61a11e2e4e43055daee5cc3a7117033b124655120b2cdc52"
+  },
+  "components": [
+    {
+      "name": "superpowers",
+      "repository": "https://github.com/obra/superpowers",
+      "release": "v7.0.2",
+      "revision": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "status": "released; selected independently of deferred Backplane",
+      "enabled_by_default": true
+    },
+    {
+      "name": "superpowers-backplane",
+      "repository": "https://github.com/tvproductions/superpowers-backplane",
+      "release": "v0.3.0",
+      "revision": "39fbe3065c16ac119c4c10a3c2428fda39d57e61",
+      "status": "released; deferred, adoption and host acceptance incomplete",
+      "enabled_by_default": false
+    },
+    {
+      "name": "gz-skills",
+      "repository": "https://github.com/tvproductions/gz-skills",
+      "release": "v0.15.0",
+      "revision": "fa8bc11d05d57eb98484cbdae81033ea825db956",
+      "status": "released",
+      "enabled_by_default": true
+    }
+  ]
+}

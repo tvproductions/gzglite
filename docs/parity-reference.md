@@ -29,6 +29,22 @@ chooses the correct files for each source identity. Keep fixture acceptance
 separate from an actual project's migration.
 [Parity exclusions](feature-parity.md#parity-exclusions)
 
+## Release identity and native delivery
+
+The Go bundle matches the [v0.14.1 component pins and activation flags](reference/gzlite/v0.14.1/bundle.json).
+Go Lite uses that release's [exact history and schemas](reference/README.md#exact-migration-input)
+for offline adoption data. The Go publisher renders both marketplaces from
+the same component definition. Each points to the same authored
+[Go update skill](../plugins/gzglite/skills/gzgl-update/SKILL.md), following the
+local plugin source pattern demonstrated by GZ Lite v0.30.0.
+[Codex catalog](reference/gzlite/v0.30.0/host-config/codex-marketplace.json) ·
+[Claude catalog](reference/gzlite/v0.30.0/host-config/claude-marketplace.json)
+
+The [Go release design](superpowers/specs/2026-12-20-gzglite-0.1.0-release-design.md#cli-contracts)
+uses a tag commit in archives and a canonical annotated tag and committed
+payload manifest check for source-installed adoption. Native host discovery
+and installed adopter qualification remain release evidence.
+
 ## Later parity candidates
 
 The [v0.30.0 changelog](reference/gzlite/v0.30.0/CHANGELOG.md) is a separate

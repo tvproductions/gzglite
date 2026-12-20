@@ -356,18 +356,21 @@
         {
           "source_path": "src/gzlite/resources/release_history.json",
           "archive_path": "src/gzlite/resources/release_history.json",
+          "embedded_path": "internal/bundle/payload/release_history.json",
           "sha256": "5cc7308b920e658a61a11e2e4e43055daee5cc3a7117033b124655120b2cdc52",
           "bytes": 1334690
         },
         {
           "source_path": "src/gzlite/resources/schemas/release-history.schema.json",
           "archive_path": "src/gzlite/resources/schemas/release-history.schema.json",
+          "embedded_path": "internal/bundle/payload/schemas/release-history.schema.json",
           "sha256": "6f7ae9d7847bd27454a8867894726493ed3f47c38a29a66ce7776f6cb58da353",
           "bytes": 7728
         },
         {
           "source_path": "src/gzlite/resources/schemas/skill-lock.schema.json",
           "archive_path": "src/gzlite/resources/schemas/skill-lock.schema.json",
+          "embedded_path": "internal/bundle/payload/schemas/skill-lock.schema.json",
           "sha256": "7b9ff01ade521b23abfa856ffff4c92bd167274064f691fb75c733c6a561b32f",
           "bytes": 1637
         },

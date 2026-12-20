@@ -1,0 +1,6 @@
+# Keep publisher manifests and embedded payload bytes stable across platforms.
+/internal/bundle/payload/** text eol=lf
+/internal/bundle/payload.manifest.json text eol=lf
+/.agents/plugins/marketplace.json text eol=lf
+/.claude-plugin/marketplace.json text eol=lf
+/plugins/gzglite/** text eol=lf

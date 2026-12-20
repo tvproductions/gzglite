@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "files": [
+    {
+      "path": "bundle.json",
+      "sha256": "01e24f1e73938c574e8dc4aba0bc7fb41f7d89223715d57954fe3ac91a35d0c2"
+    },
+    {
+      "path": "managed/README.md",
+      "sha256": "d45753fd7d2d2044c58f361fb900c884cb3126abe29f67e494a4554548f8b653"
+    },
+    {
+      "path": "release_history.json",
+      "sha256": "5cc7308b920e658a61a11e2e4e43055daee5cc3a7117033b124655120b2cdc52"
+    },
+    {
+      "path": "schemas/release-history.schema.json",
+      "sha256": "6f7ae9d7847bd27454a8867894726493ed3f47c38a29a66ce7776f6cb58da353"
+    },
+    {
+      "path": "schemas/skill-lock.schema.json",
+      "sha256": "7b9ff01ade521b23abfa856ffff4c92bd167274064f691fb75c733c6a561b32f"
+    }
+  ],
+  "payload_sha256": "080583b748025d7e3cb7b6ff5dda753a9befcc5ebbb601748c49d16e0b6fb310"
+}

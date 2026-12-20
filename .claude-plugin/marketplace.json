@@ -1,0 +1,41 @@
+{
+  "name": "gzglite-0-1-0",
+  "owner": {
+    "name": "tvproductions"
+  },
+  "description": "Pinned Go Lite development stack.",
+  "plugins": [
+    {
+      "name": "gzglite",
+      "source": "./plugins/gzglite",
+      "description": "Review and update a project's GZ Go Lite adoption."
+    },
+    {
+      "name": "superpowers",
+      "source": {
+        "sha": "22f0b463e7a5e579904dd6211a520321035526f7",
+        "source": "url",
+        "url": "https://github.com/obra/superpowers.git"
+      },
+      "description": "released; selected independently of deferred Backplane"
+    },
+    {
+      "name": "superpowers-backplane",
+      "source": {
+        "sha": "39fbe3065c16ac119c4c10a3c2428fda39d57e61",
+        "source": "url",
+        "url": "https://github.com/tvproductions/superpowers-backplane.git"
+      },
+      "description": "released; deferred, adoption and host acceptance incomplete"
+    },
+    {
+      "name": "gz-skills",
+      "source": {
+        "sha": "fa8bc11d05d57eb98484cbdae81033ea825db956",
+        "source": "url",
+        "url": "https://github.com/tvproductions/gz-skills.git"
+      },
+      "description": "released"
+    }
+  ]
+}

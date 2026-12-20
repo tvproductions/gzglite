@@ -1,0 +1,11 @@
+{
+  "name": "gzglite",
+  "version": "0.1.0",
+  "description": "Review and update a project's GZ Go Lite adoption.",
+  "author": {
+    "name": "tvproductions",
+    "url": "https://github.com/tvproductions"
+  },
+  "homepage": "https://github.com/tvproductions/gzglite",
+  "repository": "https://github.com/tvproductions/gzglite"
+}
