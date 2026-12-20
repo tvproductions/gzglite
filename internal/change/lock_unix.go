@@ -28,25 +28,31 @@ func lock(n string) (*os.File, error) {
 	return f, nil
 }
 
-func probeLock(name string) (bool, error) {
+func readLock(name string) (*os.File, bool, error) {
 	f, err := os.OpenFile(name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if os.IsNotExist(err) {
-		return false, nil
+		return nil, false, nil
 	}
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
-	defer f.Close()
 	info, err := f.Stat()
 	if err != nil {
-		return false, err
+		f.Close()
+		return nil, false, err
 	}
 	if !info.Mode().IsRegular() {
-		return false, syscall.EINVAL
+		f.Close()
+		return nil, false, syscall.EINVAL
 	}
 	err = syscall.Flock(int(f.Fd()), syscall.LOCK_SH|syscall.LOCK_NB)
 	if err == syscall.EWOULDBLOCK {
-		return true, nil
+		f.Close()
+		return nil, true, nil
 	}
-	return false, err
+	if err != nil {
+		f.Close()
+		return nil, false, err
+	}
+	return f, false, nil
 }

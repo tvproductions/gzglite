@@ -121,16 +121,27 @@ func hostForPath(path string) string {
 }
 
 func Status(tree worktree.Tree, target bundle.Release) (Report, error) {
-	r := Report{SchemaVersion: 1, State: "unadopted", Target: target, Hosts: []string{}}
+	base := Report{SchemaVersion: 1, State: "unadopted", Target: target, Hosts: []string{}}
 	e := change.Engine{Tree: tree}
-	active, err := e.Active()
+	var r Report
+	active, err := e.Observe(func() error {
+		var err error
+		r, err = readStatus(e, base)
+		return err
+	})
 	if err != nil {
 		return r, err
 	}
 	if active {
+		r = base
 		r.State = "in_progress"
 		return r, nil
 	}
+	return r, nil
+}
+
+func readStatus(e change.Engine, r Report) (Report, error) {
+	tree := e.Tree
 	pending, err := e.Pending()
 	if err != nil {
 		return r, err

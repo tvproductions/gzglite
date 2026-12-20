@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
+	"github.com/pelletier/go-toml/v2/unstable"
 	"github.com/tvproductions/gzglite/internal/bundle"
 )
 
@@ -79,8 +80,8 @@ func validateJSON(data []byte) error {
 			if e != nil {
 				return e
 			}
-			for _, v := range m {
-				if e := visit(v); e != nil {
+			for _, k := range slices.Sorted(maps.Keys(m)) {
+				if e := visit(m[k]); e != nil {
 					return e
 				}
 			}
@@ -184,47 +185,119 @@ func patchNative(host string, data []byte, absent bool, groups Groups) ([]byte, 
 		}
 	}
 	for _, g := range slices.Sorted(maps.Keys(groups)) {
-		for _, key := range slices.Sorted(maps.Keys(groups[g])) {
-			value := groups[g][key]
-			if host == "claude" {
-				var err error
-				data, err = addJSON(data, []string{g, key}, value)
-				if err != nil {
-					return nil, err
-				}
-				continue
-			}
-			table, _ := parsed[g].(map[string]any)
-			if old, ok := table[key]; ok {
-				current, _ := old.(map[string]any)
-				fields, ok := value.(map[string]any)
-				if !ok {
-					return nil, fmt.Errorf("invalid baseline for %s.%s", g, key)
-				}
-				for k, v := range fields {
-					if !reflect.DeepEqual(current[k], v) {
-						return nil, fmt.Errorf("conflicting native key %s.%s.%s", g, key, k)
-					}
-				}
-				continue
-			}
-			var addition strings.Builder
-			fmt.Fprintf(&addition, "\n[%s.%s]\n", g, strconv.Quote(key))
-			fields, err := toml.Marshal(value)
+		if host == "codex" {
+			var err error
+			data, err = patchCodexGroup(data, parsed, g, groups[g])
 			if err != nil {
 				return nil, err
 			}
-			addition.Write(fields)
-			data = append(slices.Clone(data), addition.String()...)
+			continue
+		}
+		for _, key := range slices.Sorted(maps.Keys(groups[g])) {
+			var err error
+			data, err = addJSON(data, []string{g, key}, groups[g][key])
+			if err != nil {
+				return nil, err
+			}
 		}
 	}
+
 	if host == "codex" {
 		parsed = nil
 		if err := toml.Unmarshal(data, &parsed); err != nil {
 			return nil, err
 		}
+		for _, g := range slices.Sorted(maps.Keys(groups)) {
+			missing, err := missingCodexKeys(parsed, g, groups[g])
+			if err != nil {
+				return nil, err
+			}
+			if len(missing) > 0 {
+				return nil, fmt.Errorf("missing native key %s.%s after edit", g, missing[0])
+			}
+		}
 	} else if err := validateJSON(data); err != nil {
 		return nil, err
 	}
 	return data, nil
+}
+
+// missingCodexKeys checks the exact parent and each owned leaf. Unrelated keys
+// in an existing table are outside adoption ownership.
+func missingCodexKeys(parsed map[string]any, group string, want map[string]any) ([]string, error) {
+	raw, present := parsed[group]
+	table, ok := raw.(map[string]any)
+	if present && !ok {
+		return nil, fmt.Errorf("native %s must be a table", group)
+	}
+	var missing []string
+	for _, key := range slices.Sorted(maps.Keys(want)) {
+		fields, ok := want[key].(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("invalid baseline for %s.%s", group, key)
+		}
+		old, present := table[key]
+		if !present {
+			missing = append(missing, key)
+			continue
+		}
+		current, _ := old.(map[string]any)
+		for _, field := range slices.Sorted(maps.Keys(fields)) {
+			if !reflect.DeepEqual(current[field], fields[field]) {
+				return nil, fmt.Errorf("conflicting native key %s.%s.%s", group, key, field)
+			}
+		}
+	}
+	return missing, nil
+}
+
+func patchCodexGroup(data []byte, parsed map[string]any, group string, desired map[string]any) ([]byte, error) {
+	missing, err := missingCodexKeys(parsed, group, desired)
+	if err != nil || len(missing) == 0 {
+		return data, err
+	}
+	var parser unstable.Parser
+	parser.Reset(data)
+	for parser.NextExpression() {
+		expr := parser.Expression()
+		// A top-level inline assignment can only occur before the first header.
+		if expr.Kind == unstable.Table || expr.Kind == unstable.ArrayTable {
+			break
+		}
+		if expr.Kind != unstable.KeyValue || expr.Value().Kind != unstable.InlineTable {
+			continue
+		}
+		keys := expr.Key()
+		if !keys.Next() || string(keys.Node().Data) != group || !keys.IsLast() {
+			continue
+		}
+		var entries []string
+		for _, key := range missing {
+			var buf bytes.Buffer
+			if err := toml.NewEncoder(&buf).SetTablesInline(true).Encode(map[string]any{key: desired[key]}); err != nil {
+				return nil, err
+			}
+			entries = append(entries, strings.TrimSpace(buf.String()))
+		}
+		insert := strings.Join(entries, ", ")
+		if expr.Value().Child().Valid() {
+			insert += ", "
+		}
+		// The parser marks the opening brace of an inline table.
+		at := int(expr.Value().Raw.Offset) + 1
+		return bytes.Join([][]byte{data[:at], []byte(insert), data[at:]}, nil), nil
+	}
+	if err := parser.Error(); err != nil {
+		return nil, err
+	}
+	var addition strings.Builder
+	for _, key := range missing {
+		fmt.Fprintf(&addition, "\n[%s.%s]\n", group, strconv.Quote(key))
+		fields, err := toml.Marshal(desired[key])
+		if err != nil {
+			return nil, err
+		}
+		addition.Write(fields)
+	}
+	return append(slices.Clone(data), addition.String()...), nil
 }

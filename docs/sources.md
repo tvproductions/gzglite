@@ -37,6 +37,8 @@ validate the complete Codex configuration before and after scoped edits. Go's
 standard library has no TOML decoder. The module requires Go 1.21 and adds no
 transitive modules or cgo requirement. Review upgrades against the project
 configuration fixtures, including malformed TOML, existing comments, and
-conflicting plugin sources. Go module checksums pin the reviewed dependency.
+conflicting plugin sources. Scoped inline-table insertions use the pinned
+module’s unstable syntax-tree API to locate the opening brace. Recheck its
+byte-range behavior when upgrading. Go module checksums pin the dependency.
 [Upstream release](https://github.com/pelletier/go-toml/releases/tag/v2.4.3) ·
 [Go dependency policy](decisions/ADR-0002-001-select-go-engineering-baseline.md)

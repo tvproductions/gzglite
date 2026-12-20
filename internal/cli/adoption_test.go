@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -47,5 +48,61 @@ func TestConfigureRouting(t *testing.T) {
 	run(t.Context(), []string{"configure", "--project", root, "--recover"}, &out, &diag, resolve)
 	if count != 1 {
 		t.Fatal("recovery resolved target")
+	}
+}
+
+func TestCodexProjectTableTopology(t *testing.T) {
+	for _, tc := range []struct {
+		name, config string
+		blocked      bool
+	}{
+		{"array", "[[plugins]]\nname='other'\n", true},
+		{"inline", "'plugins' = { 'other@local' = { enabled = true } } # preserve\n", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := exec.Command("git", "init", "-q", root).Run(); err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(root, ".codex", "config.toml")
+			if err := os.Mkdir(filepath.Dir(path), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(tc.config), 0644); err != nil {
+				t.Fatal(err)
+			}
+			resolve := func(context.Context, string) (bundle.Release, error) {
+				p, e := bundle.Embedded()
+				return bundle.Release{Version: "0.1.0", Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, e
+			}
+			args := []string{"configure", "--host", "codex", "--project", root}
+			var out, diag bytes.Buffer
+			code := run(t.Context(), args, &out, &diag, resolve)
+			var preview struct{ Fingerprint string }
+			if err := json.Unmarshal(out.Bytes(), &preview); err != nil {
+				t.Fatal(err)
+			}
+			if tc.blocked {
+				if code != 1 || preview.Fingerprint != "" {
+					t.Fatalf("approved array: %s", out.String())
+				}
+				return
+			}
+			if code != 0 || preview.Fingerprint == "" {
+				t.Fatal(diag.String())
+			}
+			out.Reset()
+			if code = run(t.Context(), append(args, "--apply", "--fingerprint", preview.Fingerprint), &out, &diag, resolve); code != 0 {
+				t.Fatal(diag.String())
+			}
+			data, err := os.ReadFile(path)
+			if err != nil || !bytes.Contains(data, []byte("'other@local' = { enabled = true } } # preserve")) {
+				t.Fatal(string(data), err)
+			}
+			out.Reset()
+			if code = Run(t.Context(), []string{"status", "--project", root}, &out, &diag); code != 0 || !strings.Contains(out.String(), `"state":"adopted"`) {
+				t.Fatal(out.String(), diag.String())
+			}
+		})
 	}
 }

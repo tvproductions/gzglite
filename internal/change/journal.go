@@ -431,10 +431,28 @@ func (e Engine) write(ctx context.Context, n string, from Identity, to Image, st
 	return syncDir(parent)
 }
 
-// Active observes writer exclusion without creating a lock file.
-func (e Engine) Active() (bool, error) {
+// Observe holds a shared lock across read whenever a writer lock file exists.
+// Before the first writer, read optimistically, then retry if a lock appeared.
+// An active writer suppresses the read result.
+func (e Engine) Observe(read func() error) (bool, error) {
 	if err := boundaries(e.Tree); err != nil {
 		return false, err
 	}
-	return probeLock(filepath.Join(e.Tree.GitDir, "gzglite.lock"))
+	name := filepath.Join(e.Tree.GitDir, "gzglite.lock")
+	guard, active, err := readLock(name)
+	if err != nil || active {
+		return active, err
+	}
+	if guard == nil {
+		first := read()
+		guard, active, err = readLock(name)
+		if err != nil || active {
+			return active, err
+		}
+		if guard == nil {
+			return false, first
+		}
+	}
+	defer guard.Close()
+	return false, read()
 }

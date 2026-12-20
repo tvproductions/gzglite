@@ -3,6 +3,7 @@ package change
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"github.com/tvproductions/gzglite/internal/worktree"
 	"os"
 	"os/exec"
@@ -570,5 +571,53 @@ func TestRedirectedAncestor(t *testing.T) {
 		if _, err := bad.Pending(); err == nil {
 			t.Errorf("redirected %s ancestor", field)
 		}
+	}
+}
+
+func TestObserveFirstWriter(t *testing.T) {
+	e := fixture(t)
+	calls := 0
+	active, err := e.Observe(func() error {
+		calls++
+		release, err := e.guard(t.Context())
+		if calls == 1 {
+			if err != nil {
+				t.Fatal(err)
+			}
+			release()
+			return errors.New("stale observation")
+		}
+		if err == nil {
+			release()
+			t.Fatal("writer acquired lock during guarded retry")
+		}
+		return nil
+	})
+	if err != nil || active || calls != 2 {
+		t.Fatalf("calls=%d active=%v err=%v", calls, active, err)
+	}
+}
+
+func TestObserveDuringFirstActiveWriter(t *testing.T) {
+	e := fixture(t)
+	readStarted := make(chan struct{})
+	releaseRead := make(chan struct{})
+	done := make(chan struct{})
+	var active bool
+	var observedErr error
+	go func() {
+		defer close(done)
+		active, observedErr = e.Observe(func() error { close(readStarted); <-releaseRead; return errors.New("discard partial observation") })
+	}()
+	<-readStarted
+	unlock, err := e.guard(t.Context())
+	close(releaseRead)
+	<-done
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	if !active || observedErr != nil {
+		t.Fatalf("active=%v err=%v", active, observedErr)
 	}
 }
