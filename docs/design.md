@@ -1,6 +1,6 @@
 # Proposed first-release design
 
-**Target:** GZ Go Lite `0.1.0`. This document reconstructs the recorded scope and decisions. It is the starting point for review of the Go design.
+The intended first release is GZ Go Lite `0.1.0`. The recorded scope and decisions below provide the starting point for reviewing the Go design.
 
 ## Purpose and ownership
 

@@ -2,7 +2,7 @@
 
 GZ Go Lite (`gzglite`) is the Go counterpart to [GZ Lite](https://github.com/tvproductions/gzlite). It is intended to give Go projects a repeatable way to adopt the GovZero skills stack, maintain their project-scoped configuration, check adoption and portability, and migrate from earlier starter installations. The CLI and Go engineering baseline belong here. [gz-skills](https://github.com/tvproductions/gz-skills) owns the portable judgment skills and their language references.
 
-**Status:** Planning. The intended first release is `0.1.0`. The November 27 release sequence and November 28 component-pin decision are recorded. The detailed Go design still needs review. This repository currently contains planning documentation.
+The project is in planning. The intended first release is `0.1.0`. The November 27 release sequence and November 28 component-pin decision are recorded. The detailed Go design still needs review. This repository currently contains planning documentation.
 
 | Document | Contents |
 | --- | --- |
