@@ -1,4 +1,4 @@
-# Proposed first-release design
+# First-release design
 
 The intended first release is GZ Go Lite `0.1.0`. The recorded scope and approved
 decisions below govern the remaining release design.
@@ -9,6 +9,8 @@ The [parity roadmap](roadmap.md) sequences later GZ Lite outcomes for separate
 Go review and qualification.
 The [design-review handoff](handoffs/2026-12-20-gzglite-0.1.0-design-review.md)
 records the current resume point.
+The [implementation plan](superpowers/plans/2026-12-20-gzglite-0.1.0-implementation.md)
+sequences the approved release design for implementation and qualification.
 
 ## Approved architectural decisions
 
@@ -74,10 +76,10 @@ the implementer's deployed `.gzglite/` support from publisher-only helpers.
 Review it against the [command contracts](command-contracts.md) and the
 [approved platform matrix](qualification.md#release-matrix).
 
-The handoff calls for separate review of the reconciled Go design before
-implementation. Preserve approval of the exact edition for any new
-architectural decision before dependent work.
-[Design handoff](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/handoffs/2026-11-28-gzglite-design-continuation.md#resume-here)
+The design is approved and the implementation plan is ready for review.
+Preserve approval of the exact edition for any new architectural decision
+before dependent work.
+[Release design approval](#release-design-approval)
 
 ## Architectural decision approval
 
