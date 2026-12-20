@@ -16,3 +16,24 @@ This document collects planned acceptance from the Go handoff and the GZ Lite pa
 | Release integrity | Compare the tag, binary or other selected distribution, declared version, embedded data, and component pins. Verify the published artifact in a disposable project and retain the actual host and platform coverage. |
 
 Reviewed previews, deterministic fixtures, preserved history, and refusal cases come from the [GZ Lite migration design and test plan](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/superpowers/specs/2026-11-27-gzlite-rename-and-tool-split-design.md#8-testing-c). The Go handoff proposed Windows CI running PowerShell and left macOS and Linux acceptance open. Establish the supported host and OS combinations during design review, then record installed CLI and native discovery coverage for each observed combination. Use invented fixtures for public verification. Any migration of a real adopter follows that project's authorization and acceptance process. [Go qualification handoff](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/handoffs/2026-11-28-gzglite-design-continuation.md#resume-here)
+
+
+## Companion evidence available now
+
+- The published gz-skills review observed Codex CLI 0.179.0 selecting the
+  idiomatic-pattern detector for a Go package in a mixed-language fixture.
+  The review used project evidence, and the package test passed on Go 1.27.5.
+  The observation covers portable skill behavior for that fixture.
+  [Archived detection review](reference/gz-skills/december-qualification/docs/review/gzs-idiomatic-pattern-detect-2026-12-11.md#december-20-2026-native-selection-and-candidate-transfer)
+- A separate project-local Codex trial loaded the apply skill from published
+  gz-skills v0.16.4. On macOS with Go 1.27.5, it removed a private wrapper
+  around `strings.TrimSpace` and kept the existing `DisplayName` entry point.
+  The same `go test -count=1 -v ./labels` passed ASCII, Unicode, blank, and
+  empty-input cases before and after. `go test -count=1 ./...` passed in both
+  packages. Only `labels/display.go` changed. This trial qualifies the shared
+  refactor workflow at that seam.
+  [Published skill source](https://github.com/tvproductions/gz-skills/blob/c1dc0971d5d24ccf40dd98224d8a99033c8d95be/skills/gzs-idiomatic-pattern-apply/SKILL.md)
+- The project-setup skill's manual fallback wrote the expected two-field Go
+  project settings when the tier command was unavailable. Go CLI behavior
+  remains a separate acceptance case.
+  [Archived setup review](reference/gz-skills/december-qualification/docs/review/gzs-project-setup-2026-12-11.md)

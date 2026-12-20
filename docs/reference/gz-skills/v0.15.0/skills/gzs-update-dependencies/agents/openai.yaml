@@ -1,0 +1,6 @@
+interface:
+  display_name: "GovZero Update Dependencies"
+  short_description: "Update dependencies and verify the result"
+  default_prompt: "Use $gzs-update-dependencies to update this project's dependencies and tools to current stable versions and verify the result under project policy; perform only a review if I explicitly request a check or no changes."
+policy:
+  allow_implicit_invocation: true

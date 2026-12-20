@@ -1,0 +1,6 @@
+interface:
+  display_name: "GovZero Idiomatic Pattern Application"
+  short_description: "Apply one verified idiomatic refactor"
+  default_prompt: "Use $gzs-idiomatic-pattern-apply to carry out this selected idiomatic refactor and verify behavior."
+policy:
+  allow_implicit_invocation: true

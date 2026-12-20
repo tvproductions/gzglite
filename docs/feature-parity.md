@@ -1,6 +1,9 @@
 # Feature parity with GZ Lite
 
 [GZ Lite](https://github.com/tvproductions/gzlite) and GZ Go Lite are counterpart projects. Aim for equivalent user-facing behavior where both language tiers have the same need. Each project owns its runtime, dependency policy, engineering baseline, implementation, and releases. The first Go release uses the exact [GZ Lite v0.14.1](https://github.com/tvproductions/gzlite/releases/tag/v0.14.1) baseline. Later feature reviews can cite newer versions without changing that historical baseline.
+Use the [implementation crosswalk](parity-reference.md) for the baseline's
+command behavior, test cases, and later published changes that may merit a
+Go-side review.
 
 ## Review in both directions
 

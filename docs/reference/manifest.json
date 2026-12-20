@@ -1,0 +1,1020 @@
+{
+  "collections": [
+    {
+      "repository": "https://github.com/tvproductions/gzlite",
+      "revision": "a1992c659d15ee5b5c7f97ec0cb5989a216c5c58",
+      "archive_root": "gzlite/v0.14.1",
+      "files": [
+        {
+          "source_path": ".agents/plugins/marketplace.json",
+          "archive_path": "host-config/codex-marketplace.json",
+          "sha256": "2b4dc1d07ae4592f99d7c385b2b6e4d46981ad0ce6ba81f3e542f49746388177",
+          "bytes": 1187
+        },
+        {
+          "source_path": ".claude-plugin/marketplace.json",
+          "archive_path": "host-config/claude-marketplace.json",
+          "sha256": "aa0092d136e7a3fe4f9a72a2c201d2afd655af5c53b0168c20e02dae25d451ca",
+          "bytes": 1032
+        },
+        {
+          "source_path": "AGENTS.md",
+          "archive_path": "AGENTS.md.txt",
+          "sha256": "bc0e49b71ac3de34ff25491cbf79bcf96cbe9194c90cf3be0854e99b3b318b70",
+          "bytes": 11673
+        },
+        {
+          "source_path": "LICENSE",
+          "archive_path": "LICENSE",
+          "sha256": "ab2c169f66592983ec1710bbae854cd08ee83a1375c99f138673f6b7f4ca0609",
+          "bytes": 1070
+        },
+        {
+          "source_path": "NOTICE",
+          "archive_path": "NOTICE",
+          "sha256": "fb61b6bd22fde5538ecb10bea24f52633ab5bdca40f4b394d5920575d681b1e2",
+          "bytes": 1911
+        },
+        {
+          "source_path": "README.md",
+          "archive_path": "README.md",
+          "sha256": "8cb0c8d40eae9de4aa691b3fb6a22c603942ed6df8ec1a034b7b7709ecafbf85",
+          "bytes": 26402
+        },
+        {
+          "source_path": "bundle.json",
+          "archive_path": "bundle.json",
+          "sha256": "11d8d7e4e87fcb0250bd4cd73128051d2e3bddea6c5efd1635775af1ad68748b",
+          "bytes": 986
+        },
+        {
+          "source_path": "docs/adoption-0.5.md",
+          "archive_path": "docs/adoption-0.5.md",
+          "sha256": "d88cbea5e2855a667b1969c83652997cacfa4abf2201b77471cb9685911b7f42",
+          "bytes": 18482
+        },
+        {
+          "source_path": "docs/adoption-workflow.md",
+          "archive_path": "docs/adoption-workflow.md",
+          "sha256": "0987f4d2479ec05626273994ecabc701e0b7b2d3d4195b8e07f7a8b5abe3f1ac",
+          "bytes": 16710
+        },
+        {
+          "source_path": "docs/adoption.md",
+          "archive_path": "docs/adoption.md",
+          "sha256": "0fb42864562eeed6c0350c6b68666064eae89913d82b89c2502aef4ec3c3bf2e",
+          "bytes": 30525
+        },
+        {
+          "source_path": "docs/architecture.md",
+          "archive_path": "docs/architecture.md",
+          "sha256": "e3031b3b466db3b8d41e7bddf3f1bf0257a3b4a9a48e751ddefa41a489866317",
+          "bytes": 9729
+        },
+        {
+          "source_path": "docs/backport.md",
+          "archive_path": "docs/backport.md",
+          "sha256": "2f2f0febe5fad8cd60d3b7a543056be5317165d38e71b8d65631c5d5ba399da6",
+          "bytes": 3682
+        },
+        {
+          "source_path": "docs/baseline-policy.md",
+          "archive_path": "docs/baseline-policy.md",
+          "sha256": "91756dde2bf3c000750f2399416cd4cede3cac40b033f66c1f815fb7d0b28f7d",
+          "bytes": 22313
+        },
+        {
+          "source_path": "docs/decisions/ADR-0001-001-qualify-exact-component-combinations.md",
+          "archive_path": "docs/decisions/ADR-0001-001-qualify-exact-component-combinations.md",
+          "sha256": "ac02c343266ef76a7fdea30eee680fe347e74a8e38bbfad1cc03726669ed9365",
+          "bytes": 5055
+        },
+        {
+          "source_path": "docs/decisions/ADR-0002-002-runtime-configuration-boundary.md",
+          "archive_path": "docs/decisions/ADR-0002-002-runtime-configuration-boundary.md",
+          "sha256": "2798fe7e0609b60057bdbcf6ceefb443fb42d3b3b638b7e33ce394ca5adec699",
+          "bytes": 6044
+        },
+        {
+          "source_path": "docs/decisions/ADR-0003-001-own-bootstrap-verification-in-the-starter.md",
+          "archive_path": "docs/decisions/ADR-0003-001-own-bootstrap-verification-in-the-starter.md",
+          "sha256": "d6bfbbedd49195682ca06e27515a86ddf2c2c71d3f76327a756298b6b7dd8e3c",
+          "bytes": 6464
+        },
+        {
+          "source_path": "docs/decisions/ADR-0005-002-own-lite-management-records-in-the-starter.md",
+          "archive_path": "docs/decisions/ADR-0005-002-own-lite-management-records-in-the-starter.md",
+          "sha256": "0380809ca3752f453e50025392750c41062d13bcf775279bc5bd8f8e8e19c39e",
+          "bytes": 7390
+        },
+        {
+          "source_path": "docs/decisions/ADR-0006-001-require-strict-hexagonal-architecture.md",
+          "archive_path": "docs/decisions/ADR-0006-001-require-strict-hexagonal-architecture.md",
+          "sha256": "9f31fdeb88caf3b81697040e02283a28178295b9f9da5e420d4bbdf0e7bf3a42",
+          "bytes": 5150
+        },
+        {
+          "source_path": "docs/decisions/ADR-0008-003-tools-move-to-tier-packages.md",
+          "archive_path": "docs/decisions/ADR-0008-003-tools-move-to-tier-packages.md",
+          "sha256": "c8461e002937588410fbb83279a8ab991a248bc245d5b9bde13c7a1c1418035c",
+          "bytes": 5805
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0001-001-reviewed.txt",
+          "archive_path": "docs/decisions/approvals/ADR-0001-001-reviewed.txt",
+          "sha256": "ea36ce63cb1590263cb3b575f75dd78d4bc05f1e4343142b0f5f95c23512688e",
+          "bytes": 4025
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0002-002-reviewed.txt",
+          "archive_path": "docs/decisions/approvals/ADR-0002-002-reviewed.txt",
+          "sha256": "94b414de72d191ab9d3cd7c7fcc968e6beb708eeb93e9d24fea09d341212758b",
+          "bytes": 5247
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0003-001-reviewed.txt",
+          "archive_path": "docs/decisions/approvals/ADR-0003-001-reviewed.txt",
+          "sha256": "b859b87b0a3d5e50bc3919d6a86b12a323894825f9ee7c9f05d56333734e7c69",
+          "bytes": 5525
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0005-002-reviewed.txt",
+          "archive_path": "docs/decisions/approvals/ADR-0005-002-reviewed.txt",
+          "sha256": "e3abf2f2bb5590021729a0074ea0f460cc94305eb447e1ae4743bfa3a61f7d7a",
+          "bytes": 6777
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0006-001-reviewed.txt",
+          "archive_path": "docs/decisions/approvals/ADR-0006-001-reviewed.txt",
+          "sha256": "a092f14fcbab9bd6936fe5836ac210902c263a9ba4a4f27aba0d684513a3247d",
+          "bytes": 4379
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0008-001-reviewed.txt",
+          "archive_path": "docs/decisions/approvals/ADR-0008-001-reviewed.txt",
+          "sha256": "07e4a8cda6ee6cf5143e3e2715987163544d21c68be005828aa5d01a575b9640",
+          "bytes": 4305
+        },
+        {
+          "source_path": "docs/engineering/application-foundations.md",
+          "archive_path": "docs/engineering/application-foundations.md",
+          "sha256": "ac94991c531753e918f3f9e874aeb14deef5a180037fbd004629056b2868c30a",
+          "bytes": 11476
+        },
+        {
+          "source_path": "docs/engineering/architectural-decisions.md",
+          "archive_path": "docs/engineering/architectural-decisions.md",
+          "sha256": "a01343789f3cb1c2164073908ad6465e28651fe6fd16b2aaf37f3baca21e37b7",
+          "bytes": 7586
+        },
+        {
+          "source_path": "docs/engineering/naming-and-layout.md",
+          "archive_path": "docs/engineering/naming-and-layout.md",
+          "sha256": "a461fac549ac6c9e7dac9f17eaa99c843938f03b4220ec0e4b962e1c00ab774f",
+          "bytes": 25709
+        },
+        {
+          "source_path": "docs/engineering/release-guards.md",
+          "archive_path": "docs/engineering/release-guards.md",
+          "sha256": "4a3dec140f51e53609b5539f8377f98d095f743093e44e3f43d3ee4d9e951d07",
+          "bytes": 2869
+        },
+        {
+          "source_path": "docs/engineering/strict-adoption-design.md",
+          "archive_path": "docs/engineering/strict-adoption-design.md",
+          "sha256": "9882a3b30be0aa20fff5f29cc96d0c4c56ae3599bba6dc5da3c72970fc552b45",
+          "bytes": 21480
+        },
+        {
+          "source_path": "docs/engineering/verification-policy.md",
+          "archive_path": "docs/engineering/verification-policy.md",
+          "sha256": "2dea2aecf9089dff91f0822e34c5fb9b8d14295f356d96e6b581e67fc22b20b3",
+          "bytes": 13769
+        },
+        {
+          "source_path": "docs/evidence/2026-11-28-0.14.0-release.md",
+          "archive_path": "docs/evidence/2026-11-28-0.14.0-release.md",
+          "sha256": "f60760f11af56d7dd538033152f90ffcd6dde4cb26344a453757775eccffbd54",
+          "bytes": 3267
+        },
+        {
+          "source_path": "docs/evidence/2026-11-28-0.14.1-preparation.md",
+          "archive_path": "docs/evidence/2026-11-28-0.14.1-preparation.md",
+          "sha256": "ff161bcf51404b3dcce9101cafc5626075d4e76cdeed9b6e5083b89521e5e216",
+          "bytes": 5324
+        },
+        {
+          "source_path": "docs/evidence/2026-11-28-0.14.1-release.md",
+          "archive_path": "docs/evidence/2026-11-28-0.14.1-release.md",
+          "sha256": "6bb9e75293ed8c38000ad3b479fc9ab92215c6f9f34606dc06390d7220553f30",
+          "bytes": 4842
+        },
+        {
+          "source_path": "docs/gz-skills-python.md",
+          "archive_path": "docs/gz-skills-python.md",
+          "sha256": "a92f0a8ccb37ee3ae40bbb8ae775b18437b148d474b496347d242acf37c00603",
+          "bytes": 7644
+        },
+        {
+          "source_path": "docs/handoffs/2026-11-27-gzlite-0.14.0-task-10-checkpoint-handoff.md",
+          "archive_path": "docs/handoffs/2026-11-27-gzlite-0.14.0-task-10-checkpoint-handoff.md",
+          "sha256": "4d749c3a88592a9fa91612b9658bb966910c7c09da020f3707f447d83ecbc019",
+          "bytes": 5589
+        },
+        {
+          "source_path": "docs/handoffs/2026-11-28-gzlite-0.14.0-cross-machine-checkpoint.md",
+          "archive_path": "docs/handoffs/2026-11-28-gzlite-0.14.0-cross-machine-checkpoint.md",
+          "sha256": "67865f47a9639db49b4fe0019c43e06feed39017ac510934474afe4d73137164",
+          "bytes": 5377
+        },
+        {
+          "source_path": "docs/handoffs/2026-11-28-gzlite-0.14.0-resume-handoff.md",
+          "archive_path": "docs/handoffs/2026-11-28-gzlite-0.14.0-resume-handoff.md",
+          "sha256": "7ea2e8c6764e3e6f82dbb05c669a1e910df0d5541ab8671ac478f9bc68fb850b",
+          "bytes": 5052
+        },
+        {
+          "source_path": "docs/migrating-from-gz-starter.md",
+          "archive_path": "docs/migrating-from-gz-starter.md",
+          "sha256": "a2fbae4d29cfa486e93ff1f7e1b90248aabc09e831a8a1130f8f35553e954526",
+          "bytes": 3431
+        },
+        {
+          "source_path": "docs/migration-0.3.md",
+          "archive_path": "docs/migration-0.3.md",
+          "sha256": "aba19f3bdae69e670545e2ba7295456adb4bc10cab9bdd1b6bebd2d262f073dc",
+          "bytes": 3511
+        },
+        {
+          "source_path": "docs/project-configuration.md",
+          "archive_path": "docs/project-configuration.md",
+          "sha256": "4ce1bc29735701532deef37b49fe09caeceb5071fb7fbe2fbc7b376e59d7ff1f",
+          "bytes": 16178
+        },
+        {
+          "source_path": "docs/rename-gz-starter.md",
+          "archive_path": "docs/rename-gz-starter.md",
+          "sha256": "b38884978d5718afa8838f414064d1e83e4cf7563d39b8345c004e584c1c6472",
+          "bytes": 5371
+        },
+        {
+          "source_path": "docs/structure.md",
+          "archive_path": "docs/structure.md",
+          "sha256": "fa074badaacfcdfa2831bdca487504b99757850aa3a17537eb91bc574e46b4a0",
+          "bytes": 12490
+        },
+        {
+          "source_path": "docs/superpowers/plans/2026-11-21-bootstrap-verification.md",
+          "archive_path": "docs/superpowers/plans/2026-11-21-bootstrap-verification.md",
+          "sha256": "af443c05bef076ca94a6e5947e69656a89ff408ff7212f42747e2dd93fbc59fa",
+          "bytes": 17667
+        },
+        {
+          "source_path": "docs/superpowers/plans/2026-11-27-gzlite-0.14.0.md",
+          "archive_path": "docs/superpowers/plans/2026-11-27-gzlite-0.14.0.md",
+          "sha256": "ca4c2f9f313ff5b6d0979ca755565732482a1d7e8b767180cba3ab8c7d242bd5",
+          "bytes": 32891
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-08-adr-practice-design.md",
+          "archive_path": "docs/superpowers/specs/2026-11-08-adr-practice-design.md",
+          "sha256": "8d76af65be26e1417280a26ad9d76e10b99bd5a552a7364c8025d41b43f0b3ad",
+          "bytes": 34064
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-16-application-foundations-design.md",
+          "archive_path": "docs/superpowers/specs/2026-11-16-application-foundations-design.md",
+          "sha256": "54b2a94c5be72dfa93abb65101db384f3c2dad61c720e53b095b6bdc191367a6",
+          "bytes": 41439
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-17-bootstrap-verification-design.md",
+          "archive_path": "docs/superpowers/specs/2026-11-17-bootstrap-verification-design.md",
+          "sha256": "bd7f1e5cdd823f6cd9a3ac03860349e56a3a0e504739ffef0220aba0c35868b0",
+          "bytes": 17883
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-21-bootstrap-verification-design-edition-3.md",
+          "archive_path": "docs/superpowers/specs/2026-11-21-bootstrap-verification-design-edition-3.md",
+          "sha256": "7f0d36db98488dd7d999080d150c094f8de16a4f8c9c3eb6b0128bd68b8c6c07",
+          "bytes": 29492
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-21-starter-state-directory-design.md",
+          "archive_path": "docs/superpowers/specs/2026-11-21-starter-state-directory-design.md",
+          "sha256": "4de10d3985387712669a35c530f623f9d235db13ce37ef252f6b11ec6508e52a",
+          "bytes": 11200
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-22-lite-records-adoption-design.md",
+          "archive_path": "docs/superpowers/specs/2026-11-22-lite-records-adoption-design.md",
+          "sha256": "04b7c4b4e230b01420a93787dadc5bf86cfbb6fc12ef13664ea7d343a561eed4",
+          "bytes": 38571
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-22-starter-skill-prefix-design.md",
+          "archive_path": "docs/superpowers/specs/2026-11-22-starter-skill-prefix-design.md",
+          "sha256": "cd777bbdcc872cdceeef16e4021f1642b83249c1f7cd0ba51ecfeb6342b93405",
+          "bytes": 2124
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-27-gzlite-decisions-log.md",
+          "archive_path": "docs/superpowers/specs/2026-11-27-gzlite-decisions-log.md",
+          "sha256": "325c65d3f9cafbf4a041371e4f99f9324a83ef43b18b754bdb70a0434bbb2faf",
+          "bytes": 5792
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-27-gzlite-rename-and-tool-split-design.md",
+          "archive_path": "docs/superpowers/specs/2026-11-27-gzlite-rename-and-tool-split-design.md",
+          "sha256": "fce4145b5f0d4ade01b9a5d7feac46aa6f676385151227fe12db4ff751405fcc",
+          "bytes": 18677
+        },
+        {
+          "source_path": "docs/updating.md",
+          "archive_path": "docs/updating.md",
+          "sha256": "9d6a54113402b56e855f4040110a9d92ad7feab4c7194823021dbbd2b226999f",
+          "bytes": 12492
+        },
+        {
+          "source_path": "docs/verification.md",
+          "archive_path": "docs/verification.md",
+          "sha256": "aa29b5e782e7ea02020af69422da7398b1fe8e5c435cbb7e899c9fe60926b797",
+          "bytes": 11443
+        },
+        {
+          "source_path": "docs/versioning.md",
+          "archive_path": "docs/versioning.md",
+          "sha256": "be1ba2dc48d0f990f4ccef486b86f7a44b0ef7f6792afbc040c533039c6d93e9",
+          "bytes": 35732
+        },
+        {
+          "source_path": "opencode.json",
+          "archive_path": "host-config/opencode.example.json",
+          "sha256": "70ce8e70fd9ecf05218b8ac32dd669939fcf6b865c2dc6ab8ae422995cd6cb26",
+          "bytes": 281
+        },
+        {
+          "source_path": "src/gzlite/resources/release_history.json",
+          "archive_path": "src/gzlite/resources/release_history.json",
+          "sha256": "5cc7308b920e658a61a11e2e4e43055daee5cc3a7117033b124655120b2cdc52",
+          "bytes": 1334690
+        },
+        {
+          "source_path": "src/gzlite/resources/schemas/release-history.schema.json",
+          "archive_path": "src/gzlite/resources/schemas/release-history.schema.json",
+          "sha256": "6f7ae9d7847bd27454a8867894726493ed3f47c38a29a66ce7776f6cb58da353",
+          "bytes": 7728
+        },
+        {
+          "source_path": "src/gzlite/resources/schemas/skill-lock.schema.json",
+          "archive_path": "src/gzlite/resources/schemas/skill-lock.schema.json",
+          "sha256": "7b9ff01ade521b23abfa856ffff4c92bd167274064f691fb75c733c6a561b32f",
+          "bytes": 1637
+        },
+        {
+          "source_path": "templates/AGENTS.skills-first.md",
+          "archive_path": "templates/AGENTS.skills-first.md",
+          "sha256": "50c902b09ba22afdb5cfd01112d3cb13de6ee58028d507e3ec2b31cae8080242",
+          "bytes": 13399
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/tvproductions/gzlite",
+      "revision": "3899da192292561a55b37a2cf053102a409aa53c",
+      "archive_root": "gzlite/go-planning",
+      "files": [
+        {
+          "source_path": "LICENSE",
+          "archive_path": "LICENSE",
+          "sha256": "ab2c169f66592983ec1710bbae854cd08ee83a1375c99f138673f6b7f4ca0609",
+          "bytes": 1070
+        },
+        {
+          "source_path": "NOTICE",
+          "archive_path": "NOTICE",
+          "sha256": "fb61b6bd22fde5538ecb10bea24f52633ab5bdca40f4b394d5920575d681b1e2",
+          "bytes": 1911
+        },
+        {
+          "source_path": "docs/handoffs/2026-11-28-gzglite-design-continuation.md",
+          "archive_path": "docs/handoffs/2026-11-28-gzglite-design-continuation.md",
+          "sha256": "04b46cc2d9cd30fd4cc09dc8230b285298449671360b29a0732551761b831e4e",
+          "bytes": 5037
+        },
+        {
+          "source_path": "docs/handoffs/2026-11-28-gzlite-0.14.1-post-release-handoff.md",
+          "archive_path": "docs/handoffs/2026-11-28-gzlite-0.14.1-post-release-handoff.md",
+          "sha256": "a5262cdf8c0ee5f4620ae2d9cdceea9b7c15d91dea10bfbb275e512d6f11852a",
+          "bytes": 5452
+        },
+        {
+          "source_path": "docs/handoffs/2026-11-30-gzlite-adopter-migration-handoff.md",
+          "archive_path": "docs/handoffs/2026-11-30-gzlite-adopter-migration-handoff.md",
+          "sha256": "2a9ccc9d25fe8a66fadb682ce30bf4dd91b8fd3a5ad2f8fbc892732c102be5a9",
+          "bytes": 4879
+        },
+        {
+          "source_path": "docs/handoffs/2026-12-01-gzlite-0.16.0-plugin-delivery-handoff.md",
+          "archive_path": "docs/handoffs/2026-12-01-gzlite-0.16.0-plugin-delivery-handoff.md",
+          "sha256": "6e79b9f3ce85ba006167d2bf04bad13f2e509d434ad1c96b2d25bfdc4599f2d8",
+          "bytes": 5982
+        },
+        {
+          "source_path": "docs/handoffs/2026-12-02-gzlite-post-release-handoff.md",
+          "archive_path": "docs/handoffs/2026-12-02-gzlite-post-release-handoff.md",
+          "sha256": "c15d2fd6cc0db31b07f08789ff08cf990bdd555fd7fc5f3497fc6f1fe30333ab",
+          "bytes": 12739
+        },
+        {
+          "source_path": "docs/handoffs/2026-12-17-gzlite-0.26.0-post-release-handoff.md",
+          "archive_path": "docs/handoffs/2026-12-17-gzlite-0.26.0-post-release-handoff.md",
+          "sha256": "4284cdc6e1db7743f847c683e3ff08ec71077bcd929fc65f1570547fe1724e8a",
+          "bytes": 2644
+        },
+        {
+          "source_path": "docs/handoffs/2026-12-20-185248Z-post-0.30.0-publisher-handoff.md",
+          "archive_path": "docs/handoffs/2026-12-20-185248Z-post-0.30.0-publisher-handoff.md",
+          "sha256": "874c233eed1ef905617f0ea2b1d882968d7f23073091bed8f6306f15baab9ac9",
+          "bytes": 3804
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/tvproductions/gzlite",
+      "revision": "fc7e640269ba9444f4c1b262b288af8024fb44e1",
+      "archive_root": "gzlite/v0.30.0",
+      "files": [
+        {
+          "source_path": ".agents/plugins/marketplace.json",
+          "archive_path": "host-config/codex-marketplace.json",
+          "sha256": "f91231871f11baf1e2a03335da7105ee833ff277d390794d526e5c8b38e7ac3e",
+          "bytes": 1400
+        },
+        {
+          "source_path": ".claude-plugin/marketplace.json",
+          "archive_path": "host-config/claude-marketplace.json",
+          "sha256": "f0a3d86c809034848be0e1121c51afb7ed81cd5adf4ea7bd65d29806c8054eca",
+          "bytes": 1184
+        },
+        {
+          "source_path": "CHANGELOG.md",
+          "archive_path": "CHANGELOG.md",
+          "sha256": "abdb99597f4e1563850f1f605007c872669bac4e1e7c526f28d45858cf4df81f",
+          "bytes": 77978
+        },
+        {
+          "source_path": "LICENSE",
+          "archive_path": "LICENSE",
+          "sha256": "ab2c169f66592983ec1710bbae854cd08ee83a1375c99f138673f6b7f4ca0609",
+          "bytes": 1070
+        },
+        {
+          "source_path": "NOTICE",
+          "archive_path": "NOTICE",
+          "sha256": "fb61b6bd22fde5538ecb10bea24f52633ab5bdca40f4b394d5920575d681b1e2",
+          "bytes": 1911
+        },
+        {
+          "source_path": "README.md",
+          "archive_path": "README.md",
+          "sha256": "fa96f83316acfd3202df851e71e9aa8ba0a493f91cca8fa8ed1914c16559f232",
+          "bytes": 21910
+        },
+        {
+          "source_path": "bundle.json",
+          "archive_path": "bundle.json",
+          "sha256": "cbb61e8c096330902f92f1736225390417fad3185614377f4e1b83d3f76e05ab",
+          "bytes": 1095
+        },
+        {
+          "source_path": "docs/adoption-0.5.md",
+          "archive_path": "docs/adoption-0.5.md",
+          "sha256": "d08d258377ff3ae04bc9cfc5d18c58b97c5f908f7d652851ddb8c4261f5e8699",
+          "bytes": 18664
+        },
+        {
+          "source_path": "docs/adoption-workflow.md",
+          "archive_path": "docs/adoption-workflow.md",
+          "sha256": "1c1a4fe07b1e4efa1edd5f4fcc1c59b6962a9d016abaab30c4d24824379d4865",
+          "bytes": 26179
+        },
+        {
+          "source_path": "docs/adoption.md",
+          "archive_path": "docs/adoption.md",
+          "sha256": "6cd146bc6f41bdacf3fe4cdd70025be252b1a2cc608fc786e3e55ade8c0f161f",
+          "bytes": 43098
+        },
+        {
+          "source_path": "docs/architecture.md",
+          "archive_path": "docs/architecture.md",
+          "sha256": "98f909357592c89d34c737c0c9a90e69956969211e6447772a7b88a19fe6fd56",
+          "bytes": 10946
+        },
+        {
+          "source_path": "docs/backport.md",
+          "archive_path": "docs/backport.md",
+          "sha256": "2f2f0febe5fad8cd60d3b7a543056be5317165d38e71b8d65631c5d5ba399da6",
+          "bytes": 3682
+        },
+        {
+          "source_path": "docs/baseline-policy.md",
+          "archive_path": "docs/baseline-policy.md",
+          "sha256": "c2dee93e443e719cb50ebbb3f74e27b42bf3c441e9ab787fac22eedbdae6eb70",
+          "bytes": 23887
+        },
+        {
+          "source_path": "docs/decisions/ADR-0010-003-support-a-posix-adopter-ci-recipe.md",
+          "archive_path": "docs/decisions/ADR-0010-003-support-a-posix-adopter-ci-recipe.md",
+          "sha256": "074f3d46c724d3a26c77564a193746c5c19b8905082b5b90339f7fc122469de7",
+          "bytes": 5475
+        },
+        {
+          "source_path": "docs/decisions/ADR-0017-001-limit-lite-views-to-their-release-boundaries.md",
+          "archive_path": "docs/decisions/ADR-0017-001-limit-lite-views-to-their-release-boundaries.md",
+          "sha256": "271d0d24c0fa18864818dbcddcdcd88f15f1e5da669fc46d3818d40139b855a9",
+          "bytes": 4061
+        },
+        {
+          "source_path": "docs/decisions/ADR-0019-001-assign-full-adopter-verification-to-integration.md",
+          "archive_path": "docs/decisions/ADR-0019-001-assign-full-adopter-verification-to-integration.md",
+          "sha256": "f35750191cf8ce821e40e2393b24e9e276869ac830fe57aa6eab491af468ffed",
+          "bytes": 3690
+        },
+        {
+          "source_path": "docs/decisions/ADR-0020-001-require-typed-python-settings.md",
+          "archive_path": "docs/decisions/ADR-0020-001-require-typed-python-settings.md",
+          "sha256": "4347df8fc1ee55d04d10a05d98443c3be2c6ab64b7cbd4bf6200f4add8a76ae8",
+          "bytes": 3525
+        },
+        {
+          "source_path": "docs/decisions/ADR-0021-001-enforce-python-settings-conformance.md",
+          "archive_path": "docs/decisions/ADR-0021-001-enforce-python-settings-conformance.md",
+          "sha256": "cc62be5baed46e3b324191718ffc99927e91afe45d918edfb7b9ccf9415de61c",
+          "bytes": 4258
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0010-001-reviewed.txt",
+          "archive_path": "docs/decisions/approvals/ADR-0010-001-reviewed.txt",
+          "sha256": "47ff516b24ae45580deb82897f3f2725b38c48eb982e8b9b3faf2a800bf473fd",
+          "bytes": 4040
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0017-001-reviewed.txt",
+          "archive_path": "docs/decisions/approvals/ADR-0017-001-reviewed.txt",
+          "sha256": "e4b2a432e366f8a9e8657f8477e27b965a667c67998790686d8ef4f56360f2a8",
+          "bytes": 3445
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0019-001-reviewed.txt",
+          "archive_path": "docs/decisions/approvals/ADR-0019-001-reviewed.txt",
+          "sha256": "267656f5a28deb012c38756a0f6588ad4728b7560768a08aa056fe609be9aa8d",
+          "bytes": 3007
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0020-001-reviewed.md",
+          "archive_path": "docs/decisions/approvals/ADR-0020-001-reviewed.md",
+          "sha256": "dd8e968e9793e493a68e6493b2933e92d4ca88517f5a6cb6ab3dd629cdbde498",
+          "bytes": 3098
+        },
+        {
+          "source_path": "docs/decisions/approvals/ADR-0021-001-reviewed.md",
+          "archive_path": "docs/decisions/approvals/ADR-0021-001-reviewed.md",
+          "sha256": "1bd04436b499b1c76775dd32d384876b30392afb5dfcc5f4ba4c82692ec91b33",
+          "bytes": 3787
+        },
+        {
+          "source_path": "docs/engineering/architectural-decisions.md",
+          "archive_path": "docs/engineering/architectural-decisions.md",
+          "sha256": "818afe965951be7bf32d9e689b5ff4390672a6817995b4ad444f404c96f54296",
+          "bytes": 8122
+        },
+        {
+          "source_path": "docs/engineering/naming-and-layout.md",
+          "archive_path": "docs/engineering/naming-and-layout.md",
+          "sha256": "54d6f385fe98c87136f1217a0b5cda4011b47d8361f1f9c2dd0650737e4ec52c",
+          "bytes": 25103
+        },
+        {
+          "source_path": "docs/engineering/pydantic-settings-recipe.md",
+          "archive_path": "docs/engineering/pydantic-settings-recipe.md",
+          "sha256": "a99fc11542c3bb7b686ac76f0b82789d0a74a554522bdde36abd5a87e96a2d4c",
+          "bytes": 1915
+        },
+        {
+          "source_path": "docs/engineering/release-guards.md",
+          "archive_path": "docs/engineering/release-guards.md",
+          "sha256": "b93a34c862eb512860e51d028d4ce370b32cf9aded4a53b088c2d1ae2698f124",
+          "bytes": 3696
+        },
+        {
+          "source_path": "docs/engineering/verification-policy.md",
+          "archive_path": "docs/engineering/verification-policy.md",
+          "sha256": "56fdb7e38ceb0b234b218e11f5c8ca8b594dad66aa1c43bf8088abfd3bfb1dc5",
+          "bytes": 26357
+        },
+        {
+          "source_path": "docs/evidence/2026-12-01-0.16.0-plugin-discovery.md",
+          "archive_path": "docs/evidence/2026-12-01-0.16.0-plugin-discovery.md",
+          "sha256": "d7704286957652410e85dca075ce1c24d4fbbaf44935bc6b5633547c8847b695",
+          "bytes": 3404
+        },
+        {
+          "source_path": "docs/evidence/2026-12-17-native-platform-discovery.md",
+          "archive_path": "docs/evidence/2026-12-17-native-platform-discovery.md",
+          "sha256": "54312584e834cd24a0c7d37880c159a7a282c7a1012c3709acae458e13d90bf3",
+          "bytes": 4177
+        },
+        {
+          "source_path": "docs/evidence/2026-12-19-handoff-resume-routing.md",
+          "archive_path": "docs/evidence/2026-12-19-handoff-resume-routing.md",
+          "sha256": "6e75fca99b3bef006ffdd2b66db4e8cf59245c4c0031a6917def93edfd4eeb7b",
+          "bytes": 7632
+        },
+        {
+          "source_path": "docs/evidence/2026-12-19-verification-cadence.md",
+          "archive_path": "docs/evidence/2026-12-19-verification-cadence.md",
+          "sha256": "53888bb9e638032c3025f2ba9de2f2a658e0409c625a79d9ea36b8b82bc5d3ba",
+          "bytes": 6817
+        },
+        {
+          "source_path": "docs/project-configuration.md",
+          "archive_path": "docs/project-configuration.md",
+          "sha256": "56971daa32d5c94a27bb88e9427022d9a48a8ec6cda3e9527a55a361f094306e",
+          "bytes": 20942
+        },
+        {
+          "source_path": "docs/requirements/2026-12-20-mandatory-python-settings.md",
+          "archive_path": "docs/requirements/2026-12-20-mandatory-python-settings.md",
+          "sha256": "3356dec14ae177bb7ceb22e85be09fb236c3746b40488992b255e3840ab868b5",
+          "bytes": 12354
+        },
+        {
+          "source_path": "docs/structure.md",
+          "archive_path": "docs/structure.md",
+          "sha256": "68a020ebffaac6c1c59a94858c007372555f0b509239ea4d9571d0e080c902a0",
+          "bytes": 14298
+        },
+        {
+          "source_path": "docs/superpowers/plans/2026-12-01-gzlite-0.16.0-plugin-delivery.md",
+          "archive_path": "docs/superpowers/plans/2026-12-01-gzlite-0.16.0-plugin-delivery.md",
+          "sha256": "0faa3627a286b3244b77b588723f5d42733b73a4f9e8aab2f41c42cd42996d4f",
+          "bytes": 16409
+        },
+        {
+          "source_path": "docs/superpowers/plans/2026-12-09-agy-harness.md",
+          "archive_path": "docs/superpowers/plans/2026-12-09-agy-harness.md",
+          "sha256": "ec59006f3a9304cfe5c185ddab2a424ad04b9e0c8a0cbc0908f0e48c09ef17d2",
+          "bytes": 7419
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-30-adopter-migration-completion-design.md",
+          "archive_path": "docs/superpowers/specs/2026-11-30-adopter-migration-completion-design.md",
+          "sha256": "5554b556a176cfa02d95222010a5a29cb765cd15a41bacffd7d9332f6d8781e4",
+          "bytes": 1560
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-12-17-mandatory-adopter-naming-layout-design.md",
+          "archive_path": "docs/superpowers/specs/2026-12-17-mandatory-adopter-naming-layout-design.md",
+          "sha256": "e5078847492aaf68e58e92ca1455f76e947f3402a945ff2df68decb2615e7af8",
+          "bytes": 4278
+        },
+        {
+          "source_path": "docs/updating.md",
+          "archive_path": "docs/updating.md",
+          "sha256": "867af5128235d1b3061873bc0784da4135bde21109436e9b1d53fc950584c5f1",
+          "bytes": 16900
+        },
+        {
+          "source_path": "docs/verification.md",
+          "archive_path": "docs/verification.md",
+          "sha256": "aa29b5e782e7ea02020af69422da7398b1fe8e5c435cbb7e899c9fe60926b797",
+          "bytes": 11443
+        },
+        {
+          "source_path": "docs/versioning.md",
+          "archive_path": "docs/versioning.md",
+          "sha256": "105d0a531fffca2b7241116ccfff2af359c0ee3d247d2f580f05f56ebc7dd6b0",
+          "bytes": 39907
+        },
+        {
+          "source_path": "opencode.json",
+          "archive_path": "host-config/opencode.example.json",
+          "sha256": "bcc064b817d28fca74ab6482f4afc9390a245cb0ea0ccf21906d21dff732817d",
+          "bytes": 281
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/tvproductions/gz-skills",
+      "revision": "fa8bc11d05d57eb98484cbdae81033ea825db956",
+      "archive_root": "gz-skills/v0.15.0",
+      "files": [
+        {
+          "source_path": "CHANGELOG.md",
+          "archive_path": "CHANGELOG.md",
+          "sha256": "a227ea431725a1d56dd94eec992ba63a5566a507c17a61d8b492a5672b6c75cd",
+          "bytes": 38058
+        },
+        {
+          "source_path": "LICENSE",
+          "archive_path": "LICENSE",
+          "sha256": "35483d7fe2b5fb437954754090966b770963f1a42c126c431800ca183d4ebf70",
+          "bytes": 1064
+        },
+        {
+          "source_path": "README.md",
+          "archive_path": "README.md",
+          "sha256": "6e45b8ee9816004e943ed69e236d3bae06ad10d418d05921ccdd46d55bd8f2a4",
+          "bytes": 17225
+        },
+        {
+          "source_path": "docs/handoffs/20261128T012600Z-gz-skills-0.15.0-plan-handoff.md",
+          "archive_path": "docs/handoffs/20261128T012600Z-gz-skills-0.15.0-plan-handoff.md",
+          "sha256": "17cd8b1647eb9ddb4e17dce02af42ba2c1b8a9cd9524976893d5574ad7bb2e21",
+          "bytes": 3905
+        },
+        {
+          "source_path": "docs/origins.md",
+          "archive_path": "docs/origins.md",
+          "sha256": "089a642286ffca0c4064320e988976861dc4c7ea947d7c1b5e85e575ac39d013",
+          "bytes": 13000
+        },
+        {
+          "source_path": "docs/packaging.md",
+          "archive_path": "docs/packaging.md",
+          "sha256": "66fcf972de1afce7fc665ac0f637dd4dd828f59cdc6094ec65a7305ed44f3b30",
+          "bytes": 7203
+        },
+        {
+          "source_path": "docs/superpowers/plans/2026-11-27-gz-skills-0.15.0.md",
+          "archive_path": "docs/superpowers/plans/2026-11-27-gz-skills-0.15.0.md",
+          "sha256": "2fcbc9cda82bc5bfeff23fa15b4f212065740bb20a2b8103fd73c8d1d6b42273",
+          "bytes": 11151
+        },
+        {
+          "source_path": "docs/superpowers/specs/2026-11-27-gzlite-rename-and-tool-split-design.md",
+          "archive_path": "docs/superpowers/specs/2026-11-27-gzlite-rename-and-tool-split-design.md",
+          "sha256": "fce4145b5f0d4ade01b9a5d7feac46aa6f676385151227fe12db4ff751405fcc",
+          "bytes": 18677
+        },
+        {
+          "source_path": "skills/gzs-architectural-decisions/SKILL.md",
+          "archive_path": "skills/gzs-architectural-decisions/SKILL.md.txt",
+          "sha256": "a85b8a48fc700da52d65b5b61fa4ee525a1c0b7ffd303f02f753a26d5cf2339a",
+          "bytes": 4785
+        },
+        {
+          "source_path": "skills/gzs-architectural-decisions/agents/openai.yaml",
+          "archive_path": "skills/gzs-architectural-decisions/agents/openai.yaml",
+          "sha256": "bdbbdae065d8a96ef79dadc5f8b10c3ab299857efa642e276c4680c71300555c",
+          "bytes": 306
+        },
+        {
+          "source_path": "skills/gzs-architectural-decisions/references/adr-template.md",
+          "archive_path": "skills/gzs-architectural-decisions/references/adr-template.md",
+          "sha256": "88fcf67e431e4df013b6c52b342361e9370adf15fc3f39b521d41f7aad706916",
+          "bytes": 4957
+        },
+        {
+          "source_path": "skills/gzs-cross-platform/SKILL.md",
+          "archive_path": "skills/gzs-cross-platform/SKILL.md.txt",
+          "sha256": "90f9292f7b03647af8fb782cde95de0957bc8a4f7c432378a0d1fc1f5d7efc32",
+          "bytes": 3527
+        },
+        {
+          "source_path": "skills/gzs-cross-platform/agents/openai.yaml",
+          "archive_path": "skills/gzs-cross-platform/agents/openai.yaml",
+          "sha256": "3ebd4c75ca3a3ba0c6a6ecaa09aa8f3ef07223f96c56205ed7a462899b38c99a",
+          "bytes": 297
+        },
+        {
+          "source_path": "skills/gzs-cross-platform/references/python.md",
+          "archive_path": "skills/gzs-cross-platform/references/python.md",
+          "sha256": "bc531dc85832ec13b84a3b15f3b3047033a0a7111ece9737069b65a9ff47a1dd",
+          "bytes": 3001
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-apply/SKILL.md",
+          "archive_path": "skills/gzs-idiomatic-pattern-apply/SKILL.md.txt",
+          "sha256": "1f8671f49b1864d730877614c6938149c8d3ebb0d19e9e1197498a3f78cf59e6",
+          "bytes": 2951
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-apply/agents/openai.yaml",
+          "archive_path": "skills/gzs-idiomatic-pattern-apply/agents/openai.yaml",
+          "sha256": "5815d150dbd5c77a6eb0f6d847f634f6e8f40136ae9b14d2432ee2ab1870e907",
+          "bytes": 290
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-apply/references/python.md",
+          "archive_path": "skills/gzs-idiomatic-pattern-apply/references/python.md",
+          "sha256": "e7821f7151ab1d4c3d5fb4536a0f51a9a959ccb6336f0b4edfa0a1aba5a885ec",
+          "bytes": 2288
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-detect/SKILL.md",
+          "archive_path": "skills/gzs-idiomatic-pattern-detect/SKILL.md.txt",
+          "sha256": "62ca5f4ee1d0be717d89bc14bdd80f46dfd92c745c9e72b3d43e4f09f95215d6",
+          "bytes": 2631
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-detect/agents/openai.yaml",
+          "archive_path": "skills/gzs-idiomatic-pattern-detect/agents/openai.yaml",
+          "sha256": "3548b6b6673dd73945f10b6f2e69a83ad79d571ab64cc4933e8aaa8dc73b85d3",
+          "bytes": 292
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-detect/references/python.md",
+          "archive_path": "skills/gzs-idiomatic-pattern-detect/references/python.md",
+          "sha256": "f617a4b47b9fc9b8772d0a20d824c0343e3f9d3a572a7592a3a509e6c4aa020e",
+          "bytes": 2386
+        },
+        {
+          "source_path": "skills/gzs-project-setup/SKILL.md",
+          "archive_path": "skills/gzs-project-setup/SKILL.md.txt",
+          "sha256": "d4962211e6908f1b7e46360881386d30e5e6f1c2ed49e391ef12d5bb08350c59",
+          "bytes": 5607
+        },
+        {
+          "source_path": "skills/gzs-project-setup/agents/openai.yaml",
+          "archive_path": "skills/gzs-project-setup/agents/openai.yaml",
+          "sha256": "2d6aaf37406efb066287f4e887dc980360703fdb799d59c0169c636b3a4efa33",
+          "bytes": 273
+        },
+        {
+          "source_path": "skills/gzs-project-setup/references/python.md",
+          "archive_path": "skills/gzs-project-setup/references/python.md",
+          "sha256": "b7681f3352f995a5bd725391a40eed5afeff21bb995419102b879b77d757e7e1",
+          "bytes": 3340
+        },
+        {
+          "source_path": "skills/gzs-update-dependencies/SKILL.md",
+          "archive_path": "skills/gzs-update-dependencies/SKILL.md.txt",
+          "sha256": "86fecc18829c3b197d068688b4166dcf4512f337b5690c6d7dc2a68c10ebbaf8",
+          "bytes": 10384
+        },
+        {
+          "source_path": "skills/gzs-update-dependencies/agents/openai.yaml",
+          "archive_path": "skills/gzs-update-dependencies/agents/openai.yaml",
+          "sha256": "71e9e881d2d1248d3b104a70f5f9592e80f4506a405b399b877b866b9ac7e830",
+          "bytes": 401
+        },
+        {
+          "source_path": "skills/gzs-update-dependencies/references/inventory.md",
+          "archive_path": "skills/gzs-update-dependencies/references/inventory.md",
+          "sha256": "16e1f966b3f57fb82e5a88924c33f5ee71aa3afff9a2316c65e400115fa1ce14",
+          "bytes": 3069
+        },
+        {
+          "source_path": "skills/gzs-update-dependencies/references/python.md",
+          "archive_path": "skills/gzs-update-dependencies/references/python.md",
+          "sha256": "a77d3a4b15d20565791bc2d337675ae6406fadb3423b63ce868174739bfd38a6",
+          "bytes": 4879
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/tvproductions/gz-skills",
+      "revision": "1bf0af3e1f83735148579f1f1629436072ea8abe",
+      "archive_root": "gz-skills/december-qualification",
+      "files": [
+        {
+          "source_path": "LICENSE",
+          "archive_path": "LICENSE",
+          "sha256": "35483d7fe2b5fb437954754090966b770963f1a42c126c431800ca183d4ebf70",
+          "bytes": 1064
+        },
+        {
+          "source_path": "docs/evidence/2026-11-28-0.15.0-release.md",
+          "archive_path": "docs/evidence/2026-11-28-0.15.0-release.md",
+          "sha256": "2faf58eae3547aa29b920428a906925247ecbbd172e5cce4c294baf5e589bfed",
+          "bytes": 4121
+        },
+        {
+          "source_path": "docs/evidence/2026-12-20-0.16.4-release.md",
+          "archive_path": "docs/evidence/2026-12-20-0.16.4-release.md",
+          "sha256": "4a3ae2dc8cccbcac1fce95ff3062a5d01d20de78c18f640ad4065f6054222715",
+          "bytes": 4278
+        },
+        {
+          "source_path": "docs/handoffs/20261220T182912Z-idiomatic-pattern-qualification.md",
+          "archive_path": "docs/handoffs/20261220T182912Z-idiomatic-pattern-qualification.md",
+          "sha256": "2a25fd65c51700e9587412b212cd861506f6cfbfd7a70a910e423c86d72ace27",
+          "bytes": 2851
+        },
+        {
+          "source_path": "docs/review/gzs-cross-platform-2026-12-11.md",
+          "archive_path": "docs/review/gzs-cross-platform-2026-12-11.md",
+          "sha256": "0f3d4b0c3a00e095e80a3e200b1a3c77e5efd2e736783f4e1ea3d6278f3be2cc",
+          "bytes": 9642
+        },
+        {
+          "source_path": "docs/review/gzs-idiomatic-pattern-apply-2026-12-11.md",
+          "archive_path": "docs/review/gzs-idiomatic-pattern-apply-2026-12-11.md",
+          "sha256": "cc111f809108d2a0f1952729fa6b485f38b0c0deb2dd427df27d2126bce64cf0",
+          "bytes": 5725
+        },
+        {
+          "source_path": "docs/review/gzs-idiomatic-pattern-detect-2026-12-11.md",
+          "archive_path": "docs/review/gzs-idiomatic-pattern-detect-2026-12-11.md",
+          "sha256": "9a5ded1908ac90627c5cf180bec7f3321bea95e8a5fe7a4d867cf95733df8aed",
+          "bytes": 8720
+        },
+        {
+          "source_path": "docs/review/gzs-project-setup-2026-12-11.md",
+          "archive_path": "docs/review/gzs-project-setup-2026-12-11.md",
+          "sha256": "c57814778445490bc2690e4966e731a64b1e4b64a2d6eaf0d9dfb61b9134d23f",
+          "bytes": 10039
+        },
+        {
+          "source_path": "docs/review/lifecycle-fit-2026-11-14.md",
+          "archive_path": "docs/review/lifecycle-fit-2026-11-14.md",
+          "sha256": "3cacf5e0172763c4a71132ef76472f4ef3c95905614d195f245aaa9930bdfb1c",
+          "bytes": 13645
+        },
+        {
+          "source_path": "skills/gzs-cross-platform/SKILL.md",
+          "archive_path": "skills/gzs-cross-platform/SKILL.md.txt",
+          "sha256": "06821ef4006ede541ec8a9f411c8743bcc1029bee8d2f899f17c3aaf87951bf9",
+          "bytes": 3959
+        },
+        {
+          "source_path": "skills/gzs-cross-platform/agents/openai.yaml",
+          "archive_path": "skills/gzs-cross-platform/agents/openai.yaml",
+          "sha256": "3ebd4c75ca3a3ba0c6a6ecaa09aa8f3ef07223f96c56205ed7a462899b38c99a",
+          "bytes": 297
+        },
+        {
+          "source_path": "skills/gzs-cross-platform/references/python.md",
+          "archive_path": "skills/gzs-cross-platform/references/python.md",
+          "sha256": "46cf27a09808ea758beb34b98e8f23708a893b15109bc347dd1301daa102abd9",
+          "bytes": 3283
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-apply/SKILL.md",
+          "archive_path": "skills/gzs-idiomatic-pattern-apply/SKILL.md.txt",
+          "sha256": "1f8671f49b1864d730877614c6938149c8d3ebb0d19e9e1197498a3f78cf59e6",
+          "bytes": 2951
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-apply/agents/openai.yaml",
+          "archive_path": "skills/gzs-idiomatic-pattern-apply/agents/openai.yaml",
+          "sha256": "5815d150dbd5c77a6eb0f6d847f634f6e8f40136ae9b14d2432ee2ab1870e907",
+          "bytes": 290
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-apply/references/python.md",
+          "archive_path": "skills/gzs-idiomatic-pattern-apply/references/python.md",
+          "sha256": "e7821f7151ab1d4c3d5fb4536a0f51a9a959ccb6336f0b4edfa0a1aba5a885ec",
+          "bytes": 2288
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-detect/SKILL.md",
+          "archive_path": "skills/gzs-idiomatic-pattern-detect/SKILL.md.txt",
+          "sha256": "62ca5f4ee1d0be717d89bc14bdd80f46dfd92c745c9e72b3d43e4f09f95215d6",
+          "bytes": 2631
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-detect/agents/openai.yaml",
+          "archive_path": "skills/gzs-idiomatic-pattern-detect/agents/openai.yaml",
+          "sha256": "3548b6b6673dd73945f10b6f2e69a83ad79d571ab64cc4933e8aaa8dc73b85d3",
+          "bytes": 292
+        },
+        {
+          "source_path": "skills/gzs-idiomatic-pattern-detect/references/python.md",
+          "archive_path": "skills/gzs-idiomatic-pattern-detect/references/python.md",
+          "sha256": "f617a4b47b9fc9b8772d0a20d824c0343e3f9d3a572a7592a3a509e6c4aa020e",
+          "bytes": 2386
+        },
+        {
+          "source_path": "skills/gzs-project-setup/SKILL.md",
+          "archive_path": "skills/gzs-project-setup/SKILL.md.txt",
+          "sha256": "370b87fefe52bbb543bb2a10eab0a8afa7ca70a22bbe266033a20513e0011be5",
+          "bytes": 5840
+        },
+        {
+          "source_path": "skills/gzs-project-setup/agents/openai.yaml",
+          "archive_path": "skills/gzs-project-setup/agents/openai.yaml",
+          "sha256": "2d6aaf37406efb066287f4e887dc980360703fdb799d59c0169c636b3a4efa33",
+          "bytes": 273
+        },
+        {
+          "source_path": "skills/gzs-project-setup/references/python.md",
+          "archive_path": "skills/gzs-project-setup/references/python.md",
+          "sha256": "b7681f3352f995a5bd725391a40eed5afeff21bb995419102b879b77d757e7e1",
+          "bytes": 3340
+        }
+      ]
+    }
+  ],
+  "issue_snapshots": [
+    {
+      "source_url": "https://github.com/tvproductions/gzlite/issues/21",
+      "updated_at": "2026-11-27T22:17:05Z",
+      "archive_path": "gzlite/issue-21.json",
+      "sha256": "a2ae6e90ce65e5fa67e549cdea2954ce7c047954930b211291b80c9328f436d5",
+      "bytes": 1154
+    }
+  ]
+}

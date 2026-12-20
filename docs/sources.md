@@ -1,5 +1,10 @@
 # Planning sources
 
+The [transferred reference archive](reference/README.md) contains the public source
+files at the cited revisions. The [source catalog](reference/catalog.md) links
+each local copy to the original, and the [manifest](reference/manifest.json)
+records each file's provenance and checksum.
+
 | Source | What it establishes |
 | --- | --- |
 | [GZ Lite issue #21](https://github.com/tvproductions/gzlite/issues/21) | Public feature scope and the rationale for a Go tier with direct migration. |

@@ -1,0 +1,10 @@
+{
+  "body": "## Feature\n\n**gzglite**: the Go tier package. It follows gzlite and mirrors gzlite 0.14.1 as gzglite 0.1.0. Go policy is not derived from Python policy.\n\n## Scope\n\n- Same commands and conventions as gzlite in Go (`migrate`, `freshen`, `project-settings`, `portability`, `vendor`, `catalog check`), `.gzglite/`, marketplace `gzglite-N-N-N`, skill prefix `gzgl-`.\n- Reuses gzlite's published release-history data so Go projects with gz-starter locks (e.g. windows-health, xplane-health) migrate to gzglite, never through gzlite.\n- Adds `references/go.md` to gz-skills skills where needed.\n- Its own design is reviewed separately before it is built.\n\n## References\n\n- Release order: `docs/superpowers/specs/2026-11-27-gzlite-rename-and-tool-split-design.md` (approved 2026-11-27; on branch `feat/gzlite-0.14.0`), section 3.\n- To be imported into lite records when 0.15.0 ships (ADR-0005).\n\ng0",
+  "comments": [],
+  "createdAt": "2026-11-27T22:17:05Z",
+  "number": 21,
+  "state": "OPEN",
+  "title": "Go tier package: gzglite",
+  "updatedAt": "2026-11-27T22:17:05Z",
+  "url": "https://github.com/tvproductions/gzlite/issues/21"
+}

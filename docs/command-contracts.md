@@ -1,6 +1,12 @@
 # Adoption and command contracts
 
-These are planning inputs for the Go CLI. The command names in issue #21 are the intended shared interface. Details from GZ Lite describe the parity reference. The Go design must establish exact syntax, state, and verification where the historical planning left them open.
+These are planning inputs for the Go CLI. The command names in issue #21
+are the intended shared interface. Details from GZ Lite describe the parity
+reference. The Go design must establish exact syntax, state, and verification
+where the historical planning left them open.
+
+The [implementation crosswalk](parity-reference.md) links the exact upstream
+commands and tests used for comparison.
 
 ## Planned command surface
 

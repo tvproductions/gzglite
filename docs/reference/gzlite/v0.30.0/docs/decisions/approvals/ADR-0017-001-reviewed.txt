@@ -1,0 +1,73 @@
+---
+id: ADR-0017
+title: Limit lite views to their release boundaries
+revision: 1
+state:
+decision_date:
+revision_date: 2026-12-14
+approved_by:
+approved_revision:
+approval_ref:
+---
+
+# Limit lite views to their release boundaries — proposal, edition 1
+
+## Scope and context
+
+The maintainer requires a future-facing roadmap and a changelog containing
+verified, committed changes that have shipped. The lite changelog renderer
+currently displays unassigned entries under `Unreleased`. The lite roadmap
+renderer displays every milestone sidecar row, including shipped outcomes.
+[ADR-0005 edition 3](../../decisions/ADR-0005-003-own-lite-management-records-in-the-starter.md)
+expressly requires unreleased entries to appear during brownfield cutover.
+The existing sidecars, artifact ownership, and archival guarantees apply.
+
+## Alternatives
+
+1. Retain generation and rely on contributor instructions. This allows the
+   generated view to expose draft entries from existing sidecars.
+2. Use existing release evidence to filter the two views. Retain sidecar
+   records and historical provenance for reconciliation and recovery.
+3. Remove drafts and completed milestones from existing sidecars during an
+   upgrade. This would require a data migration and could discard provenance
+   and deferrals that still matter to adopters.
+
+## Proposed decision
+
+Choose alternative 2. This decision would supersede ADR-0005 edition 3 only
+where it requires displaying unreleased changelog entries and their cutover
+confirmation. ADR-0005 continues to own the files, sidecars, data format and
+byte-preserving generated regions.
+
+Render changelog entries when their release reference resolves to a published
+release. Omit the `Unreleased` heading and its entries. Apply the six
+Keep a Changelog categories to new published entries. Preserve the wording,
+grouping and provenance of imported published history and retain compatible
+reading of existing sidecar categories. The release owner verifies the entry
+against committed implementation and verification evidence before publication.
+An unassigned entry retained from an earlier view or a cutover keeps its
+identity and provenance for reconciliation. Direct current planned work to the
+roadmap or the existing issue tracker. Keep the byte-exact historical
+changelog archive and generated-view boundaries intact.
+
+In the roadmap view, use membership in a published release to identify shipped
+outcomes. Hide those outcomes in the generated view and omit a milestone whose
+outcomes have all shipped and which has no remaining deferrals. Keep unshipped
+outcomes, future deferrals and unassigned milestones visible. A historical
+forecast alone does not prove shipment. Keep the underlying milestone and
+release records retrievable. Preserve adopter-authored narrative outside the
+generated regions and have the adopter review that narrative under their
+existing workflow.
+
+## Consequences and confirmation
+
+Existing lite checkouts may need to rerender verified generated regions after
+upgrading. This requires no sidecar schema change. Verify the installed CLI
+with an unpublished draft, published entries, a mixed milestone, a shipped
+milestone with and without deferrals, and a brownfield import. Preserve the
+original bytes and show that each published entry appears once. Confirm
+repeat rendering and existing recovery behavior.
+
+## Approval evidence
+
+Pending separate maintainer approval of this exact proposal.

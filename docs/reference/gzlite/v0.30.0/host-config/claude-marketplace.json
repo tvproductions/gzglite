@@ -1,0 +1,41 @@
+{
+  "name": "gzlite-0-30-0",
+  "owner": {
+    "name": "tvproductions"
+  },
+  "description": "Pinned, separately owned SP + SP-BP + gz-skills components.",
+  "plugins": [
+    {
+      "name": "gzlite",
+      "source": "./plugins/gzlite",
+      "description": "Review and update a project's adopted GZ Lite template."
+    },
+    {
+      "name": "superpowers",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/obra/superpowers.git",
+        "sha": "522986dabe61efd8bee711a6ffe30df679cf6195"
+      },
+      "description": "released; selected independently of deferred Backplane"
+    },
+    {
+      "name": "superpowers-backplane",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/tvproductions/superpowers-backplane.git",
+        "sha": "0963ecd460cce3219bbb7100bab9c068025871b6"
+      },
+      "description": "released; deferred, adoption and host acceptance incomplete"
+    },
+    {
+      "name": "gz-skills",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/tvproductions/gz-skills.git",
+        "sha": "d61f9805e63b261508f5507802e07bb3b18d658b"
+      },
+      "description": "released"
+    }
+  ]
+}

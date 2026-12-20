@@ -1,0 +1,53 @@
+{
+  "name": "gzlite-0-30-0",
+  "interface": {
+    "displayName": "GZ Lite development stack"
+  },
+  "plugins": [
+    {
+      "name": "gzlite",
+      "source": {"source": "local", "path": "./plugins/gzlite"},
+      "policy": {"installation": "AVAILABLE", "authentication": "ON_USE"},
+      "category": "Developer Tools"
+    },
+    {
+      "name": "superpowers",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/obra/superpowers.git",
+        "ref": "522986dabe61efd8bee711a6ffe30df679cf6195"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "superpowers-backplane",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/tvproductions/superpowers-backplane.git",
+        "ref": "0963ecd460cce3219bbb7100bab9c068025871b6"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "gz-skills",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/tvproductions/gz-skills.git",
+        "ref": "d61f9805e63b261508f5507802e07bb3b18d658b"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

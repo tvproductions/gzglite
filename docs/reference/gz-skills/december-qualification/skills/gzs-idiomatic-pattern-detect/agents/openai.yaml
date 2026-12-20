@@ -1,0 +1,6 @@
+interface:
+  display_name: "GovZero Idiomatic Pattern Detection"
+  short_description: "Find concrete idiomatic refactor candidates"
+  default_prompt: "Use $gzs-idiomatic-pattern-detect to review this code for concrete idiomatic refactor candidates."
+policy:
+  allow_implicit_invocation: true
