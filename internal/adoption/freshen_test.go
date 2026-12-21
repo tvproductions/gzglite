@@ -3,9 +3,12 @@ package adoption
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -15,8 +18,11 @@ import (
 	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
-func earlier(t *testing.T) (worktree.Tree, bundle.Release, bundle.Payload) {
+func earlier(t *testing.T, hosts ...string) (worktree.Tree, bundle.Release, bundle.Payload) {
 	t.Helper()
+	if len(hosts) == 0 {
+		hosts = []string{"claude", "codex"}
+	}
 	tree, r, p := fixture(t)
 	old, prior := r, p
 	old.Version = "0.0.7"
@@ -27,7 +33,7 @@ func earlier(t *testing.T) (worktree.Tree, bundle.Release, bundle.Payload) {
 	prior.Files = fstest.MapFS{"managed/README.md": {Data: []byte("earlier guidance\n")}}
 	put(t, filepath.Join(tree.Root, hostPaths["codex"]), "plugins = { 'orchard@local' = { enabled = true } } # retained inline\n")
 	build := func() (change.Plan, error) {
-		return Configure(tree, old, prior, Selection{Hosts: []string{"claude", "codex"}})
+		return Configure(tree, old, prior, Selection{Hosts: hosts})
 	}
 	plan, e := build()
 	if e != nil {
@@ -154,7 +160,36 @@ func TestNativeConflictAndStaleEdit(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	plan, e = build()
+	if e != nil {
+		t.Fatal(e)
+	}
+	token, e = plan.Fingerprint(tree)
+	if e != nil {
+		t.Fatal(e)
+	}
 	put(t, path, strings.Replace(string(b), strings.Repeat("7", 40), "local", 1))
+	before, e := change.Capture(tree, ".gzglite")
+	if e != nil {
+		t.Fatal(e)
+	}
+	priorNative, e := change.Capture(tree, ".claude")
+	if e != nil {
+		t.Fatal(e)
+	}
+	priorCodex, e := change.Capture(tree, ".codex")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = (change.Engine{Tree: tree}).Apply(t.Context(), token, build); e == nil {
+		t.Fatal("accepted localized native drift")
+	}
+	for name, prior := range map[string]change.Image{".gzglite": before, ".claude": priorNative, ".codex": priorCodex} {
+		after, e := change.Capture(tree, name)
+		if e != nil || after.Identity() != prior.Identity() {
+			t.Fatal("modified", name, e)
+		}
+	}
 	plan, e = build()
 	if e != nil || !strings.Contains(strings.Join(plan.Findings, " "), "extraKnownMarketplaces.gzglite-0-0-7") {
 		t.Fatal(plan, e)
@@ -211,5 +246,95 @@ func TestFreshenRetiredCatalogConsumers(t *testing.T) {
 	plan, err := Freshen(tree, r, p, Selection{})
 	if err != nil || !strings.Contains(strings.Join(plan.Findings, " "), "orchard@gzglite-0-0-7") {
 		t.Fatal("retirement would orphan a project plugin", err, plan.Findings)
+	}
+}
+
+func TestFreshenAdditiveClaudeOverlay(t *testing.T) {
+	tree, r, p := earlier(t, "codex")
+	path := filepath.Join(tree.Root, ".claude/settings.local.json")
+	local := `{"enabledPlugins":{"orchard@gzglite-0-0-7":true}}`
+	put(t, path, local)
+	build := func() (change.Plan, error) { return Freshen(tree, r, p, Selection{Hosts: []string{"codex", "claude"}}) }
+	plan, err := build()
+	if err != nil || len(plan.Findings) > 0 {
+		t.Fatal(plan.Findings, err)
+	}
+	token, err := plan.Fingerprint(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = (change.Engine{Tree: tree}).Apply(t.Context(), token, build); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil || string(b) != local {
+		t.Fatal(string(b), err)
+	}
+}
+
+func TestFreshenCodexGroupAssignments(t *testing.T) {
+	for _, layout := range []string{"inline", "dotted"} {
+		t.Run(layout, func(t *testing.T) {
+			tree, r, p := earlier(t, "codex")
+			path := filepath.Join(tree.Root, hostPaths["codex"])
+			prior, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			doc, err := parseNative("codex", prior)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var fixture strings.Builder
+			for _, group := range []string{"plugins", "marketplaces"} {
+				fmt.Fprintf(&fixture, "[%s]\n", group)
+				entries := doc[group].(map[string]any)
+				for _, key := range slices.Sorted(maps.Keys(entries)) {
+					fields := entries[key].(map[string]any)
+					var pairs []string
+					for _, field := range slices.Sorted(maps.Keys(fields)) {
+						value, err := json.Marshal(fields[field])
+						if err != nil {
+							t.Fatal(err)
+						}
+						pair := fmt.Sprintf("%s = %s", field, value)
+						if layout == "dotted" {
+							fmt.Fprintf(&fixture, "%q.%s # field comment\n", key, pair)
+						} else {
+							pairs = append(pairs, pair)
+						}
+					}
+					if layout == "inline" {
+						fmt.Fprintf(&fixture, "%q = { %s } # field comment\n", key, strings.Join(pairs, ", "))
+					}
+				}
+				fixture.WriteString("'grove' = { custom = '# keep [brackets]' } # keep sibling\n")
+			}
+			put(t, path, fixture.String())
+			build := func() (change.Plan, error) { return Freshen(tree, r, p, Selection{}) }
+			plan, err := build()
+			if err != nil || len(plan.Findings) > 0 {
+				t.Fatal(plan.Findings, err)
+			}
+			token, err := plan.Fingerprint(tree)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = (change.Engine{Tree: tree}).Apply(t.Context(), token, build); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, token := range []string{"# field comment", "'grove' = { custom = '# keep [brackets]' } # keep sibling"} {
+				if strings.Count(string(got), token) != strings.Count(fixture.String(), token) {
+					t.Fatalf("lost %q in %s", token, got)
+				}
+			}
+			if !bytes.Contains(got, []byte(p.Marketplace)) || bytes.Contains(got, []byte("gzglite-0-0-7")) {
+				t.Fatal(string(got))
+			}
+		})
 	}
 }

@@ -118,31 +118,10 @@ func removeNativeKeys(host string, data []byte, expected map[string]any, keys ma
 		if err != nil {
 			return nil, err
 		}
-		var out bytes.Buffer
-		drop := false
-		for _, line := range bytes.SplitAfter(data, []byte("\n")) {
-			trim := bytes.TrimSpace(line)
-			if bytes.HasPrefix(trim, []byte("[")) {
-				drop = false
-				var header map[string]map[string]any
-				if toml.Unmarshal(line, &header) == nil {
-					for g, table := range header {
-						for k := range table {
-							if keys[g][k] {
-								drop = true
-							}
-						}
-					}
-				}
-			}
-			if !drop || len(trim) == 0 || trim[0] == '#' {
-				out.Write(line)
-			} else if at := bytes.IndexByte(line, '#'); at >= 0 {
-				// Canonical owned field values have no embedded hash character.
-				out.Write(line[at:])
-			}
+		data, err = removeCodexExpressions(data, keys)
+		if err != nil {
+			return nil, err
 		}
-		data = out.Bytes()
 	}
 	got, err := parseNative(host, data)
 	if err != nil {
@@ -161,9 +140,85 @@ func removeNativeKeys(host string, data []byte, expected map[string]any, keys ma
 	return data, nil
 }
 
-// Remove selected members of root inline tables. Parser offsets locate keys;
-// decoding the individual assignment finds its end even for quoted values
-// containing commas or braces. The caller verifies the entire postimage.
+// Resolve headers and dotted assignments against the current table before
+// removing their source ranges. Keep all bytes outside the owned expressions.
+func removeCodexExpressions(data []byte, keys map[string]map[string]bool) ([]byte, error) {
+	var parser unstable.Parser
+	parser.KeepComments = true
+	parser.Reset(data)
+	var out bytes.Buffer
+	var table []string
+	copied := 0
+	for parser.NextExpression() {
+		expr := parser.Expression()
+		if expr.Kind == unstable.Comment {
+			continue
+		}
+		header := expr.Kind == unstable.Table || expr.Kind == unstable.ArrayTable
+		path := slices.Clone(table)
+		if header {
+			path = nil
+		}
+		var first, last unstable.Range
+		for it := expr.Key(); it.Next(); {
+			if first.Length == 0 {
+				first = it.Node().Raw
+			}
+			last = it.Node().Raw
+			path = append(path, string(it.Node().Data))
+		}
+		if header {
+			table = path
+		}
+		if len(path) < 2 || !keys[path[0]][path[1]] {
+			continue
+		}
+		start, end := int(expr.Raw.Offset), int(expr.Raw.Offset+expr.Raw.Length)
+		if header {
+			// Header nodes expose key ranges. The enclosing brackets lie
+			// directly outside the key with optional horizontal whitespace.
+			start = int(first.Offset)
+			for start > 0 && (data[start-1] == ' ' || data[start-1] == '\t') {
+				start--
+			}
+			end = int(last.Offset + last.Length)
+			for end < len(data) && (data[end] == ' ' || data[end] == '\t') {
+				end++
+			}
+			brackets := 1
+			if expr.Kind == unstable.ArrayTable {
+				brackets = 2
+			}
+			start -= brackets
+			end += brackets
+		}
+		out.Write(data[copied:start])
+		if !header {
+			writeCodexComments(&out, expr.Value())
+		}
+		copied = end
+	}
+	if err := parser.Error(); err != nil {
+		return nil, err
+	}
+	out.Write(data[copied:])
+	return out.Bytes(), nil
+}
+
+// Nested inline-table comments lie inside their assignment's source range.
+// End each retained comment before the rest of the document resumes.
+func writeCodexComments(out *bytes.Buffer, node *unstable.Node) {
+	if node.Kind == unstable.Comment {
+		out.Write(node.Data)
+		out.WriteByte('\n')
+	}
+	for it := node.Children(); it.Next(); {
+		writeCodexComments(out, it.Node())
+	}
+}
+
+// Remove selected members of root inline tables using their assignment ranges.
+// Keep adjacent siblings and verify the entire postimage in removeNativeKeys.
 func removeInlineCodexKeys(data []byte, keys map[string]map[string]bool) ([]byte, error) {
 	var parser unstable.Parser
 	parser.Reset(data)
@@ -188,21 +243,17 @@ func removeInlineCodexKeys(data []byte, keys map[string]map[string]bool) ([]byte
 			if !k.Next() || !k.IsLast() || !owned[string(k.Node().Data)] {
 				continue
 			}
-			start := int(k.Node().Raw.Offset)
-			for end := start; end < len(data); end++ {
-				if data[end] != ',' && data[end] != '}' {
-					continue
-				}
-				var v map[string]any
-				if toml.Unmarshal(data[start:end], &v) != nil || len(v) != 1 {
-					continue
-				}
-				if bytes.Contains(data[start:end], []byte("#")) {
-					return nil, fmt.Errorf("cannot safely retire commented inline entry %s", k.Node().Data)
-				}
-				removals = append(removals, span{start, end})
-				break
+			start, end := int(child.Raw.Offset), int(child.Raw.Offset+child.Raw.Length)
+			if bytes.Contains(data[start:end], []byte("#")) {
+				return nil, fmt.Errorf("cannot safely retire commented inline entry %s", k.Node().Data)
 			}
+			for end < len(data) && (data[end] == ' ' || data[end] == '\t' || data[end] == '\r' || data[end] == '\n') {
+				end++
+			}
+			if end >= len(data) || data[end] != ',' && data[end] != '}' {
+				return nil, fmt.Errorf("cannot safely retire inline entry %s", k.Node().Data)
+			}
+			removals = append(removals, span{start, end})
 		}
 	}
 	if err := parser.Error(); err != nil {

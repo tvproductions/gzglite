@@ -145,9 +145,13 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 		input := i.Data
 		if operation == "freshen" {
 			if h == "claude" {
-				retired := "gzglite-" + strings.ReplaceAll(prior.Release.Version, ".", "-")
-				if retired == payload.Marketplace {
-					retired = ""
+				// DecodeLock validates one catalog per recorded host. A newly
+				// selected Claude host has no recorded registrations to retire.
+				retired := ""
+				for catalog := range base[path].Keys["extraKnownMarketplaces"] {
+					if _, present := keys["extraKnownMarketplaces"][catalog]; !present {
+						retired = catalog
+					}
 				}
 				if e := checkFreshenOverlay(read, retired, keys); e != nil {
 					return block(e.Error())
