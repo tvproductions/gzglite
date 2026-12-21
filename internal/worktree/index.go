@@ -10,6 +10,15 @@ import (
 
 // ListIndex returns NUL-delimited index stage records.
 func (tree Tree) ListIndex(ctx context.Context) ([]byte, error) {
+	return tree.listFiles(ctx, "--stage")
+}
+
+// Untracked lists unignored files using a private index.
+func (tree Tree) Untracked(ctx context.Context) ([]byte, error) {
+	return tree.listFiles(ctx, "--others", "--exclude-standard")
+}
+
+func (tree Tree) listFiles(ctx context.Context, options ...string) ([]byte, error) {
 	common, err := tree.ReadGit(ctx, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {
 		return nil, err
@@ -54,5 +63,5 @@ func (tree Tree) ListIndex(ctx context.Context) ([]byte, error) {
 			return nil, err
 		}
 	}
-	return tree.readGit(ctx, snapshot, commonDir, "ls-files", "--stage", "--full-name", "-z")
+	return tree.readGit(ctx, snapshot, commonDir, append([]string{"-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "ls-files", "--full-name", "-z"}, options...)...)
 }
