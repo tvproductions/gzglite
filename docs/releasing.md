@@ -1,11 +1,112 @@
-# Releasing GZ Go Lite 0.1.0
+# Releasing GZ Go Lite
 
 The maintainer authorizes candidate distribution and publication separately.
 Require a successful candidate workflow for the exact commit and tag object.
 Its final release check verifies the candidate bytes and six required evidence
 rows. [Hosted release decision](decisions/ADR-0005-001-qualify-releases-on-hosted-ci.md)
 
+## Release workflow and skill
+
+Use GZ Lite's scope and version decision model. The next-major PRD sets
+direction, the roadmap sequences outcomes and the backlog supplies the scoped
+work. The selected release record binds the exact work and acceptance gates
+to one pending version. Check that record against the published tag at session
+start and surface any pending target and blocker.
+
+For explicit release advice, candidate preparation or publication, use the
+portable `gzs-release` procedure from the development binding confirmed for
+the current session. If native discovery is unavailable, follow this owning
+procedure directly. Superpowers owns feature development, the Go tooling and
+hosted workflow qualify the candidate, and the maintainer authorizes candidate
+distribution and publication separately. Go Lite's `gzgl-update` skill guides
+adopters through installing and updating from published releases.
+[GZ Lite workflow ownership](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/versioning.md#ecosystem-policy-authority-and-consistency) ·
+[Portable release procedure](https://github.com/tvproductions/gz-skills/blob/v0.16.4/skills/gzs-release/SKILL.md)
+
+## From product intent to published change
+
+The maintainer confirmed this release relationship as GovZero canon. Go Lite
+follows the policy established in GZ Lite `v0.31.0` at
+`5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6`. Go Lite owns its records, version
+selection and release authority. [Published versioning policy](https://github.com/tvproductions/gzlite/blob/5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6/docs/versioning.md#roadmap-and-changelog) ·
+[Approved publication boundaries](https://github.com/tvproductions/gzlite/blob/5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6/docs/decisions/ADR-0017-001-limit-lite-views-to-their-release-boundaries.md)
+
+1. **Next-major PRD → roadmap and backlog.** The PRD defines the next major's
+   product outcomes, requirements, exclusions and acceptance. The
+   [roadmap](roadmap.md) derives its milestones from those requirements and
+   sequences them through that major. The [backlog](../BACKLOG.md) derives its
+   scoped work plans from the same requirements. Link each milestone to the
+   work that fulfills it. Promote an outcome to **Now** when its scope and
+   success condition are selected and linked.
+2. **Backlog segment → release scope.** Select the work that together delivers
+   a bounded increment toward the major. Link the PRD requirements, selected
+   work and its roadmap outcome from the release
+   design or release record. The work records link back to that scope once
+   selected. Use one pending release target for the selected bundle.
+3. **Release scope → implementation and evidence.** Develop and verify the
+   selected work. Record the implementation revision, commands, observed
+   results and limits with the work or release. Reconcile actual changes and
+   evidence against the selected scope. A handoff links to the next action or
+   blocker in the owning record so a successor can resume from current evidence.
+4. **Published release → changelog and roadmap reconciliation.** Confirm
+   exact tag and release membership. Record verified adopter-facing changes
+   in the [changelog](../CHANGELOG.md) with the release link and any adopter
+   action. Link the shipped work to publication, retire a fully shipped
+   roadmap outcome and keep any unfinished outcome tied to its open work.
+   Retain the scope and evidence for future review. At the major boundary,
+   start the next roadmap and scoped backlog from the next major's PRD.
+
+### Select and verify the release scope
+
+At requirements intake, implementation planning and closeout, reconcile the
+same scope record. Establish the actual published version, annotated tag and
+commit from Git and the release. Check the changelog and applicable Go version
+mirrors, including installed `version --json`, bundle and plugin/catalog
+metadata. Record any missing publication evidence as unknown.
+
+| Release kind | Governing work |
+| --- | --- |
+| Major, including `1.0.0` | A newly written PRD for that major defines outcomes, requirements, boundaries and compatibility. |
+| Minor | A coherent selected bundle of requirements and work advances the product. During `0.x`, use a minor for new obligations or adoption changes requiring reconciliation. After `1.0`, use a minor for compatible additions or deprecations. |
+| Patch | A compatible correction or clarification restores an existing commitment. Link the underlying defect and its acceptance check. |
+
+Classify the complete selected diff from the published baseline using the
+highest applicable increment. After `1.0`, an incompatible public contract
+change requires a major. Consider commands and output, managed state,
+preservation and conflict behavior, baseline requirements and adopter guidance.
+Reuse a valid pending target. Reconcile version mirrors at release preparation.
+
+Keep the following in the owning release design or release record:
+
+- Published baseline and exact revision, pending target and release kind.
+- Roadmap outcome, linked governing PRD, requirements/work items or defects,
+  and the measurable release acceptance gates.
+- Included completed work and evidence, included remaining work, and
+  deferred or excluded items.
+- Compatibility and migration impact, version mirror checks, unresolved
+  decisions and publication status.
+
+Select scope before dependent implementation planning. Resolve gaps in the
+scope, required PRD, classification or evidence before claiming the affected
+planning, closeout or release step is complete. Keep approved scope changes
+with the maintainer. Use the release record for draft notes and the Go
+maintainer's existing authorization steps for candidate and publication.
+
+For the published `v0.1.0` control, trace the
+[approved adopter scope](superpowers/specs/2026-12-20-gzglite-0.1.0-release-design.md#purpose-and-scope)
+through the [implementation plan](superpowers/plans/2026-12-20-gzglite-0.1.0-implementation.md)
+and [release evidence](handoffs/2026-12-21-gzglite-0.1.0-post-release.md#published-identity-and-verification)
+to the [changelog entry](../CHANGELOG.md#010---2026-12-21). The existing scope
+and work plan preserve the first release's history.
+
 ## Prepare the publisher
+
+Use the approved target and release record for the current candidate. The
+commands below show the `v0.1.0` qualification and publication procedure.
+For later releases, reconcile the bundle, runtime and generated version
+surfaces, the publisher helper, and the candidate workflow's tag and asset
+references with the selected version. Verify the resulting candidate against
+the same release record.
 
 Use Go 1.27.5 with `GOWORK=off` and `GOTOOLCHAIN=local`. From the module root
 run `go run ./cmd/gzgl-release generate`. Review and commit the payload
@@ -119,3 +220,9 @@ bin directory run
 Compare version --json, repository and payload with the manifest. Exercise
 the source install against a disposable project using `--release-ref` with
 the full published commit. Retain that public observation separately.
+
+After confirming publication, reconcile the backlog and roadmap against the
+published scope. Add one dated changelog entry under the applicable Added,
+Changed, Deprecated, Removed, Fixed or Security headings. Include the exact
+release link and adopter reconciliation steps where needed. Make the update
+in the closeout so the qualified tag object and artifact bytes stay exact.

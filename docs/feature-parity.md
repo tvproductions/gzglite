@@ -16,6 +16,27 @@ Use the [implementation crosswalk](parity-reference.md) for the baseline's
 command behavior, test cases, and later published changes that may merit a
 Go-side review.
 
+Functional parity requires Go adopters to achieve the same applicable
+development outcomes from adoption and planning through implementation,
+verification, handoff, and maintenance. Go tooling and project conventions
+determine how those outcomes are delivered. The [roadmap](roadmap.md#product-increments)
+sequences independently testable product increments and keeps applicable gaps
+open until the Go tier demonstrates the outcome.
+
+Use published GZ Lite behavior as the starting point when the shared outcome
+is uncertain. Keep the tiers' product requirements aligned and document where
+Go needs a different implementation. Either tier can propose an improvement
+for future work with its own acceptance evidence. Preserve the exact scope and
+evidence of work already shipped.
+
+Before claiming functional parity for a pinned GZ Lite release, exercise the
+full lifecycle with installed Go artifacts in invented new and existing Go
+projects. Carry a scoped change through planning, implementation, focused and
+full verification, handoff, resume and release evidence. Exercise a reviewed
+update and rollback. Track remaining work in the [backlog](../BACKLOG.md),
+report host proof gaps with the release evidence, and record exclusions with
+their rationale.
+
 ## Review published behavior
 
 When planning or preparing a release that changes a shared CLI, state, migration, catalog, or adopter workflow:

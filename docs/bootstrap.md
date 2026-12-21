@@ -31,6 +31,9 @@ belong to the Go project's reviewed scope and activation.
    for shared adopter, CLI, or release behavior. Capture the source contract and
    any Go-specific adaptation in the owning proposal or plan.
 
+Follow the [work-to-release procedure](releasing.md#from-product-intent-to-published-change)
+to trace an adopter outcome through scoped work, qualification and publication.
+
 ## Establish the Go-owned baseline
 
 The approved [Go engineering baseline](decisions/ADR-0002-001-select-go-engineering-baseline.md)

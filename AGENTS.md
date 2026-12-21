@@ -14,6 +14,19 @@ implementation, and review. Use gz-skills for the distinct portable GovZero
 disciplines and preserve the active workflow's approval and evidence.
 Keep GZ Go Lite's architectural decisions in [docs/decisions](docs/decisions/).
 
+Follow the [work-to-release procedure](docs/releasing.md#from-product-intent-to-published-change)
+at requirements intake, implementation planning, closeout, and publication.
+The PRD, roadmap, backlog, scope, verification and publication relationship
+is GovZero canon as directed by the maintainer.
+At session start, compare the selected scope with the latest published release
+and its tag. If a release is pending, report its target and known blocker.
+Derive the roadmap and its scoped backlog plans from the next major's PRD.
+Trace selected increments through release scope and verification to the
+published changelog. A handoff links to the owning record for the next action.
+Selected requirements and work drive minors, and compatible fixes drive patches.
+For explicit release work, use the portable `gzs-release` procedure with the
+[Go publishing workflow](docs/releasing.md#release-workflow-and-skill).
+
 Go is a prerequisite for developing a project with GZ Go Lite. Use the
 [approved Go baseline](docs/decisions/ADR-0002-001-select-go-engineering-baseline.md)
 and prefer standard Go commands and Go source for development helpers.
@@ -23,6 +36,11 @@ when a feature affects a shared contract with GZ Lite. Document applicable
 differences and give each repository ownership of its implementation and
 release. Keep X-Plane and XPPython3 support in the Python tier. See the
 [parity exclusions](docs/feature-parity.md#parity-exclusions).
+
+Prioritize tight parity with published GZ Lite. Reuse its workflow and
+acceptance behavior wherever it fits Go. Require a concrete Go reason for
+differences and retain the same observable adopter outcome. Keep independent
+improvements as deferred proposals while the applicable parity work is open.
 
 Resolve the open Go design decisions before implementing dependent behavior.
 Keep bootstrap tooling distinct from the [planned release bundle](docs/sources.md#first-release-component-pins).
