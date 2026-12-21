@@ -66,6 +66,9 @@ func plan(tree worktree.Tree, s Snapshot, lock string, wanted map[string]string)
 	checked := map[string]bool{}
 	for _, entry := range doc.Skills {
 		path := entry.InstalledPath
+		if !revision.MatchString(entry.Source.Revision) {
+			return change.Plan{}, fmt.Errorf("%s has no immutable source revision", path)
+		}
 		if !install {
 			surface, _, _ := strings.Cut(path[1:], "/")
 			if !checked[surface] {
@@ -113,8 +116,11 @@ func plan(tree worktree.Tree, s Snapshot, lock string, wanted map[string]string)
 			}
 		}
 		entry := Entry{name, skill.Version, provenance{s.Repository, s.Revision, "skills/" + name}, skill.SHA256, path}
+		after, e := preserve(path, img, skill.image)
+		if e != nil {
+			return change.Plan{}, e
+		}
 		if !ok || entries[path].SHA256 != skill.SHA256 {
-			after := preserve(img, skill.image)
 			p.Changes = append(p.Changes, change.New(path, "vendor", name+" "+skill.Version+" "+skill.SHA256, img, after))
 		}
 		entries[path] = entry
@@ -138,26 +144,38 @@ func plan(tree worktree.Tree, s Snapshot, lock string, wanted map[string]string)
 }
 
 // Transient entries are excluded from provenance and remain adopter-owned.
-func preserve(old, next change.Image) change.Image {
+func preserve(path string, old, next change.Image) (change.Image, error) {
+	if old.Kind == "file" && next.Kind == "file" {
+		// Git records only the owner execute bit. The shared lock records no
+		// modes, so a mismatch could be either a local edit or an upstream change.
+		if old.Mode&0100 != next.Mode&0100 {
+			return change.Image{}, fmt.Errorf("reconcile executable permission at %s", path)
+		}
+		next.Mode = old.Mode
+	}
 	if old.Kind != "directory" || next.Kind == "file" {
-		return next
+		return next, nil
 	}
 	if next.Kind == "" {
 		next = change.Directory(old.Mode, map[string]change.Image{})
 	}
 	next.Mode = old.Mode
 	next.Children = maps.Clone(next.Children)
-	for k, v := range old.Children {
+	for _, k := range slices.Sorted(maps.Keys(old.Children)) {
+		v := old.Children[k]
 		if transient(k) {
 			next.Children[k] = v
 			continue
 		}
-		if v.Kind == "directory" {
-			child := preserve(v, next.Children[k])
-			if len(child.Children) > 0 || len(v.Children) == 0 {
+		if v.Kind == "directory" || next.Children[k].Kind == "file" {
+			child, e := preserve(path+"/"+k, v, next.Children[k])
+			if e != nil {
+				return change.Image{}, e
+			}
+			if child.Kind == "file" || len(child.Children) > 0 || len(v.Children) == 0 {
 				next.Children[k] = child
 			}
 		}
 	}
-	return next
+	return next, nil
 }

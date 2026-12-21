@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -235,5 +236,85 @@ func checkFrozen(t *testing.T, data []byte) {
 		entry := item.(map[string]any)
 		props := object(skill, entry)
 		object(props["source"].(map[string]any), entry["source"].(map[string]any))
+	}
+}
+
+func TestPropagateUnresolvedLock(t *testing.T) {
+	root := t.TempDir()
+	s := sourceExample(t, t.TempDir(), "1.0.0")
+	installExample(t, filepath.Join(root, "project"), s)
+	writeExample(t, root, "fixture/"+Lock, "{}")
+	batch, e := Propagate(t.Context(), root, s, "")
+	if e == nil || batch.Fingerprint != "" || len(batch.Results) != 2 || batch.Results[0].Lock != "fixture/"+Lock || batch.Results[0].Error == "" || batch.Results[1].Plan.Status != "preview" {
+		t.Fatal(batch, e)
+	}
+}
+
+func TestVendorLegacyStatus(t *testing.T) {
+	s := sourceExample(t, t.TempDir(), "1.0.0")
+	w := installExample(t, t.TempDir(), s)
+	raw, e := os.ReadFile(filepath.Join(w.Root, Lock))
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, legacy := range []string{"working-tree:" + s.Revision, "unversioned"} {
+		writeExample(t, w.Root, Lock, strings.ReplaceAll(string(raw), s.Revision, legacy))
+		r, e := Status(w, Lock)
+		if e != nil || len(r.Skills) != 2 || r.Skills[0].State != "current" {
+			t.Fatal(legacy, r, e)
+		}
+		if _, e = PlanUpdate(w, Lock, s); e == nil {
+			t.Fatal("updated ambiguous lock")
+		}
+		if _, e = PlanInstall(w, s, s.Names(), Discovery{"agents": Clear}); e == nil {
+			t.Fatal("installed over ambiguous lock")
+		}
+	}
+}
+
+func TestVendorPermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix permission bits")
+	}
+	dir := t.TempDir()
+	writeExample(t, dir, "skills/example/bin/run", "old")
+	s := sourceExample(t, dir, "1.0.0")
+	w := installExample(t, t.TempDir(), s)
+	script := "skills/example/bin/run"
+	path := filepath.Join(w.Root, ".agents", script)
+	if err := os.Chmod(path, 0600); err != nil {
+		t.Fatal(err)
+	}
+	writeExample(t, dir, script, "new")
+	next := sourceExample(t, dir, "1.1.0")
+	build := func() (change.Plan, error) { return PlanUpdate(w, Lock, next) }
+	p, e := build()
+	if e != nil {
+		t.Fatal(e)
+	}
+	r, e := p.Preview(w)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = (change.Engine{Tree: w}).Apply(t.Context(), r.Fingerprint, build); e != nil {
+		t.Fatal(e)
+	}
+	if info, e := os.Stat(path); e != nil || info.Mode().Perm() != 0600 {
+		t.Error("lost adopter permissions", info, e)
+	}
+	if e = os.Chmod(filepath.Join(dir, script), 0755); e != nil {
+		t.Fatal(e)
+	}
+	gitFixture(t, dir, "add", "--chmod=+x", script)
+	gitFixture(t, dir, "commit", "-qm", "executable")
+	executable, e := Resolve(t.Context(), Source{Directory: dir}, "")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if executable.Skills[0].SHA256 != next.Skills[0].SHA256 {
+		t.Fatal("digest changed with mode")
+	}
+	if _, e = PlanUpdate(w, Lock, executable); e == nil || !strings.Contains(e.Error(), "executable") {
+		t.Fatal("ambiguous executable update", e)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -16,12 +17,18 @@ import (
 )
 
 type Target struct {
-	Tree worktree.Tree `json:"-"`
-	Lock string        `json:"lock"`
+	Tree           worktree.Tree `json:"-"`
+	Lock           string        `json:"lock"`
+	DiscoveryError error         `json:"-"`
 }
 
 func Inventory(ctx context.Context, root string) ([]Target, error) {
 	targets, _, err := inventory(ctx, root)
+	for _, target := range targets {
+		if target.DiscoveryError != nil {
+			err = errors.Join(err, target.DiscoveryError)
+		}
+	}
 	return targets, err
 }
 
@@ -51,14 +58,15 @@ func inventory(ctx context.Context, root string) ([]Target, []string, error) {
 			roots = append(roots, rel)
 		}
 		if d.Name() == Lock {
+			target := Target{Lock: rel}
 			if !d.Type().IsRegular() {
-				return fmt.Errorf("unsafe lock %s", rel)
+				target.DiscoveryError = fmt.Errorf("unsafe lock %s", rel)
+			} else if tree, err := worktree.Open(ctx, filepath.Dir(path)); err != nil {
+				target.DiscoveryError = fmt.Errorf("cannot resolve worktree root for %s", rel)
+			} else {
+				target.Tree = tree
 			}
-			tree, e := worktree.Open(ctx, filepath.Dir(path))
-			if e != nil {
-				return e
-			}
-			targets = append(targets, Target{tree, rel})
+			targets = append(targets, target)
 		}
 		if d.IsDir() && (transient(d.Name()) || slices.Contains([]string{".tox", ".venv", "venv", "node_modules", "site-packages"}, d.Name())) {
 			return filepath.SkipDir
@@ -89,7 +97,11 @@ func preflight(ctx context.Context, root string, s Snapshot) (Batch, error) {
 	blocked := false
 	for _, target := range targets {
 		o := Outcome{Target: target}
-		p, e := PlanUpdate(target.Tree, Lock, s)
+		var p change.Plan
+		e := target.DiscoveryError
+		if e == nil {
+			p, e = PlanUpdate(target.Tree, Lock, s)
+		}
 		if e == nil {
 			o.Plan, e = p.Preview(target.Tree)
 		}

@@ -55,4 +55,10 @@ func TestVendorRouting(t *testing.T) {
 	run(0, "update", "--lock", lock, "--source", src)
 	run(0, "propagate", root, "--source", src)
 	run(2, "update", "--lock", filepath.Join(root, "wrong"), "--recover")
+	t.Chdir(filepath.Dir(root))
+	rel := filepath.FromSlash("./" + filepath.Base(root) + "/gz-skills.lock.json")
+	run(0, "status", "--lock", rel)
+	run(0, "update", "--lock", rel, "--source", src)
+	run(1, "update", "--lock", rel, "--recover")
+	run(2, "status", "--lock", filepath.Join(filepath.Base(root), "skills", "gz-skills.lock.json"))
 }

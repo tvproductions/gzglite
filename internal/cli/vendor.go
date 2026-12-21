@@ -91,7 +91,12 @@ func runVendor(ctx context.Context, args []string, out, diag io.Writer) int {
 			return invalid()
 		}
 	case "status", "update":
-		if len(names) > 0 || filepath.Base(lock) != vendor.Lock || filepath.Clean(lock) != filepath.FromSlash(lock) && filepath.ToSlash(lock) != "./"+vendor.Lock {
+		lock = filepath.FromSlash(lock)
+		clean := filepath.Clean(lock)
+		if lock == "."+string(filepath.Separator)+clean {
+			lock = clean
+		}
+		if len(names) > 0 || filepath.Base(lock) != vendor.Lock || clean != lock {
 			return invalid()
 		}
 		project = filepath.Dir(lock)

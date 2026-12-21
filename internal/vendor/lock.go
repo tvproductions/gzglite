@@ -151,7 +151,7 @@ func readLock(tree worktree.Tree, lock string, allowMissing bool) (document, cha
 	seen := map[string]bool{}
 	for _, s := range doc.Skills {
 		p := s.InstalledPath
-		if !validName(s.Name) || !version.MatchString(s.Version) || s.Source.Repository == "" || !revision.MatchString(s.Source.Revision) || s.Source.Path != "skills/"+s.Name || !hashPattern.MatchString(s.SHA256) || seen[p] || (p != ".agents/skills/"+s.Name && p != ".claude/skills/"+s.Name) {
+		if !validName(s.Name) || !version.MatchString(s.Version) || s.Source.Repository == "" || s.Source.Revision == "" || s.Source.Path != "skills/"+s.Name || !hashPattern.MatchString(s.SHA256) || seen[p] || (p != ".agents/skills/"+s.Name && p != ".claude/skills/"+s.Name) {
 			return doc, img, fmt.Errorf("invalid or duplicate lock entry %q", p)
 		}
 		seen[p] = true
