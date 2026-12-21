@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -36,6 +37,13 @@ func TestCandidateArchiveNamesAndContents(t *testing.T) {
 		t.Fatal(e)
 	}
 	verifyArchives(t, out, m, true)
+	repeat := filepath.Join(t.TempDir(), "dist")
+	if e := writeAssets(repeat, m, func(target string) ([]byte, error) { return []byte(target), nil }); e != nil {
+		t.Fatal(e)
+	}
+	if !bytes.Equal(read(t, filepath.Join(out, "SHA256SUMS")), read(t, filepath.Join(repeat, "SHA256SUMS"))) {
+		t.Fatal("unstable output")
+	}
 }
 
 func verifyArchives(t *testing.T, out string, m release.Manifest, fixture bool) (release.Asset, string) {
@@ -48,6 +56,13 @@ func verifyArchives(t *testing.T, out string, m release.Manifest, fixture bool) 
 	names := []string{"gzglite_0.1.0_darwin_arm64.tar.gz", "gzglite_0.1.0_linux_amd64.tar.gz", "gzglite_0.1.0_windows_amd64.zip"}
 	if got.TagObject != m.TagObject || got.Commit != m.Commit || len(got.Assets) != 3 || got.Version != m.Version || got.Tag != m.Tag || got.PayloadSHA256 != m.PayloadSHA256 || got.HistorySHA256 != m.HistorySHA256 || got.GoPatch != m.GoPatch {
 		t.Fatal(got)
+	}
+	docs, e := notices()
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !bytes.Equal(read(t, filepath.Join(out, "release-notes.md")), read(t, "cmd/gzgl-release/release-notes.md")) {
+		t.Fatal("release notes differ")
 	}
 	var sums string
 	for i, n := range append(names, "release-manifest.json", "release-notes.md") {
@@ -101,6 +116,11 @@ func verifyArchives(t *testing.T, out string, m release.Manifest, fixture bool) 
 				add(h.Name, tr)
 			}
 			g.Close()
+		}
+		for _, doc := range docs {
+			if members[doc.name] != string(doc.data) {
+				t.Fatalf("%s: %s differs", n, doc.name)
+			}
 		}
 		if target == runtime.GOOS+"/"+runtime.GOARCH {
 			row = got.Assets[i]
@@ -160,5 +180,19 @@ func TestCandidateRequiresCleanDirectAnnotatedTag(t *testing.T) {
 	}
 	if _, e := candidate("v0.1.0"); e == nil || !strings.Contains(e.Error(), "clean") {
 		t.Fatal(e)
+	}
+}
+
+func TestReleaseBuildDefaults(t *testing.T) {
+	t.Setenv("GOAMD64", "v4")
+	t.Setenv("GOARM64", "v8.5")
+	t.Setenv("GOEXPERIMENT", "invalid")
+	for _, tc := range []struct{ system, arch, key, want string }{{"darwin", "arm64", "GOARM64", "v8.0"}, {"linux", "amd64", "GOAMD64", "v1"}, {"windows", "amd64", "GOAMD64", "v1"}} {
+		cmd := exec.Command("go", "env", tc.key, "GOEXPERIMENT", "CGO_ENABLED")
+		cmd.Env = buildEnvironment(tc.system, tc.arch)
+		out, err := cmd.CombinedOutput()
+		if err != nil || strings.ReplaceAll(string(out), "\r", "") != tc.want+"\n\n0\n" {
+			t.Fatalf("%s: %q %v", tc.system, out, err)
+		}
 	}
 }

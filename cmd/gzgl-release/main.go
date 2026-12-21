@@ -133,11 +133,16 @@ func pack(tag, out string) error {
 		system, arch, _ := strings.Cut(target, "/")
 		path := filepath.Join(scratch, system)
 		cmd := exec.Command("go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-ldflags", flags, "-o", path, "./cmd/gzglite")
-		cmd.Env = append(os.Environ(), "GOOS="+system, "GOARCH="+arch, "CGO_ENABLED=0", "GOFLAGS=", "GOENV=off")
+		cmd.Env = buildEnvironment(system, arch)
 		cmd.Stderr = os.Stderr
 		if e := cmd.Run(); e != nil {
 			return nil, e
 		}
 		return os.ReadFile(path)
 	})
+}
+
+func buildEnvironment(system, arch string) []string {
+	return append(os.Environ(), "GOOS="+system, "GOARCH="+arch, "CGO_ENABLED=0", "GOFLAGS=", "GOENV=off",
+		"GOAMD64=v1", "GOARM64=v8.0", "GOEXPERIMENT=")
 }

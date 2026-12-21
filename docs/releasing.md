@@ -28,9 +28,14 @@ go run ./cmd/gzgl-release package --tag v0.1.0 --out ../assets
 GZGLITE_TEST_MODULE=1 go test -count=1 -v -run '^TestTaggedModule$' ./cmd/gzgl-release
 ```
 
-The helper builds without cgo. The module test uses a file proxy built from
-the tagged Git commit, an isolated module cache and bin directory, and
-normal dependency downloads. It checks the installed version and payload.
+The helper builds without cgo or custom Go experiments, with GOAMD64=v1
+and GOARM64=v8.0. Start the publisher command itself with the stock Go
+toolchain. The module test first downloads and verifies dependencies into an
+isolated cache using the checked-out go.mod and go.sum. The versioned install
+then uses only a file proxy built from the tagged Git commit. It disables
+direct VCS lookup and exempts just the candidate module from checksum
+database lookup. It checks the installed version and payload, then requires
+a local lookup failure with a fresh cache and missing candidate.
 The source install lacks the archive's injected commit. To exercise a
 checksummed extracted archive in disposable projects, set
 `GZGLITE_TEST_BINARY` to its absolute executable path and run

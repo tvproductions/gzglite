@@ -5,3 +5,7 @@
 /.claude-plugin/marketplace.json text eol=lf
 /plugins/gzglite/** text eol=lf
 *.go text eol=lf
+/cmd/gzgl-release/*.md text eol=lf
+/cmd/gzgl-release/*-LICENSE text eol=lf
+/docs/reference/gzlite/v0.14.1/LICENSE text eol=lf
+/docs/reference/gzlite/v0.14.1/NOTICE text eol=lf
