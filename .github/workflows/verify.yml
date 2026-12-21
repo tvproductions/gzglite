@@ -15,6 +15,9 @@ jobs:
           - {runner: macos-15, target: darwin/arm64, shell: bash}
           - {runner: windows-2025, target: windows/amd64, shell: pwsh}
     runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -41,15 +44,9 @@ jobs:
           $drift = gofmt -l @sources
           if ($drift) { throw "Formatting drift $drift" }
           New-Item -ItemType Directory "$env:RUNNER_TEMP/build"
-      - shell: ${{ matrix.shell }}
-        run: go mod tidy -diff
-      - shell: ${{ matrix.shell }}
-        run: go mod verify
-      - shell: ${{ matrix.shell }}
-        run: go vet -mod=readonly ./...
-      - shell: ${{ matrix.shell }}
-        run: go test -mod=readonly -count=1 ./...
-      - shell: ${{ matrix.shell }}
-        run: go build -mod=readonly -o "${{ runner.temp }}/build/" ./...
-      - shell: ${{ matrix.shell }}
-        run: git diff --exit-code
+      - run: go mod tidy -diff
+      - run: go mod verify
+      - run: go vet -mod=readonly ./...
+      - run: go test -mod=readonly -count=1 ./...
+      - run: go build -mod=readonly -o "${{ runner.temp }}/build/" ./...
+      - run: git diff --exit-code
