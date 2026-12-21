@@ -119,7 +119,7 @@ func decode(data []byte) (*string, error) {
 func write(ctx context.Context, tree worktree.Tree, selected *string) (Report, error) {
 	var report Report
 	engine := change.Engine{Tree: tree}
-	_, err := engine.WriteSingle(ctx, func() (change.Change, error) {
+	result, err := engine.WriteSingle(ctx, func() (change.Change, error) {
 		current, before, err := load(tree)
 		if err != nil {
 			return change.Change{}, err
@@ -150,7 +150,15 @@ func write(ctx context.Context, tree worktree.Tree, selected *string) (Report, e
 		return change.New(path, "replace", "record selected project profile", before, change.File(data, before.Mode)), nil
 	})
 	if err != nil {
-		return Report{}, err
+		switch result.Status {
+		case "published":
+			report.Status = result.Status
+			return report, err
+		case "publication_uncertain":
+			return Report{Settings: path, Status: result.Status}, err
+		default:
+			return Report{}, err
+		}
 	}
 	return report, nil
 }

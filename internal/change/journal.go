@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -302,8 +303,14 @@ func (e Engine) Apply(ctx context.Context, fingerprint string, build func() (Pla
 }
 
 // WriteSingle performs one settings file write under the same lock and
-// pending-operation guard as multi-file changes.
+// pending-operation guard as multi-file changes. After a publication error,
+// "published" reports a verified postimage and "publication_uncertain"
+// reports a postimage that could not be verified. Both accompany an error.
 func (e Engine) WriteSingle(ctx context.Context, build func() (Change, error)) (Result, error) {
+	return e.writeSingle(ctx, build, syncDir)
+}
+
+func (e Engine) writeSingle(ctx context.Context, build func() (Change, error), syncDirectory func(string) error) (Result, error) {
 	unlock, err := e.guard(ctx)
 	if err != nil {
 		return Result{}, err
@@ -331,32 +338,62 @@ func (e Engine) WriteSingle(ctx context.Context, build func() (Change, error)) (
 	if err := e.association(ctx); err != nil {
 		return r, err
 	}
-	// Parents are created only for initialization. On failure remove just
-	// our own empty directories, never a pre-existing or populated one.
-	var created []string
+	// Record the identity immediately after mkdir, before chmod or sync can
+	// fail. Cleanup must preserve populated or replaced directories.
+	type createdParent struct {
+		path string
+		info os.FileInfo
+	}
+	var created []createdParent
+	recordParent := func(name string) {
+		full := filepath.Join(e.Tree.Root, filepath.FromSlash(name))
+		info, err := os.Lstat(full)
+		if err == nil && info.IsDir() && !unsafeEntry(info) {
+			created = append(created, createdParent{name, info})
+		}
+	}
 	defer func() {
-		if r.Status == "blocked" {
-			for _, name := range slices.Backward(created) {
-				if e.verify(name, Directory(0755, nil).Identity(), true) == nil {
-					os.Remove(filepath.Join(e.Tree.Root, filepath.FromSlash(name)))
-				}
+		if r.Status == "completed" || r.Status == "unchanged" {
+			return
+		}
+		for _, parent := range slices.Backward(created) {
+			image, err := inspect(e.Tree, parent.path, false)
+			if err != nil || image.Kind != "directory" {
+				continue
+			}
+			full := filepath.Join(e.Tree.Root, filepath.FromSlash(parent.path))
+			info, err := os.Lstat(full)
+			if err == nil && info.IsDir() && !unsafeEntry(info) && os.SameFile(info, parent.info) {
+				// Remove refuses nonempty directories.
+				os.Remove(full)
 			}
 		}
 	}()
+	var publicationErr postPublicationError
 	for _, s := range steps {
 		if err := ctx.Err(); err != nil {
 			return r, err
 		}
-		if err := e.write(ctx, s.Path, s.Before, s.next, stageName(s.Path)); err != nil {
-			return r, err
-		}
-		if s.After.Kind == "directory" {
-			created = append(created, s.Path)
+		err := e.writeWith(ctx, s.Path, s.Before, s.next, stageName(s.Path), syncDirectory, recordParent)
+		if err != nil {
+			if !errors.As(err, &publicationErr) {
+				return r, err
+			}
+			break
 		}
 	}
 	if err := e.verify(c.Path, c.After, true); err != nil {
+		if c.Before != c.After {
+			r.Status = "publication_uncertain"
+			return r, fmt.Errorf("%s was published, but the resulting file could not be verified: %w", c.Path, errors.Join(publicationErr.error, err))
+		}
 		return r, err
 	}
+	if publicationErr.error != nil {
+		r.Status = "published"
+		return r, fmt.Errorf("%s was published and verified, but the write could not be completed: %w", c.Path, publicationErr)
+	}
+
 	r.Status = "completed"
 	if c.Before == c.After {
 		r.Status = "unchanged"
@@ -375,8 +412,17 @@ func (e Engine) verify(n string, want Identity, deep bool) error {
 	return nil
 }
 
+// postPublicationError means the target name already received the staged file.
+type postPublicationError struct{ error }
+
+func (e postPublicationError) Unwrap() error { return e.error }
+
 func stageName(n string) string { return path.Join(path.Dir(n), ".gzglite-"+rand.Text()) }
 func (e Engine) write(ctx context.Context, n string, from Identity, to Image, stage string) error {
+	return e.writeWith(ctx, n, from, to, stage, syncDir, nil)
+}
+
+func (e Engine) writeWith(ctx context.Context, n string, from Identity, to Image, stage string, syncDirectory func(string) error, recordParent func(string)) error {
 	if err := e.verify(n, from, false); err != nil {
 		return err
 	}
@@ -409,9 +455,9 @@ func (e Engine) write(ctx context.Context, n string, from Identity, to Image, st
 			return err
 		}
 		if !from.Exists {
-			return publish(f.Name(), dest)
+			return publish(f.Name(), dest, syncDirectory)
 		}
-		return replace(f.Name(), dest)
+		return replaceWithSync(f.Name(), dest, syncDirectory)
 	case "absent":
 		if err := os.Remove(dest); err != nil {
 			return err
@@ -421,20 +467,23 @@ func (e Engine) write(ctx context.Context, n string, from Identity, to Image, st
 			if err := os.Mkdir(dest, to.Mode); err != nil {
 				return err
 			}
+			if recordParent != nil {
+				recordParent(n)
+			}
 		}
 		if err := os.Chmod(dest, to.Mode); err != nil {
-			if !from.Exists {
+			if !from.Exists && recordParent == nil {
 				os.Remove(dest)
 			}
 			return err
 		}
-		if err := syncDir(dest); err != nil {
+		if err := syncDirectory(dest); err != nil {
 			return err
 		}
 	default:
 		return fmt.Errorf("invalid destination %s", n)
 	}
-	return syncDir(parent)
+	return syncDirectory(parent)
 }
 
 // Observe holds a shared lock across read whenever a writer lock file exists.

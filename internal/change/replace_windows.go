@@ -7,8 +7,9 @@ import (
 
 var moveFileEx = syscall.NewLazyDLL("kernel32.dll").NewProc("MoveFileExW")
 
-func replace(src, dst string) error { return move(src, dst, 1|8) }
-func publish(src, dst string) error { return move(src, dst, 8) }
+func replace(src, dst string) error                               { return move(src, dst, 1|8) }
+func publish(src, dst string, _ func(string) error) error         { return move(src, dst, 8) }
+func replaceWithSync(src, dst string, _ func(string) error) error { return replace(src, dst) }
 func move(src, dst string, flags uintptr) error {
 	from, err := syscall.UTF16PtrFromString(src)
 	if err != nil {
