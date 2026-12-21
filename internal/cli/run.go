@@ -9,6 +9,7 @@ import (
 	"runtime"
 
 	"github.com/tvproductions/gzglite/internal/bundle"
+	"github.com/tvproductions/gzglite/internal/vendor"
 )
 
 const (
@@ -36,7 +37,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, resolve r
 	case "baseline", "verify":
 		return runBaseline(ctx, args[0], args[1:], stdout, stderr)
 	case "configure", "migrate", "freshen", "status":
-		return runAdoption(ctx, args[0], args[1:], stdout, stderr, resolve)
+		return runAdoption(ctx, args[0], args[1:], stdout, stderr, resolve, vendor.Resolve)
 	case "project-settings":
 		return runSettings(ctx, args[1:], stdout, stderr)
 	case "portability":

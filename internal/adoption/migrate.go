@@ -14,6 +14,7 @@ import (
 
 	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/change"
+	"github.com/tvproductions/gzglite/internal/vendor"
 	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
@@ -136,9 +137,6 @@ func readMigration(dir string, data, history []byte) (migration, string, string,
 		delete(extra, k)
 	}
 	m.extra, _ = json.Marshal(extra)
-	if lock.Host == "" {
-		lock.Host = "codex"
-	}
 	return m, lock.Host, lock.Source, nil
 }
 
@@ -181,14 +179,52 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 	if source != "" && source != "native" && source != "vendor" {
 		return block("unknown legacy skill source " + source)
 	}
-	vendor, err := read("gz-skills.lock.json")
+	if s.SkillSource != "" || s.All || len(s.Skills) != 0 || s.Snapshot != nil {
+		return block("migration infers the existing skill source")
+	}
+	lock, err := read(vendor.Lock)
 	if err != nil {
 		return block(err.Error())
 	}
-	if source == "vendor" || vendor.Kind != "absent" {
-		return block("vendored skill source requires vendor lock verification")
+	var inferred []string
+	if host != "" {
+		inferred = append(inferred, host)
 	}
-	inferred := []string{host}
+	if source == "vendor" || lock.Kind != "absent" {
+		if source == "native" {
+			return block("ambiguous native and vendor sources")
+		}
+		report, e := vendor.Status(tree, vendor.Lock)
+		if e != nil {
+			return block(e.Error())
+		}
+		if len(report.Skills) == 0 {
+			return block("missing vendor skill records")
+		}
+		for _, entry := range report.Skills {
+			for _, paths := range m.managed {
+				for _, path := range paths {
+					if strings.HasPrefix(path, entry.InstalledPath+"/") {
+						return block("legacy management overlaps " + entry.InstalledPath)
+					}
+				}
+			}
+			if _, err := read(entry.InstalledPath); err != nil {
+				return block(err.Error())
+			}
+			if entry.State != "current" {
+				return block("reconcile " + entry.InstalledPath)
+			}
+			if strings.HasPrefix(entry.InstalledPath, ".claude/") {
+				inferred = append(inferred, "claude")
+			} else {
+				inferred = append(inferred, "codex")
+			}
+		}
+		s.SkillSource = "vendor"
+	} else if host == "" {
+		inferred = append(inferred, "codex")
+	}
 	for _, path := range []string{"opencode.json", "opencode.jsonc", hostPaths["codex"], hostPaths["claude"]} {
 		i, err := read(path)
 		if err != nil {
@@ -274,29 +310,19 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 			return block("unsupported legacy host " + h + " requires explicit supported target")
 		}
 	}
-	// Bind all selected discovery scopes, including the historical Codex surface.
-	var scopes []string
-	if slices.Contains(s.Hosts, "codex") {
-		scopes = append(scopes, ".agents/skills", ".codex/skills")
-	}
 	if slices.Contains(s.Hosts, "claude") {
-		scopes = append(scopes, ".claude/skills")
-		if e := overlay.check(m.market, nativeKeys("claude", target, payload)); e != nil {
+		if e := overlay.check(m.market, nativeKeys("claude", target, activation(payload, s.SkillSource))); e != nil {
 			return block(localClaudePath + ": " + e.Error())
 		}
 	}
-	for _, scope := range scopes {
-		entries, e := read(scope)
-		if e != nil {
-			return block(e.Error())
-		}
-		if entries.Kind != "absent" && entries.Kind != "directory" {
-			return block("invalid skill discovery directory " + scope)
-		}
-		for _, name := range slices.Sorted(maps.Keys(entries.Children)) {
-			skill := entries.Children[name].Children["SKILL.md"]
-			if strings.HasPrefix(name, "gzs-") || vendoredSkillHeader(skill.Data) {
-				return block("ambiguous local gz-skills source in " + scope + "/" + name)
+	if s.SkillSource == "vendor" {
+		for _, h := range s.Hosts {
+			state, e := vendor.Observe(tree, surface(h), nil)
+			if e != nil {
+				return block(e.Error())
+			}
+			if state != vendor.Clear {
+				return block("ambiguous legacy discovery: " + string(state))
 			}
 		}
 	}
@@ -380,20 +406,20 @@ func observeMarkdown(tree worktree.Tree, plan *change.Plan, dir string, retired 
 
 // Read only the front matter so a reference in the body of an unrelated
 // project skill does not make it a duplicate gz-skills installation.
-func vendoredSkillHeader(data []byte) bool {
+func skillHeaderName(data []byte) string {
 	text := bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n"))
 	front, ok := bytes.CutPrefix(text, []byte("---\n"))
 	if !ok {
-		return false
+		return ""
 	}
 	header, _, ok := bytes.Cut(front, []byte("\n---"))
 	if !ok {
-		return false
+		return ""
 	}
 	for line := range strings.SplitSeq(string(header), "\n") {
 		if name, ok := strings.CutPrefix(line, "name:"); ok {
-			return strings.HasPrefix(strings.Trim(strings.TrimSpace(name), "'\""), "gzs-")
+			return strings.Trim(strings.TrimSpace(name), "'\"")
 		}
 	}
-	return false
+	return ""
 }

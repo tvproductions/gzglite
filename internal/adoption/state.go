@@ -74,7 +74,7 @@ func DecodeLock(data []byte) (Lock, error) {
 	if err := d.Decode(&l); err != nil {
 		return l, err
 	}
-	if l.SchemaVersion != 1 || l.Tier != "gzglite" || !validRelease(l.Release) || l.SkillSource != "native" || len(l.Hosts) == 0 || !slices.IsSorted(l.Hosts) || len(l.Components) == 0 {
+	if l.SchemaVersion != 1 || l.Tier != "gzglite" || !validRelease(l.Release) || (l.SkillSource != "native" && l.SkillSource != "vendor") || len(l.Hosts) == 0 || !slices.IsSorted(l.Hosts) || len(l.Components) == 0 {
 		return l, fmt.Errorf("invalid adoption lock")
 	}
 	p := bundle.Payload{Marketplace: "gzglite-" + strings.ReplaceAll(l.Release.Version, ".", "-")}
@@ -83,8 +83,14 @@ func DecodeLock(data []byte) (Lock, error) {
 		if c.Name == "" || names[c.Name] || c.Source == "" || c.Release == "" || !digest(c.Commit, 40) {
 			return l, fmt.Errorf("invalid component %q", c.Name)
 		}
+		if c.Name == "gz-skills" && c.Enabled != (l.SkillSource == "native") {
+			return l, fmt.Errorf("inconsistent gz-skills activation")
+		}
 		names[c.Name] = true
 		p.Components = append(p.Components, bundle.Component{Name: c.Name, EnabledByDefault: c.Enabled})
+	}
+	if !names["gz-skills"] {
+		return l, fmt.Errorf("missing gz-skills component")
 	}
 	expected := map[string]bool{ReadmePath: true}
 	for _, h := range l.Hosts {

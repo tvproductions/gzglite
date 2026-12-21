@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
 
 	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/change"
+	"github.com/tvproductions/gzglite/internal/vendor"
 	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
@@ -19,6 +21,7 @@ type Selection struct {
 	SkillSource string
 	Skills      []string
 	All         bool
+	Snapshot    *vendor.Snapshot
 }
 
 func Configure(tree worktree.Tree, target bundle.Release, payload bundle.Payload, s Selection) (change.Plan, error) {
@@ -34,8 +37,8 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 	if !validRelease(target) || payload.Digest != target.PayloadSHA256 {
 		return p, fmt.Errorf("invalid target identity")
 	}
-	if len(hosts) == 0 && operation != "freshen" || s.SkillSource != "" && s.SkillSource != "native" || s.All || len(s.Skills) > 0 {
-		return p, fmt.Errorf("%s requires a supported native selection", operation)
+	if len(hosts) == 0 && operation != "freshen" || legacy == nil && s.ValidateSource() != nil {
+		return p, fmt.Errorf("%s requires a supported selection", operation)
 	}
 	read := func(path string) (change.Image, error) {
 		i, err := change.Capture(tree, path)
@@ -80,7 +83,20 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 			base[managed.Path] = managed
 		}
 	}
-	l := Lock{SchemaVersion: 1, Tier: "gzglite", Release: target, Hosts: hosts, SkillSource: "native"}
+	s.Hosts = hosts
+	if s.SkillSource == "" {
+		s.SkillSource = prior.SkillSource
+	}
+	if s.SkillSource == "" {
+		s.SkillSource = "native"
+	}
+	if legacy == nil && s.SkillSource == "vendor" && (s.All || len(s.Skills) > 0) && s.Snapshot == nil {
+		return p, fmt.Errorf("missing pinned snapshot")
+	}
+	p.Options["skill_source"] = s.SkillSource
+	payload = activation(payload, s.SkillSource)
+	projected := map[string]change.Image{}
+	l := Lock{SchemaVersion: 1, Tier: "gzglite", Release: target, Hosts: hosts, SkillSource: s.SkillSource}
 	l.MigratedFrom, l.LegacyExtra = prior.MigratedFrom, prior.LegacyExtra
 	if legacy != nil {
 		p.From = legacy.version
@@ -141,6 +157,11 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 		}
 		keys := nativeKeys(h, target, payload)
 		input := i.Data
+		if operation == "configure" && h == "claude" {
+			if e := checkFreshenOverlay(read, "", keys); e != nil {
+				return block(e.Error())
+			}
+		}
 		if operation == "freshen" {
 			if h == "claude" {
 				// DecodeLock validates one catalog per recorded host. A newly
@@ -179,9 +200,17 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 			oldKeys, _ := json.Marshal(base[path].Keys)
 			review = "Reconcile recorded entries " + string(oldKeys) + " to " + review
 		}
+		projected[h] = change.File(after, 0644)
 		add(path, i, after, review)
 		l.Managed = append(l.Managed, Managed{Path: path, Keys: keys})
 	}
+	skills, err := PlanSkillSource(tree, payload, prior, s, projected)
+	if err != nil {
+		return block(err.Error())
+	}
+	maps.Copy(p.Options, skills.Options)
+	maps.Copy(p.Inputs, skills.Inputs)
+	p.Changes = append(p.Changes, skills.Changes...)
 	data, err := json.MarshalIndent(l, "", "  ")
 	if err != nil {
 		return p, err

@@ -10,12 +10,13 @@ import (
 	"github.com/tvproductions/gzglite/internal/adoption"
 	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/change"
+	"github.com/tvproductions/gzglite/internal/vendor"
 	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
 type resolver func(context.Context, string) (bundle.Release, error)
 
-func runAdoption(ctx context.Context, op string, args []string, out, diag io.Writer, resolve resolver) int {
+func runAdoption(ctx context.Context, op string, args []string, out, diag io.Writer, resolve resolver, skills func(context.Context, vendor.Source, string) (vendor.Snapshot, error)) int {
 	flags := flag.NewFlagSet(op, flag.ContinueOnError)
 	flags.SetOutput(diag)
 	var project, ref, token string
@@ -35,8 +36,16 @@ func runAdoption(ctx context.Context, op string, args []string, out, diag io.Wri
 		flags.BoolVar(&apply, "apply", false, "apply reviewed changes")
 		flags.BoolVar(&recovering, "recover", false, "recover pending changes")
 		flags.StringVar(&token, "fingerprint", "", "reviewed fingerprint")
-		if op == "configure" {
-			flags.StringVar(&selection.SkillSource, "skill-source", "native", "native skill source")
+		if op == "configure" || op == "freshen" {
+			flags.Func("skill-source", "native or vendor", func(v string) error {
+				if v != "native" && v != "vendor" {
+					return fmt.Errorf("unsupported skill source %q", v)
+				}
+				selection.SkillSource = v
+				return nil
+			})
+			flags.Func("skill", "vendored skill name (repeatable)", func(v string) error { selection.Skills = append(selection.Skills, v); return nil })
+			flags.BoolVar(&selection.All, "all", false, "install every pinned skill")
 		}
 	}
 	fail := func(code int, err error) int { fmt.Fprintln(diag, err); return code }
@@ -44,14 +53,21 @@ func runAdoption(ctx context.Context, op string, args []string, out, diag io.Wri
 		return exitInvalid
 	}
 	if op != "status" {
-		if op == "configure" && selection.SkillSource != "native" {
-			return fail(exitInvalid, fmt.Errorf("configure currently supports --skill-source native"))
+		if e := selection.ValidateSource(); e != nil {
+			return fail(exitInvalid, e)
 		}
 		if op == "configure" && !recovering && len(selection.Hosts) == 0 {
 			return fail(exitInvalid, fmt.Errorf("configure requires --host"))
 		}
-		if recovering && (ref != "" || len(selection.Hosts) > 0) {
-			return fail(exitInvalid, fmt.Errorf("recovery uses the pending operation's target and hosts"))
+		forward := false
+		flags.Visit(func(f *flag.Flag) {
+			switch f.Name {
+			case "host", "release-ref", "skill-source", "skill", "all":
+				forward = true
+			}
+		})
+		if recovering && forward {
+			return fail(exitInvalid, fmt.Errorf("recovery uses the pending operation's target, hosts and skill source"))
 		}
 	}
 	if flags.NArg() != 0 || project == "" || apply != (token != "") {
@@ -90,6 +106,13 @@ func runAdoption(ctx context.Context, op string, args []string, out, diag io.Wri
 		payload, e := bundle.Embedded()
 		if e != nil {
 			return fail(exitBlocked, e)
+		}
+		if selection.SkillSource == "vendor" {
+			snapshot, e := skills(ctx, vendor.Source{}, adoption.SkillRevision(payload))
+			if e != nil {
+				return fail(exitBlocked, e)
+			}
+			selection.Snapshot = &snapshot
 		}
 		build := func() (change.Plan, error) {
 			if op == "freshen" {

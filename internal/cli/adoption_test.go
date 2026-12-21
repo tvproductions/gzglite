@@ -13,6 +13,7 @@ import (
 	"github.com/tvproductions/gzglite/internal/adoption"
 	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/change"
+	"github.com/tvproductions/gzglite/internal/vendor"
 	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
@@ -210,5 +211,80 @@ func TestFreshenRouting(t *testing.T) {
 	}
 	if again := call(0); len(again.Changes) != 0 {
 		t.Fatal(again)
+	}
+}
+
+func TestSkillSourceRouting(t *testing.T) {
+	home := t.TempDir()
+	for _, k := range []string{"HOME", "USERPROFILE", "CODEX_HOME", "CLAUDE_CONFIG_DIR"} {
+		t.Setenv(k, home)
+	}
+	root, src := t.TempDir(), t.TempDir()
+	for _, dir := range []string{root, src} {
+		if e := exec.Command("git", "init", "-q", dir).Run(); e != nil {
+			t.Fatal(e)
+		}
+	}
+	for _, name := range []string{"apple", "pear"} {
+		path := filepath.Join(src, "skills", name)
+		if e := os.MkdirAll(path, 0755); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(filepath.Join(path, "SKILL.md"), []byte("---\nname: "+name+"\nmetadata:\n  govzero-version: 1.0.0\n---\n"), 0644); e != nil {
+			t.Fatal(e)
+		}
+	}
+	for _, args := range [][]string{{"add", "."}, {"-c", "user.name=Example", "-c", "user.email=test@example.invalid", "commit", "-qm", "example"}} {
+		if e := exec.Command("git", append([]string{"-C", src}, args...)...).Run(); e != nil {
+			t.Fatal(e)
+		}
+	}
+	resolve := func(context.Context, string) (bundle.Release, error) {
+		p, e := bundle.Embedded()
+		return bundle.Release{Version: "0.1.0", Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, e
+	}
+	calls := 0
+	skills := func(ctx context.Context, source vendor.Source, pin string) (vendor.Snapshot, error) {
+		calls++
+		if pin != "fa8bc11d05d57eb98484cbdae81033ea825db956" || source != (vendor.Source{}) {
+			t.Fatal(source, pin)
+		}
+		snapshot, e := vendor.Resolve(ctx, vendor.Source{Directory: src}, "")
+		snapshot.Revision = pin
+		return snapshot, e
+	}
+	invoke := func(code int, op string, args ...string) change.Result {
+		t.Helper()
+		var out, diag bytes.Buffer
+		got := runAdoption(t.Context(), op, append([]string{"--project", root}, args...), &out, &diag, resolve, skills)
+		var r change.Result
+		if got != code || code == 0 && json.Unmarshal(out.Bytes(), &r) != nil {
+			t.Fatalf("%d %v %s %s", got, args, out.String(), diag.String())
+		}
+		return r
+	}
+	invoke(2, "freshen", "--skill-source", "vendor")
+	invoke(2, "freshen", "--skill-source", "vendor", "--all", "--skill", "apple")
+	invoke(2, "freshen", "--skill", "apple")
+	invoke(2, "freshen", "--recover", "--skill-source", "native")
+	invoke(2, "migrate", "--skill-source", "vendor", "--all")
+	args := []string{"--host", "codex", "--skill-source", "vendor", "--skill", "apple", "--skill", "pear"}
+	preview := invoke(0, "configure", args...)
+	invoke(1, "configure", "--host", "codex", "--skill-source", "vendor", "--all", "--apply", "--fingerprint", preview.Fingerprint)
+	invoke(0, "configure", append(args, "--apply", "--fingerprint", preview.Fingerprint)...)
+	if r := invoke(0, "freshen"); len(r.Changes) > 0 || calls != 3 {
+		t.Fatal(r, calls)
+	}
+	invoke(1, "freshen", "--host", "codex", "--host", "claude", "--skill-source", "vendor", "--skill", "pear")
+	args = []string{"--host", "codex", "--host", "claude", "--skill-source", "vendor", "--all"}
+	preview = invoke(0, "freshen", args...)
+	invoke(0, "freshen", append(args, "--apply", "--fingerprint", preview.Fingerprint)...)
+	tree, e := worktree.Open(t.Context(), root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	report, e := vendor.Status(tree, vendor.Lock)
+	if e != nil || len(report.Skills) != 4 {
+		t.Fatal(e, report)
 	}
 }

@@ -25,6 +25,16 @@ func PlanStandalone(tree worktree.Tree, s Snapshot, names []string, surface stri
 }
 
 func PlanInstall(tree worktree.Tree, s Snapshot, names []string, d Discovery) (change.Plan, error) {
+	return planInstall(tree, s, names, d, false)
+}
+
+// PlanAddition fills missing destinations without refreshing existing snapshots.
+// Only the standalone vendor workflow updates a previously recorded copy.
+func PlanAddition(tree worktree.Tree, s Snapshot, names []string, d Discovery) (change.Plan, error) {
+	return planInstall(tree, s, names, d, true)
+}
+
+func planInstall(tree worktree.Tree, s Snapshot, names []string, d Discovery, preserveExisting bool) (change.Plan, error) {
 	wanted := map[string]string{}
 	if len(names) == 0 || len(d) == 0 {
 		return change.Plan{}, fmt.Errorf("select skills and surfaces")
@@ -40,14 +50,14 @@ func PlanInstall(tree worktree.Tree, s Snapshot, names []string, d Discovery) (c
 			wanted["."+surface+"/skills/"+name] = name
 		}
 	}
-	return plan(tree, s, Lock, wanted)
+	return plan(tree, s, Lock, wanted, preserveExisting)
 }
 
 func PlanUpdate(tree worktree.Tree, lock string, s Snapshot) (change.Plan, error) {
-	return plan(tree, s, lock, nil)
+	return plan(tree, s, lock, nil, false)
 }
 
-func plan(tree worktree.Tree, s Snapshot, lock string, wanted map[string]string) (change.Plan, error) {
+func plan(tree worktree.Tree, s Snapshot, lock string, wanted map[string]string, preserveExisting bool) (change.Plan, error) {
 	if err := worktree.CheckOwnership(tree); err != nil {
 		return change.Plan{}, err
 	}
@@ -106,6 +116,9 @@ func plan(tree worktree.Tree, s Snapshot, lock string, wanted map[string]string)
 		}
 		p.Options[path] = skill.SHA256
 		img, ok := images[path]
+		if ok && preserveExisting {
+			continue
+		}
 		if !ok {
 			img, err = change.Capture(tree, path)
 			if err != nil {

@@ -198,6 +198,13 @@ func readTrees(ctx context.Context, w worktree.Tree, rev string, local bool) (ma
 	return images, nil
 }
 
+// HasSkillMetadata recognizes the versioned headers of copied skills even
+// after the project lock is gone. It does not establish ownership.
+func HasSkillMetadata(data []byte) bool {
+	fields := metadata(string(data))
+	return validName(fields["name"]) && version.MatchString(fields["govzero-version"])
+}
+
 func metadata(doc string) map[string]string {
 	fields := map[string]string{}
 	lines := strings.Split(strings.ReplaceAll(doc, "\r\n", "\n"), "\n")
