@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -50,13 +51,67 @@ type Manifest struct {
 
 // Observation points to the maintainer's retained evidence for one matrix cell.
 type Observation struct {
-	Target      string         `json:"target"`
-	SHA256      string         `json:"sha256"`
-	Kind        string         `json:"kind"`
-	Environment string         `json:"environment"`
-	Evidence    string         `json:"evidence"`
-	Result      string         `json:"result"`
-	Identity    bundle.Release `json:"identity"`
+	Target         string         `json:"target"`
+	SHA256         string         `json:"sha256"`
+	Kind           string         `json:"kind"`
+	Environment    Environment    `json:"environment"`
+	TagObject      string         `json:"tag_object"`
+	EvidenceSHA256 string         `json:"evidence_sha256"`
+	Evidence       string         `json:"evidence"`
+	Result         string         `json:"result"`
+	Identity       bundle.Release `json:"identity"`
+}
+
+// Environment records the observed platform separately from the archive target.
+// Native sessions can use another machine on the same OS and architecture.
+type Environment struct {
+	OS           string `json:"os"`
+	Arch         string `json:"arch"`
+	OSRelease    string `json:"os_release"`
+	Shell        string `json:"shell"`
+	ShellVersion string `json:"shell_version"`
+	Runner       string `json:"runner,omitempty"`
+	Host         string `json:"host,omitempty"`
+	HostVersion  string `json:"host_version,omitempty"`
+}
+
+func (e Environment) matches(target, kind string) bool {
+	runner := map[string]string{"darwin/arm64": "macos-15", "linux/amd64": "ubuntu-24.04", "windows/amd64": "windows-2025"}[target]
+	shell := "bash"
+	if target == "windows/amd64" {
+		shell = "pwsh"
+	}
+	if runner == "" || e.OS+"/"+e.Arch != target || e.Shell != shell || strings.TrimSpace(e.OSRelease) == "" || strings.TrimSpace(e.ShellVersion) == "" {
+		return false
+	}
+	switch kind {
+	case "installed", "adopter":
+		return e.Runner == runner && e.Host == "" && e.HostVersion == ""
+	case "codex", "claude":
+		return (e.Runner == "" || e.Runner == runner) && e.Host == kind && strings.TrimSpace(e.HostVersion) != ""
+	}
+	return false
+}
+
+// Evidence is a single private filename. Never follow links or interpret
+// evidence text as a command or URL.
+func (r Observation) retained(dir *os.Root) bool {
+	if !filepath.IsLocal(r.Evidence) || strings.ContainsAny(r.Evidence, "/\\:") {
+		return false
+	}
+	for _, path := range []string{"dist", "dist/evidence"} {
+		info, err := dir.Lstat(path)
+		if err != nil || !info.IsDir() {
+			return false
+		}
+	}
+	path := "dist/evidence/" + r.Evidence
+	info, err := dir.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 128<<20 {
+		return false
+	}
+	data, err := dir.ReadFile(path)
+	return err == nil && len(bytes.TrimSpace(data)) != 0 && r.EvidenceSHA256 == fmt.Sprintf("%x", sha256.Sum256(data))
 }
 
 type Report struct {
@@ -236,7 +291,7 @@ func checkDist(ctx context.Context, root string, report Report, expected bundle.
 		for _, kind := range []string{"installed", "adopter", "codex", "claude"} {
 			if !slices.ContainsFunc(rows, func(r Observation) bool {
 				return r.Target == a.Target && r.SHA256 == a.SHA256 && r.Kind == kind && r.Result == "pass" &&
-					r.Identity == expected && strings.TrimSpace(r.Environment) != "" && strings.TrimSpace(r.Evidence) != ""
+					r.Identity == expected && r.TagObject == object && r.Environment.matches(a.Target, kind) && r.retained(dir)
 			}) {
 				add("missing passing qualification for " + a.Target + " " + kind)
 			}
@@ -260,7 +315,7 @@ func decode(data []byte, v any) bool {
 
 func verifyPublic(ctx context.Context, read publicReader, object string, files map[string][]byte) error {
 	var ref struct{ Object struct{ Type, SHA string } }
-	data, err := read(ctx, "/git/ref/tags/"+tag)
+	data, err := read(ctx, api+"/git/ref/tags/"+tag)
 	if err != nil {
 		return err
 	}
@@ -273,7 +328,7 @@ func verifyPublic(ctx context.Context, read publicReader, object string, files m
 		Prerelease bool
 		Assets     []struct{ Name string }
 	}
-	data, err = read(ctx, "/releases/tags/"+tag)
+	data, err = read(ctx, api+"/releases/tags/"+tag)
 	if err != nil {
 		return err
 	}
@@ -284,7 +339,7 @@ func verifyPublic(ctx context.Context, read publicReader, object string, files m
 		if _, ok := files[a.Name]; !ok {
 			return fmt.Errorf("unexpected or duplicate asset %q", a.Name)
 		}
-		data, err := read(ctx, "/releases/download/"+tag+"/"+a.Name)
+		data, err := read(ctx, repository+"/releases/download/"+tag+"/"+a.Name)
 		if err != nil {
 			return err
 		}
@@ -297,11 +352,7 @@ func verifyPublic(ctx context.Context, read publicReader, object string, files m
 }
 
 func download(ctx context.Context, path string) ([]byte, error) {
-	base := api
-	if strings.HasPrefix(path, "/releases/download/") {
-		base = repository
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+path, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, path, nil)
 	if err != nil {
 		return nil, err
 	}

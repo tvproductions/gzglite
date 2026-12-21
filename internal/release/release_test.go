@@ -74,6 +74,9 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 	}
 	var sums string
 	var rows []Observation
+	if err := os.Mkdir(filepath.Join(root, "dist", "evidence"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	for _, target := range []string{"darwin/arm64", "linux/amd64", "windows/amd64"} {
 		name := "gzglite_0.1.0_" + strings.ReplaceAll(target, "/", "_") + ".tar.gz"
 		if target == "windows/amd64" {
@@ -85,9 +88,24 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 		sums += sha + "  " + name + "\n"
 		m.Assets = append(m.Assets, Asset{name, target, sha})
 		for _, kind := range []string{"installed", "adopter", "codex", "claude"} {
-			rows = append(rows, Observation{Target: target, SHA256: sha, Kind: kind, Environment: "test 1", Evidence: "example/" + target + "/" + kind, Result: "pass", Identity: build})
+			osName, arch, _ := strings.Cut(target, "/")
+			env := Environment{OS: osName, Arch: arch, OSRelease: "example 1.2", Shell: "bash", ShellVersion: "5.1"}
+			if osName == "windows" {
+				env.Shell = "pwsh"
+			}
+			if kind == "installed" || kind == "adopter" {
+				env.Runner = map[string]string{"darwin": "macos-15", "linux": "ubuntu-24.04", "windows": "windows-2025"}[osName]
+			} else {
+				env.Host = kind
+				env.HostVersion = "example 1.2"
+			}
+			evidence := osName + "-" + kind + ".txt"
+			record := []byte("invented fixture " + evidence)
+			write("dist/evidence/"+evidence, record)
+			rows = append(rows, Observation{Target: target, SHA256: sha, Kind: kind, Environment: env, Evidence: evidence, EvidenceSHA256: fmt.Sprintf("%x", sha256.Sum256(record)), TagObject: m.TagObject, Result: "pass", Identity: build})
 		}
 	}
+	archiveSums := sums
 	put("release-manifest.json", encode(m))
 	put("release-notes.md", []byte("Example"))
 	for _, name := range []string{"release-manifest.json", "release-notes.md"} {
@@ -95,22 +113,37 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 	}
 	put("SHA256SUMS", []byte(sums))
 	write("dist/qualification.json", encode(rows))
+	var calls int
 	reader := func(_ context.Context, path string) ([]byte, error) {
+		calls++
 		switch path {
-		case "/git/ref/tags/v0.1.0":
+		case "https://api.github.com/repos/tvproductions/gzglite/git/ref/tags/v0.1.0":
 			return encode(map[string]any{"object": map[string]string{"type": "tag", "sha": m.TagObject}}), nil
-		case "/releases/tags/v0.1.0":
+		case "https://api.github.com/repos/tvproductions/gzglite/releases/tags/v0.1.0":
 			var assets []map[string]string
 			for name := range public {
 				assets = append(assets, map[string]string{"name": name})
 			}
 			return encode(map[string]any{"tag_name": m.Tag, "assets": assets}), nil
 		}
-		return public[filepath.Base(path)], nil
+		for name, data := range public {
+			if path == "https://github.com/tvproductions/gzglite/releases/download/v0.1.0/"+name {
+				return data, nil
+			}
+		}
+		t.Fatalf("unexpected public request %q", path)
+		return nil, nil
 	}
 	expect := func(want string) {
 		t.Helper()
+		calls = 0
 		report, err := check(t.Context(), root, build, reader)
+		if want != "" && want != "published" && want != "public tag" && calls != 0 {
+			t.Fatalf("blocked local candidate made %d calls", calls)
+		}
+		if want == "" && calls != 8 {
+			t.Fatalf("expected eight public reads, got %d", calls)
+		}
 		if report.Published != (want == "") {
 			t.Errorf("published = %t on %q", report.Published, want)
 		}
@@ -125,6 +158,19 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 	m.TagObject = strings.Repeat("3", 40)
 	expect("public tag")
 	m.TagObject = git("rev-parse", "v0.1.0")
+	original := rows[3]
+	rows[3].Environment.Host = "codex"
+	write("dist/qualification.json", encode(rows))
+	expect("darwin/arm64 claude")
+	rows[3] = original
+	write("dist/qualification.json", encode(rows))
+	write("dist/evidence/"+original.Evidence, []byte("changed"))
+	expect("darwin/arm64 claude")
+	if err := os.Remove(filepath.Join(root, "dist", "evidence", original.Evidence)); err != nil {
+		t.Fatal(err)
+	}
+	expect("darwin/arm64 claude")
+	write("dist/evidence/"+original.Evidence, []byte("invented fixture "+original.Evidence))
 	rows[3].SHA256 = rows[4].SHA256
 	write("dist/qualification.json", encode(rows))
 	expect("darwin/arm64 claude")
@@ -145,6 +191,69 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 	build.Commit = strings.Repeat("1", 40)
 	expect("build")
 	build.Commit = m.Commit
+	git("tag", "-f", "-a", "v0.1.0", "-m", "replacement")
+	m.TagObject = git("rev-parse", "v0.1.0")
+	put("release-manifest.json", encode(m))
+	sums = archiveSums
+	for _, name := range []string{"release-manifest.json", "release-notes.md"} {
+		sums += fmt.Sprintf("%x  %s\n", sha256.Sum256(public[name]), name)
+	}
+	put("SHA256SUMS", []byte(sums))
+	expect("qualification")
 	git("tag", "-f", "v0.1.0")
 	expect("tag")
+}
+
+func TestReleaseRejectsWrongEnvironment(t *testing.T) {
+	good := Environment{OS: "windows", Arch: "amd64", OSRelease: "2025", Shell: "pwsh", ShellVersion: "7.5", Runner: "windows-2025"}
+	for _, edit := range []func(*Environment){
+		func(e *Environment) { e.OS = "linux" }, func(e *Environment) { e.Arch = "arm64" },
+		func(e *Environment) { e.OSRelease = "" }, func(e *Environment) { e.Shell = "bash" },
+		func(e *Environment) { e.ShellVersion = "" }, func(e *Environment) { e.Runner = "ubuntu-24.04" },
+	} {
+		bad := good
+		edit(&bad)
+		if bad.matches("windows/amd64", "installed") {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+}
+
+func TestReleaseEvidenceStaysInPrivateDirectory(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "dist", "evidence"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	record := []byte("example")
+	for _, file := range []string{"dist/outside", "dist/evidence/inside", "dist/evidence/empty"} {
+		data := record
+		if file == "dist/evidence/empty" {
+			data = []byte(" ")
+		}
+		if err := dir.WriteFile(file, data, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	row := Observation{EvidenceSHA256: fmt.Sprintf("%x", sha256.Sum256(record))}
+	for _, name := range []string{"../outside", "..\\outside", "inside", "empty"} {
+		row.Evidence = name
+		if name == "empty" {
+			row.EvidenceSHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte(" ")))
+		}
+		if row.retained(dir) != (name == "inside") {
+			t.Errorf("wrong result for %s", name)
+		}
+	}
+	if err := dir.Symlink("inside", "dist/evidence/link"); err == nil {
+		row.Evidence = "link"
+		row.EvidenceSHA256 = fmt.Sprintf("%x", sha256.Sum256(record))
+		if row.retained(dir) {
+			t.Error("accepted evidence symlink")
+		}
+	}
 }
