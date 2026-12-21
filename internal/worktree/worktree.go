@@ -50,6 +50,13 @@ func Open(ctx context.Context, root string) (Tree, error) {
 	return Tree{Root: top, GitDir: gitDir}, nil
 }
 
+// ReadGit runs a read-only Git query in the selected worktree.
+func (tree Tree) ReadGit(ctx context.Context, args ...string) ([]byte, error) {
+	env := append(gitEnvironment(), "GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1")
+	options := []string{"--no-replace-objects", "--git-dir=" + tree.GitDir, "--work-tree=" + tree.Root}
+	return gitOutput(ctx, tree.Root, env, append(options, args...)...)
+}
+
 func gitEnvironment() []string {
 	inherited := os.Environ()
 	env := make([]string, 0, len(inherited))
@@ -65,15 +72,9 @@ func gitEnvironment() []string {
 }
 
 func gitPath(ctx context.Context, dir string, env []string, option string) (string, error) {
-	cmd := exec.CommandContext(ctx, "git", "rev-parse", option)
-	cmd.Dir = dir
-	cmd.Env = env
-	output, err := cmd.Output()
+	output, err := gitOutput(ctx, dir, env, "rev-parse", option)
 	if err != nil {
-		if exit, ok := err.(*exec.ExitError); ok && len(exit.Stderr) != 0 {
-			return "", fmt.Errorf("git rev-parse %s in %q: %w: %s", option, dir, err, strings.TrimSpace(string(exit.Stderr)))
-		}
-		return "", fmt.Errorf("git rev-parse %s in %q: %w", option, dir, err)
+		return "", err
 	}
 
 	// Query one path at a time and preserve any whitespace within the path.
@@ -82,6 +83,21 @@ func gitPath(ctx context.Context, dir string, env []string, option string) (stri
 		return "", fmt.Errorf("git rev-parse %s in %q returned a non-absolute path %q", option, dir, path)
 	}
 	return filepath.Clean(path), nil
+}
+
+func gitOutput(ctx context.Context, dir string, env []string, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd.Dir = dir
+	cmd.Env = env
+	output, err := cmd.Output()
+	if err != nil {
+		command := strings.Join(args, " ")
+		if exit, ok := err.(*exec.ExitError); ok && len(exit.Stderr) != 0 {
+			return nil, fmt.Errorf("git %s in %q: %w: %s", command, dir, err, strings.TrimSpace(string(exit.Stderr)))
+		}
+		return nil, fmt.Errorf("git %s in %q: %w", command, dir, err)
+	}
+	return output, nil
 }
 
 // CheckOwnership rejects a worktree with a GZKit ownership marker.
