@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
-	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -46,7 +44,7 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 		}
 		return i, err
 	}
-	if err := checkOwner(tree); err != nil {
+	if err := worktree.CheckOwnership(tree); err != nil {
 		return block(err.Error())
 	}
 	p.Inputs[".gzkit"] = change.Absent().Identity()
@@ -220,15 +218,4 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 	}
 	add(LockPath, old, data, lockReview)
 	return p, nil
-}
-
-func checkOwner(tree worktree.Tree) error {
-	_, err := os.Lstat(filepath.Join(tree.Root, ".gzkit"))
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	return fmt.Errorf("conflicting project ownership at .gzkit")
 }

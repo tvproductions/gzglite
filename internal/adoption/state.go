@@ -156,7 +156,7 @@ func readStatus(e change.Engine, r Report) (Report, error) {
 		}
 		return r, nil
 	}
-	if err := checkOwner(tree); err != nil {
+	if err := worktree.CheckOwnership(tree); err != nil {
 		return r, err
 	}
 	img, err := change.Capture(tree, LockPath)

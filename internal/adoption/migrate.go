@@ -152,7 +152,7 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 		}
 		return i, e
 	}
-	if err := checkOwner(tree); err != nil {
+	if err := worktree.CheckOwnership(tree); err != nil {
 		return block(err.Error())
 	}
 	var dir string

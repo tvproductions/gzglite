@@ -83,3 +83,15 @@ func gitPath(ctx context.Context, dir string, env []string, option string) (stri
 	}
 	return filepath.Clean(path), nil
 }
+
+// CheckOwnership rejects a worktree with a GZKit ownership marker.
+func CheckOwnership(tree Tree) error {
+	_, err := os.Lstat(filepath.Join(tree.Root, ".gzkit"))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return fmt.Errorf("conflicting project ownership at .gzkit")
+}
