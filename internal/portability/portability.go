@@ -33,7 +33,7 @@ func Check(ctx context.Context, tree worktree.Tree, paths []string) ([]Finding, 
 		scopes = append(scopes, filepath.ToSlash(filepath.Clean(dir)))
 	}
 
-	listing, err := tree.ReadGit(ctx, "ls-files", "--stage", "--full-name", "-z")
+	listing, err := tree.ListIndex(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +59,15 @@ func Check(ctx context.Context, tree worktree.Tree, paths []string) ([]Finding, 
 
 	findings := make([]Finding, 0)
 	for _, artifact := range slices.Sorted(maps.Keys(entries)) {
-		blob, err := tree.ReadGit(ctx, "cat-file", "blob", entries[artifact])
+		oid := entries[artifact]
+		kind, err := tree.ReadGit(ctx, "cat-file", "-t", oid)
+		if err != nil {
+			return nil, fmt.Errorf("inspect indexed artifact %q: %w", artifact, err)
+		}
+		if objectType := strings.TrimSuffix(string(kind), "\n"); objectType != "blob" {
+			return nil, fmt.Errorf("indexed regular file %q refers to a %q object; expected a blob", artifact, objectType)
+		}
+		blob, err := tree.ReadGit(ctx, "cat-file", "blob", oid)
 		if err != nil {
 			return nil, fmt.Errorf("read indexed artifact %q: %w", artifact, err)
 		}
@@ -124,7 +132,7 @@ func lineEndingMessage(blob []byte) string {
 		return ""
 	}
 	if lf > 0 {
-		return "Indexed content has mixed CRLF and LF line endings. Normalize to LF."
+		return "Indexed content has mixed CRLF and LF line endings."
 	}
-	return "Indexed content has CRLF line endings. Normalize to LF."
+	return "Indexed content has CRLF line endings."
 }

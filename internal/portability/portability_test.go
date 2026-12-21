@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tvproductions/gzglite/internal/portability"
 	"github.com/tvproductions/gzglite/internal/worktree"
@@ -64,7 +65,7 @@ func TestIndexedCRLFAndScope(t *testing.T) {
 			}
 			var got []string
 			for _, finding := range findings {
-				if finding.Check != "line-endings" || finding.Message == "" {
+				if finding.Check != "line-endings" || finding.Message == "" || strings.Contains(finding.Message, "Normalize") {
 					t.Fatalf("unexpected finding: %+v", finding)
 				}
 				got = append(got, finding.Artifact)
@@ -101,6 +102,54 @@ func TestPortabilityRejectsUnresolvedIndex(t *testing.T) {
 	}
 	if findings, err := portability.Check(t.Context(), tree, nil); err == nil || !strings.Contains(err.Error(), "conflict.go") || findings != nil {
 		t.Fatalf("unresolved index returned findings %+v and error %v", findings, err)
+	}
+}
+
+func TestPortabilityRejectsAnnotatedTagInRegularEntry(t *testing.T) {
+	root := t.TempDir()
+	testGit(t, root, "", "init", "-q")
+	blob := strings.TrimSpace(testGit(t, root, "invented text\r\n", "hash-object", "-w", "--stdin"))
+	tag := strings.TrimSpace(testGit(t, root, "object "+blob+"\ntype blob\ntag fixture\ntagger Fixture <fixture@example.invalid> 1 +0000\n\nInvented fixture\n", "mktag"))
+	testGit(t, root, "", "update-index", "--info-only", "--add", "--cacheinfo", "100644,"+tag+",tag.go")
+	tree, err := worktree.Open(t.Context(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if findings, err := portability.Check(t.Context(), tree, nil); err == nil || !strings.Contains(err.Error(), "tag.go") || findings != nil {
+		t.Fatalf("tag entry returned findings %+v and error %v", findings, err)
+	}
+}
+
+func TestPortabilityPreservesSplitIndex(t *testing.T) {
+	root := t.TempDir()
+	testGit(t, root, "", "init", "-q")
+	testGit(t, root, "", "config", "core.autocrlf", "false")
+	writeFixture(t, root, "split.go", "indexed\r\n")
+	testGit(t, root, "", "add", "--", "split.go")
+	testGit(t, root, "", "update-index", "--split-index")
+	tree, err := worktree.Open(t.Context(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared := filepath.FromSlash(strings.TrimSuffix(testGit(t, root, "", "rev-parse", "--path-format=absolute", "--shared-index-path"), "\n"))
+	old := time.Date(2020, 12, 20, 18, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(shared, old, old); err != nil {
+		t.Fatal(err)
+	}
+	previous, err := os.Stat(shared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	findings, err := portability.Check(t.Context(), tree, nil)
+	if err != nil || len(findings) != 1 || findings[0].Artifact != "split.go" {
+		t.Fatalf("split index returned findings %+v and error %v", findings, err)
+	}
+	current, err := os.Stat(shared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !current.ModTime().Equal(previous.ModTime()) {
+		t.Fatalf("shared index mtime changed from %s to %s", previous.ModTime(), current.ModTime())
 	}
 }
 

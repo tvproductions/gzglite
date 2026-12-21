@@ -52,8 +52,15 @@ func Open(ctx context.Context, root string) (Tree, error) {
 
 // ReadGit runs a read-only Git query in the selected worktree.
 func (tree Tree) ReadGit(ctx context.Context, args ...string) ([]byte, error) {
+	return tree.readGit(ctx, tree.GitDir, "", args...)
+}
+
+func (tree Tree) readGit(ctx context.Context, gitDir, commonDir string, args ...string) ([]byte, error) {
 	env := append(gitEnvironment(), "GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1")
-	options := []string{"--no-replace-objects", "--git-dir=" + tree.GitDir, "--work-tree=" + tree.Root}
+	if commonDir != "" {
+		env = append(env, "GIT_COMMON_DIR="+commonDir)
+	}
+	options := []string{"--no-replace-objects", "--git-dir=" + gitDir, "--work-tree=" + tree.Root}
 	return gitOutput(ctx, tree.Root, env, append(options, args...)...)
 }
 
