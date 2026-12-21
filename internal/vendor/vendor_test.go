@@ -40,6 +40,8 @@ func sourceExample(t *testing.T, dir, version string) Snapshot {
 		t.Setenv(key, home)
 	}
 	gitFixture(t, dir, "init", "-q")
+	// The resolver compares checkout bytes with the committed blobs.
+	writeExample(t, dir, ".gitattributes", "* text eol=lf\n")
 	writeExample(t, dir, "skills/example/SKILL.md", "---\nname: example\nmetadata:\n  govzero-version: '"+version+"'\n---\n")
 	gitFixture(t, dir, "add", ".")
 	gitFixture(t, dir, "commit", "-qm", "example")
