@@ -7,8 +7,8 @@ Review the [0.1.0 release design](superpowers/specs/2026-12-20-gzglite-0.1.0-rel
 and its [decision for interrupted-write recovery, ADR-0004 edition 2](decisions/ADR-0004-002-recover-interrupted-project-changes.md).
 The [parity roadmap](roadmap.md) sequences later GZ Lite outcomes for separate
 Go review and qualification.
-The [design-review handoff](handoffs/2026-12-20-gzglite-0.1.0-design-review.md)
-records the current resume point.
+The [post-release handoff](handoffs/2026-12-21-gzglite-0.1.0-post-release.md)
+records the published baseline and current resume point.
 The [implementation plan](superpowers/plans/2026-12-20-gzglite-0.1.0-implementation.md)
 sequences the approved release design for implementation and qualification.
 
