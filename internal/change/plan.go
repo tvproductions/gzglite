@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"os"
@@ -208,6 +209,40 @@ func boundaries(tree worktree.Tree) error {
 }
 
 func inspect(tree worktree.Tree, name string, deep bool) (Image, error) {
+	return inspectLimited(tree, name, deep, 0)
+}
+
+// CaptureFile reads a regular file or observes its absence, with a byte limit.
+func CaptureFile(tree worktree.Tree, name string, limit int64) (Image, error) {
+	if limit <= 0 {
+		return Image{}, fmt.Errorf("positive size limit required")
+	}
+	return inspectLimited(tree, filepath.ToSlash(name), false, limit)
+}
+
+func readLimited(file *os.File, limit int64) ([]byte, error) {
+	defer file.Close()
+	if limit == 0 {
+		return io.ReadAll(file)
+	}
+	info, err := file.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s must be a regular file", file.Name())
+	}
+	if info.Size() > limit {
+		return nil, fmt.Errorf("%s exceeds size limit", file.Name())
+	}
+	b, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if int64(len(b)) > limit {
+		return nil, fmt.Errorf("%s exceeds size limit", file.Name())
+	}
+	return b, err
+}
+
+func inspectLimited(tree worktree.Tree, name string, deep bool, limit int64) (Image, error) {
 	if err := boundaries(tree); err != nil {
 		return Image{}, err
 	}
@@ -248,11 +283,18 @@ func inspect(tree worktree.Tree, name string, deep bool) (Image, error) {
 			continue
 		}
 		if !info.IsDir() {
-			data, err := root.ReadFile(prefix)
+			file, err := root.Open(prefix)
+			if err != nil {
+				return Image{}, err
+			}
+			data, err := readLimited(file, limit)
 			if err != nil {
 				return Image{}, err
 			}
 			return File(data, info.Mode()), nil
+		}
+		if limit > 0 {
+			return Image{}, fmt.Errorf("%s must be a regular file", name)
 		}
 		var children map[string]Image
 		if deep {

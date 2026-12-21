@@ -121,12 +121,23 @@ func hostForPath(path string) string {
 }
 
 func Status(tree worktree.Tree, target bundle.Release) (Report, error) {
+	return status(tree, target, 0)
+}
+
+// BoundedStatus limits each journal, lock and managed artifact read for assessment.
+func BoundedStatus(tree worktree.Tree, target bundle.Release, limit int64) (Report, error) {
+	if limit <= 0 {
+		return Report{}, fmt.Errorf("positive size limit required")
+	}
+	return status(tree, target, limit)
+}
+func status(tree worktree.Tree, target bundle.Release, limit int64) (Report, error) {
 	base := Report{SchemaVersion: 1, State: "unadopted", Target: target, Hosts: []string{}}
 	e := change.Engine{Tree: tree}
 	var r Report
 	active, err := e.Observe(func() error {
 		var err error
-		r, err = readStatus(e, base)
+		r, err = readStatus(e, base, limit)
 		return err
 	})
 	if err != nil {
@@ -140,9 +151,13 @@ func Status(tree worktree.Tree, target bundle.Release) (Report, error) {
 	return r, nil
 }
 
-func readStatus(e change.Engine, r Report) (Report, error) {
+func readStatus(e change.Engine, r Report, limit int64) (Report, error) {
 	tree := e.Tree
-	pending, err := e.Pending()
+	capture := change.Capture
+	if limit > 0 {
+		capture = func(t worktree.Tree, p string) (change.Image, error) { return change.CaptureFile(t, p, limit) }
+	}
+	pending, err := e.PendingLimited(limit)
 	if err != nil {
 		return r, err
 	}
@@ -159,12 +174,12 @@ func readStatus(e change.Engine, r Report) (Report, error) {
 	if err := worktree.CheckOwnership(tree); err != nil {
 		return r, err
 	}
-	img, err := change.Capture(tree, LockPath)
+	img, err := capture(tree, LockPath)
 	if err != nil {
 		return r, err
 	}
 	for _, dir := range []string{".gz-starter", ".skills-first"} {
-		legacy, err := change.Capture(tree, dir+"/bundle.lock.json")
+		legacy, err := capture(tree, dir+"/bundle.lock.json")
 		if err != nil {
 			return r, err
 		}
@@ -190,7 +205,7 @@ func readStatus(e change.Engine, r Report) (Report, error) {
 	r.Release = &l.Release
 	r.Hosts = l.Hosts
 	for _, m := range l.Managed {
-		current, err := change.Capture(tree, m.Path)
+		current, err := capture(tree, m.Path)
 		if err != nil {
 			return r, err
 		}

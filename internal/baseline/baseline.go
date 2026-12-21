@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strings"
 
+	"golang.org/x/mod/modfile"
+
 	"github.com/tvproductions/gzglite/internal/adoption"
 	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/worktree"
@@ -53,6 +55,8 @@ func supported(v string) bool {
 	return version.IsValid(v) && version.Lang(v) == "go1.27" && version.Compare(v, "go1.27.5") >= 0
 }
 
+const metadataLimit = 4 << 20
+
 func metadata(root *os.Root, name string) (string, error) {
 	fi, e := root.Lstat(name)
 	if os.IsNotExist(e) {
@@ -69,7 +73,7 @@ func metadata(root *os.Root, name string) (string, error) {
 		return "", e
 	}
 	defer f.Close()
-	const limit = 4 << 20
+	const limit = metadataLimit
 	b, e := io.ReadAll(io.LimitReader(f, limit+1))
 	if len(b) > limit {
 		return "", fmt.Errorf("%s exceeds metadata size limit", name)
@@ -78,34 +82,12 @@ func metadata(root *os.Root, name string) (string, error) {
 }
 
 func moduleVersion(data string) (string, bool) {
-	inBlock := false
-	var mod, v string
-	for line := range strings.SplitSeq(data, "\n") {
-		line, _, _ = strings.Cut(line, "//")
-		f := strings.Fields(line)
-		if len(f) == 0 {
-			continue
-		}
-		if inBlock {
-			if f[0] == ")" {
-				inBlock = false
-			}
-			continue
-		}
-		if f[len(f)-1] == "(" {
-			inBlock = true
-			continue
-		}
-		if len(f) == 2 {
-			switch f[0] {
-			case "module":
-				mod = f[1]
-			case "go":
-				v = "go" + f[1]
-			}
-		}
+	f, err := modfile.Parse("go.mod", []byte(data), nil)
+	if err != nil || f.Module == nil || f.Go == nil {
+		return "", false
 	}
-	return v, mod != "" && supported(v)
+	v := "go" + f.Go.Version
+	return v, supported(v)
 }
 
 func normalized(data string) bool {
@@ -143,6 +125,18 @@ func inspect(ctx context.Context, tr worktree.Tree, verify bool) (Report, inputs
 	} else {
 		r.add("module", "gap", "require a root module declaring Go 1.27.5 or a later 1.27 patch", "go.mod")
 	}
+	target, e := bundle.BuildIdentity()
+	if e != nil {
+		return r, in, e
+	}
+	s, e := adoption.BoundedStatus(tr, target, metadataLimit)
+	if e != nil {
+		return r, in, e
+	}
+	attrs, e := metadata(root, ".gitattributes")
+	if e != nil {
+		return r, in, e
+	}
 	var layouts, workflows []string
 	e = fs.WalkDir(root.FS(), ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -175,22 +169,10 @@ func inspect(ctx context.Context, tr worktree.Tree, verify bool) (Report, inputs
 	} else {
 		r.add("layout", "matched", "no workspace or nested module found")
 	}
-	attrs, e := metadata(root, ".gitattributes")
-	if e != nil {
-		return r, in, e
-	}
 	if normalized(attrs) {
 		r.add("normalization", "matched", "root policy declares text normalization", ".gitattributes")
 	} else if !verify {
 		r.add("normalization", "gap", "recommend a root .gitattributes text normalization policy", ".gitattributes")
-	}
-	target, e := bundle.BuildIdentity()
-	if e != nil {
-		return r, in, e
-	}
-	s, e := adoption.Status(tr, target)
-	if e != nil {
-		return r, in, e
 	}
 	state := "gap"
 	if s.State == "adopted" {
@@ -247,7 +229,8 @@ func Diff(ctx context.Context, tr worktree.Tree) (Report, error) {
 func run(ctx context.Context, dir string, args ...string) (string, error) {
 	c := exec.CommandContext(ctx, args[0], args[1:]...)
 	c.Dir = dir
-	c.Env = append(c.Environ(), "GOWORK=off", "GOTOOLCHAIN=local")
+	// A nonempty whitespace value overrides GOENV defaults and parses as no flags.
+	c.Env = append(c.Environ(), "GOWORK=off", "GOTOOLCHAIN=local", "GOFLAGS= ")
 	b, e := c.CombinedOutput()
 	return strings.TrimSpace(string(b)), e
 }
@@ -277,6 +260,10 @@ func buildDir(root string) (string, error) {
 
 // Verify runs the single-module checks with the local Go toolchain.
 func Verify(ctx context.Context, tr worktree.Tree) (Report, error) {
+	return verifyWithGo(ctx, tr, "go")
+}
+
+func verifyWithGo(ctx context.Context, tr worktree.Tree, goTool string) (Report, error) {
 	r, in, e := inspect(ctx, tr, true)
 	if e != nil {
 		return r, e
@@ -286,7 +273,7 @@ func Verify(ctx context.Context, tr worktree.Tree) (Report, error) {
 		reason = "unsupported module declaration or layout"
 	}
 	if reason == "" {
-		out, err := run(ctx, tr.Root, "go", "env", "GOVERSION")
+		out, err := run(ctx, tr.Root, goTool, "env", "GOVERSION")
 		if err != nil {
 			reason = fmt.Sprintf("cannot observe Go version: %v %s", err, out)
 		} else {
@@ -306,11 +293,11 @@ func Verify(ctx context.Context, tr worktree.Tree) (Report, error) {
 		args []string
 	}{
 		{"gofmt", append([]string{"gofmt", "-l"}, in.sources...)},
-		{"tidy", []string{"go", "mod", "tidy", "-diff"}},
-		{"mod-verify", []string{"go", "mod", "verify"}},
-		{"vet", []string{"go", "vet", "-mod=readonly", "./..."}},
-		{"test", []string{"go", "test", "-mod=readonly", "-count=1", "./..."}},
-		{"build", []string{"go", "build", "-mod=readonly", "-o"}},
+		{"tidy", []string{goTool, "mod", "tidy", "-diff"}},
+		{"mod-verify", []string{goTool, "mod", "verify"}},
+		{"vet", []string{goTool, "vet", "-mod=readonly", "./..."}},
+		{"test", []string{goTool, "test", "-mod=readonly", "-count=1", "./..."}},
+		{"build", []string{goTool, "build", "-mod=readonly", "-o"}},
 	} {
 		if reason != "" {
 			r.add(cmd.name, "blocked", reason)

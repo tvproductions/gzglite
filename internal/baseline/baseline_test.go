@@ -3,6 +3,7 @@ package baseline
 import (
 	"bytes"
 	"crypto/sha256"
+	"fmt"
 	"go/format"
 	"io/fs"
 	"maps"
@@ -132,30 +133,31 @@ func TestVerifyRunsGoAndReportsFailures(t *testing.T) {
 func TestVerifyToolchainAndNestedModule(t *testing.T) {
 	tr, marker := project(t)
 	bin := t.TempDir()
-	git, err := exec.LookPath("git")
-	if err != nil {
-		t.Fatal(err)
+	tool := filepath.Join(bin, "fixture-go")
+	if runtime.GOOS == "windows" {
+		tool += ".exe"
 	}
-	// Keep Git available while removing Go from PATH.
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+filepath.Dir(git))
-	r, err := Verify(t.Context(), tr)
+	r, err := verifyWithGo(t.Context(), tr, tool)
 	if err != nil {
 		t.Fatal(err)
 	}
 	expect(t, r, "toolchain", "blocked")
 	expect(t, r, "test", "blocked")
-	if runtime.GOOS != "windows" {
-		if err = os.WriteFile(filepath.Join(bin, "go"), []byte("#!/bin/sh\necho go1.27.4\n"), 0755); err != nil {
-			t.Fatal(err)
-		}
-		r, err = Verify(t.Context(), tr)
-		if err != nil {
-			t.Fatal(err)
-		}
-		expect(t, r, "toolchain", "blocked")
-		if r.GoVersion != "go1.27.4" {
-			t.Fatal(r)
-		}
+	src := filepath.Join(bin, "main.go")
+	if err = os.WriteFile(src, []byte("package main\nfunc main() { println(\"go1.27.4\") }\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("go", "build", "-o", tool, src)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	r, err = verifyWithGo(t.Context(), tr, tool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(t, r, "toolchain", "blocked")
+	if r.GoVersion != "go1.27.4" {
+		t.Fatal(r)
 	}
 	if err = os.Mkdir(filepath.Join(tr.Root, "nested"), 0755); err != nil {
 		t.Fatal(err)
@@ -243,4 +245,84 @@ func TestVerifyAdoptedModule(t *testing.T) {
 		t.Fatal(err)
 	}
 	expect(t, r, "managed-artifacts", "gap")
+	name := filepath.Join(tr.Root, adoption.ReadmePath)
+	if err = os.Remove(name); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Mkdir(name, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = Diff(t.Context(), tr); err == nil || !strings.Contains(err.Error(), "regular file") {
+		t.Fatalf("managed directory: %v", err)
+	}
+	journal := filepath.Join(tr.GitDir, "gzglite-journal.json")
+	if err = os.WriteFile(journal, bytes.Repeat([]byte(" "), metadataLimit+1), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = Diff(t.Context(), tr); err == nil || !strings.Contains(err.Error(), "size limit") {
+		t.Fatalf("oversized journal: %v", err)
+	}
+
+}
+
+func TestVerifyPreservesActualExecution(t *testing.T) {
+	for _, persist := range []bool{false, true} {
+		t.Run(fmt.Sprint("persisted-", persist), func(t *testing.T) {
+			tr, marker := project(t)
+			flags := "-run=^$ -skip=. -list=. -exec=missing-tool -modfile=absent.mod -overlay=absent.json -n"
+			if persist {
+				file := filepath.Join(t.TempDir(), "env")
+				if err := os.WriteFile(file, []byte("GOFLAGS="+flags+"\n"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				t.Setenv("GOENV", file)
+				flags = ""
+			}
+			t.Setenv("GOFLAGS", flags)
+			r, err := Verify(t.Context(), tr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			expect(t, r, "test", "passed")
+			if _, err := os.Stat(marker); err != nil {
+				t.Fatal("skipped adopter test", err)
+			}
+		})
+	}
+}
+
+func TestBaselineModuleGrammar(t *testing.T) {
+	for _, tc := range []struct {
+		module string
+		valid  bool
+	}{
+		{"module (\nexample.invalid/p\n)\ngo 1.27.5\n", true},
+		{"module example.invalid/p\nmodule example.invalid/q\ngo 1.27.5\n", false},
+		{"module example.invalid/p\ngo 1.27.5\ngo 1.27.6\n", false},
+	} {
+		if _, ok := moduleVersion(tc.module); ok != tc.valid {
+			t.Errorf("module %q valid = %t", tc.module, ok)
+		}
+	}
+}
+
+func TestBaselineRefusesOversizedAndDirectoryArtifacts(t *testing.T) {
+	for _, asDir := range []bool{true, false} {
+		tr, _ := project(t)
+		p := filepath.Join(tr.Root, adoption.LockPath)
+		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if asDir {
+			if err := os.Mkdir(p, 0755); err != nil {
+				t.Fatal(err)
+			}
+		} else if err := os.WriteFile(p, bytes.Repeat([]byte(" "), 5<<20), 0644); err != nil {
+			t.Fatal(err)
+		}
+		_, err := Diff(t.Context(), tr)
+		if err == nil || (!strings.Contains(err.Error(), "regular file") && !strings.Contains(err.Error(), "size limit")) {
+			t.Errorf("expected bounded file error, got %v", err)
+		}
+	}
 }

@@ -42,3 +42,17 @@ module’s unstable syntax-tree API to locate the opening brace. Recheck its
 byte-range behavior when upgrading. Go module checksums pin the dependency.
 [Upstream release](https://github.com/pelletier/go-toml/releases/tag/v2.4.3) ·
 [Go dependency policy](decisions/ADR-0002-001-select-go-engineering-baseline.md)
+
+## Publisher module-file parser
+
+The baseline assessment parses adopter module metadata with the Go project's
+`golang.org/x/mod/modfile`. The pin
+`v0.36.1-0.20261204171627-32bf2f0c693c` matches the revision vendored by the
+qualified Go 1.27.5 command. It supports the same module-file grammar during
+read-only assessment without requiring an installed adopter toolchain. The
+module requires Go 1.25.0. Its manifest lists `golang.org/x/tools v0.44.0`,
+used in upstream zip tests. The CLI imports only pure-Go packages from x/mod
+for this parser and adds no transitive compiled module. Go module checksums
+pin the download. Review parser behavior against qualified toolchains when
+upgrading. The upstream BSD-3-Clause license is at the module root in
+`LICENSE`. [Source and license](https://go.googlesource.com/mod/+/32bf2f0c693c/LICENSE)

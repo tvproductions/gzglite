@@ -100,7 +100,12 @@ func expand(out *[]step, n string, b, a Image) error {
 
 func (e Engine) location() string          { return filepath.Join(e.Tree.GitDir, "gzglite-journal.json") }
 func (e Engine) Pending() (Pending, error) { j, err := e.load(); return j.Pending, err }
-func (e Engine) load() (journal, error) {
+func (e Engine) PendingLimited(limit int64) (Pending, error) {
+	j, err := e.loadLimited(limit)
+	return j.Pending, err
+}
+func (e Engine) load() (journal, error) { return e.loadLimited(0) }
+func (e Engine) loadLimited(limit int64) (journal, error) {
 	var j journal
 	if err := boundaries(e.Tree); err != nil {
 		return j, err
@@ -116,7 +121,11 @@ func (e Engine) load() (journal, error) {
 	if unsafeEntry(info) || !info.Mode().IsRegular() || !private(name, info) {
 		return j, fmt.Errorf("unsafe journal %s", name)
 	}
-	data, err := os.ReadFile(name)
+	f, err := os.Open(name)
+	if err != nil {
+		return j, err
+	}
+	data, err := readLimited(f, limit)
 	if err != nil {
 		return j, err
 	}
