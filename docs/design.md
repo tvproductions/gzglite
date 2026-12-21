@@ -22,6 +22,10 @@ The maintainer approved these editions on December 20, 2026.
 - [ADR-0003 edition 1, distribution and supported platforms](decisions/ADR-0003-001-select-distribution-and-platform-support.md)
 - [ADR-0004 edition 2, interrupted-write recovery](decisions/ADR-0004-002-recover-interrupted-project-changes.md)
 
+On December 21 the maintainer approved [ADR-0005 edition 1, hosted release
+qualification](decisions/ADR-0005-001-qualify-releases-on-hosted-ci.md). It
+replaces the requirement to pass all native host checks before publication.
+
 ## Purpose and ownership
 
 GZ Go Lite is the Go tier of the lightweight GovZero portfolio. GovZero
@@ -101,6 +105,19 @@ the assistant asked, “Do you approve ADR-0004 edition 2 as drafted?” The
 GZ Go Lite maintainer replied:
 
 > approve
+
+### ADR-0005 edition 1 approval
+
+Agent transcription from the December 21, 2026 GZ Go Lite release
+qualification conversation. The assistant presented [ADR-0005 edition 1
+as drafted](superpowers/specs/2026-12-21-adr-0005-001-qualify-releases-on-hosted-ci.md)
+and asked, “Do you approve **ADR-0005 edition 1** as drafted?” The maintainer
+replied:
+
+> approve as drafted
+
+The [current decision](decisions/ADR-0005-001-qualify-releases-on-hosted-ci.md)
+records the reviewed draft's content hash.
 
 ## Release design approval
 

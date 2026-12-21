@@ -91,3 +91,37 @@ jobs:
           name: observations-${{ matrix.runner }}
           if-no-files-found: error
           path: ${{ runner.temp }}/candidate/observations
+  release-check:
+    needs: exercise
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/candidate
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: observations-*
+          path: ${{ runner.temp }}/observations
+      - name: Verify the exact candidate and all required observations
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          candidate="$RUNNER_TEMP/candidate"
+          obj=$(git hash-object -t tag -w "$candidate/tag.object")
+          git update-ref refs/tags/v0.1.0 "$obj" ""
+          cp -R "$candidate/assets" dist
+          mkdir dist/evidence "$RUNNER_TEMP/extracted"
+          rows=()
+          for runner in macos-15 ubuntu-24.04 windows-2025; do
+            observations="$RUNNER_TEMP/observations/observations-$runner"
+            rows+=("$observations/$runner.json")
+            cp "$observations/$runner-installed.log" "$observations/$runner-adopter.log" dist/evidence/
+          done
+          jq -s add "${rows[@]}" > dist/qualification.json
+          (cd dist && sha256sum -c SHA256SUMS)
+          tar -xzf dist/gzglite_0.1.0_linux_amd64.tar.gz -C "$RUNNER_TEMP/extracted" gzglite
+          "$RUNNER_TEMP/extracted/gzglite" release check --project "$GITHUB_WORKSPACE"

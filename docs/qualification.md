@@ -8,13 +8,15 @@ reference evidence.
 ## Release matrix
 
 [ADR-0003 edition 1](decisions/ADR-0003-001-select-distribution-and-platform-support.md)
-requires installed CLI behavior and adopter qualification on `windows/amd64`
-with PowerShell, `darwin/arm64`, and `linux/amd64`. On each target, qualify
-native discovery separately in Codex CLI and Claude Code CLI. Record the exact
-archive identity, environment and observed result for each applicable check.
-Use the commands in
-[ADR-0002 edition 1](decisions/ADR-0002-001-select-go-engineering-baseline.md)
-to qualify the fresh Go consumer. Release qualification is pending.
+defines `windows/amd64` with PowerShell, `darwin/arm64`, and `linux/amd64` as
+the release targets. [ADR-0005 edition 1](decisions/ADR-0005-001-qualify-releases-on-hosted-ci.md)
+requires a passing installed CLI and adopter observation on each of those
+three hosted runners. Record the exact archive identity, environment and
+retained evidence for each result. Qualify the fresh Go consumer with the
+commands in [ADR-0002 edition 1](decisions/ADR-0002-001-select-go-engineering-baseline.md).
+Record native discovery when usable host sessions are available. Report the
+observed Codex CLI and Claude Code CLI combinations and remaining gaps with
+each release.
 
 ## Scenarios
 

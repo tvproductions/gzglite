@@ -283,12 +283,18 @@ func checkDist(ctx context.Context, root string, report Report, expected bundle.
 	if string(load("SHA256SUMS")) != sums.String() {
 		add("dist/SHA256SUMS differs from the candidate files")
 	}
+	requiredKinds := []string{"installed", "adopter"}
 	var rows []Observation
-	if !decode(load("qualification.json"), &rows) || len(rows) != 4*len(targets) {
-		add("dist/qualification.json must contain twelve qualification observations")
+	validRows := decode(load("qualification.json"), &rows)
+	// Earlier candidate records may also contain private native discovery rows.
+	rows = slices.DeleteFunc(rows, func(r Observation) bool {
+		return r.Kind == "codex" || r.Kind == "claude"
+	})
+	if !validRows || len(rows) != len(requiredKinds)*len(targets) {
+		add("dist/qualification.json must contain six required qualification observations")
 	}
 	for _, a := range want {
-		for _, kind := range []string{"installed", "adopter", "codex", "claude"} {
+		for _, kind := range requiredKinds {
 			if !slices.ContainsFunc(rows, func(r Observation) bool {
 				return r.Target == a.Target && r.SHA256 == a.SHA256 && r.Kind == kind && r.Result == "pass" &&
 					r.Identity == expected && r.TagObject == object && r.Environment.matches(a.Target, kind) && r.retained(dir)

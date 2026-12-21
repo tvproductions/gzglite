@@ -151,6 +151,15 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 			t.Fatalf("want %q got %+v %v", want, report, err)
 		}
 	}
+	var hosted []Observation
+	for _, row := range rows {
+		if row.Kind == "installed" || row.Kind == "adopter" {
+			hosted = append(hosted, row)
+		}
+	}
+	write("dist/qualification.json", encode(hosted))
+	expect("")
+	write("dist/qualification.json", encode(rows))
 	expect("")
 	public["SHA256SUMS"] = []byte("incorrect")
 	expect("published")
@@ -158,25 +167,32 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 	m.TagObject = strings.Repeat("3", 40)
 	expect("public tag")
 	m.TagObject = git("rev-parse", "v0.1.0")
-	original := rows[3]
-	rows[3].Environment.Host = "codex"
+	original := rows[1]
+	rows[1].Environment.Runner = "ubuntu-24.04"
 	write("dist/qualification.json", encode(rows))
-	expect("darwin/arm64 claude")
-	rows[3] = original
+	expect("darwin/arm64 adopter")
+	rows[1].Environment = original.Environment
+	rows[1].Result = "fail"
+	write("dist/qualification.json", encode(rows))
+	expect("darwin/arm64 adopter")
+	rows[1] = original
 	write("dist/qualification.json", encode(rows))
 	write("dist/evidence/"+original.Evidence, []byte("changed"))
-	expect("darwin/arm64 claude")
+	expect("darwin/arm64 adopter")
 	if err := os.Remove(filepath.Join(root, "dist", "evidence", original.Evidence)); err != nil {
 		t.Fatal(err)
 	}
-	expect("darwin/arm64 claude")
+	expect("darwin/arm64 adopter")
 	write("dist/evidence/"+original.Evidence, []byte("invented fixture "+original.Evidence))
-	rows[3].SHA256 = rows[4].SHA256
+	rows[1].SHA256 = rows[4].SHA256
 	write("dist/qualification.json", encode(rows))
-	expect("darwin/arm64 claude")
-	rows[3].SHA256 = rows[0].SHA256
-	write("dist/qualification.json", encode(rows[:11]))
+	expect("darwin/arm64 adopter")
+	rows[1] = original
+	write("dist/qualification.json", encode(hosted[:5]))
 	expect("qualification")
+	duplicates := append([]Observation{hosted[0]}, hosted[:5]...)
+	write("dist/qualification.json", encode(duplicates))
+	expect("windows/amd64 adopter")
 	write("dist/qualification.json", encode(rows))
 	write("dist/"+m.Assets[0].Filename, []byte("other"))
 	expect("archive")
