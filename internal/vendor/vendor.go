@@ -13,7 +13,7 @@ import (
 
 func PlanStandalone(tree worktree.Tree, s Snapshot, names []string, surface string) (change.Plan, error) {
 	inputs := map[string]change.Identity{}
-	state, err := observe(tree, surface, nil, inputs)
+	state, err := observe(tree, surface, nil, inputs, "")
 	if err != nil {
 		return change.Plan{}, err
 	}
@@ -82,7 +82,7 @@ func plan(tree worktree.Tree, s Snapshot, lock string, wanted map[string]string,
 		if !install {
 			surface, _, _ := strings.Cut(path[1:], "/")
 			if !checked[surface] {
-				state, err := observe(tree, surface, nil, p.Inputs)
+				state, err := observe(tree, surface, nil, p.Inputs, "")
 				if err != nil {
 					return change.Plan{}, err
 				}

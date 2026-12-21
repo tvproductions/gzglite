@@ -19,6 +19,8 @@ import (
 
 func fixture(t *testing.T) (worktree.Tree, bundle.Release, bundle.Payload) {
 	t.Helper()
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	dir := t.TempDir()
 	if err := exec.Command("git", "init", "-q", dir).Run(); err != nil {
 		t.Fatal(err)

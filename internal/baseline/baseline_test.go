@@ -196,6 +196,7 @@ func snapshot(t *testing.T, dir string) map[string][32]byte {
 }
 
 func TestVerifyAdoptedModule(t *testing.T) {
+	t.Setenv("CODEX_HOME", t.TempDir())
 	tr, _ := project(t)
 	p := filepath.Join(tr.Root, "probe_test.go")
 	src, err := os.ReadFile(p)

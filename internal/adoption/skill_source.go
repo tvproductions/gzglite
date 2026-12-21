@@ -119,7 +119,15 @@ func PlanSkillSource(tree worktree.Tree, payload bundle.Payload, current Lock, s
 		if err := checkCopies(tree, p.Inputs, host, owned, names, returning); err != nil {
 			return p, err
 		}
+		image := projected[host]
 		if s.SkillSource == "native" {
+			state, e := vendor.ObserveNative(tree, dest, image, payload.Marketplace)
+			if e != nil {
+				return p, e
+			}
+			if state != vendor.Clear {
+				return p, fmt.Errorf("unresolved %s discovery: %s", host, state)
+			}
 			continue
 		}
 		if s.Snapshot == nil && (len(owned) == 0 || current.SkillSource == "vendor" && !recorded) {
@@ -128,7 +136,6 @@ func PlanSkillSource(tree worktree.Tree, payload bundle.Payload, current Lock, s
 		if recorded && len(owned) == 0 {
 			return p, fmt.Errorf("missing recorded vendor installation for %s", host)
 		}
-		image := projected[host]
 		state, e := vendor.Observe(tree, dest, &image)
 		if e != nil {
 			return p, e

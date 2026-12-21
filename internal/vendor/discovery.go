@@ -63,10 +63,16 @@ func pluginLayer(surface string, data []byte, enabled map[string]bool) error {
 // Observe checks effective qualified identities. A combined adoption plan can
 // substitute the exact project image it will publish, leaving other layers intact.
 func Observe(tree worktree.Tree, surface string, projected *change.Image) (State, error) {
-	return observe(tree, surface, projected, map[string]change.Identity{})
+	return observe(tree, surface, projected, map[string]change.Identity{}, "")
 }
 
-func observe(tree worktree.Tree, surface string, projected *change.Image, inputs map[string]change.Identity) (State, error) {
+// ObserveNative requires the selected marketplace to be the only effective
+// gz-skills source after project settings and local overrides are applied.
+func ObserveNative(tree worktree.Tree, surface string, projected change.Image, marketplace string) (State, error) {
+	return observe(tree, surface, &projected, map[string]change.Identity{}, "gz-skills@"+marketplace)
+}
+
+func observe(tree worktree.Tree, surface string, projected *change.Image, inputs map[string]change.Identity, expected string) (State, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
@@ -111,9 +117,12 @@ func observe(tree worktree.Tree, surface string, projected *change.Image, inputs
 		}
 	}
 	for _, k := range slices.Sorted(maps.Keys(enabled)) {
-		if enabled[k] {
+		if enabled[k] && k != expected {
 			return State("active " + k), nil
 		}
+	}
+	if expected != "" && !enabled[expected] {
+		return State("inactive " + expected), nil
 	}
 	return Clear, nil
 }

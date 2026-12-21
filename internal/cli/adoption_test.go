@@ -18,6 +18,8 @@ import (
 )
 
 func TestConfigureRouting(t *testing.T) {
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	root := t.TempDir()
 	if err := exec.Command("git", "init", "-q", root).Run(); err != nil {
 		t.Fatal(err)
@@ -56,6 +58,8 @@ func TestConfigureRouting(t *testing.T) {
 }
 
 func TestCodexProjectTableTopology(t *testing.T) {
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	for _, tc := range []struct {
 		name, config string
 		blocked      bool
@@ -112,6 +116,8 @@ func TestCodexProjectTableTopology(t *testing.T) {
 }
 
 func TestMigrateRouting(t *testing.T) {
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	root := t.TempDir()
 	if err := exec.Command("git", "init", "-q", root).Run(); err != nil {
 		t.Fatal(err)
@@ -143,6 +149,8 @@ func TestMigrateRouting(t *testing.T) {
 }
 
 func TestFreshenRouting(t *testing.T) {
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	root := t.TempDir()
 	if err := exec.Command("git", "init", "-q", root).Run(); err != nil {
 		t.Fatal(err)

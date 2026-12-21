@@ -280,3 +280,55 @@ func TestSwitchRefusesUnpinnedExistingCopy(t *testing.T) {
 		t.Fatal("accepted different provenance", e)
 	}
 }
+
+func TestSwitchNativeRefusesInheritedDuplicateAfterPreview(t *testing.T) {
+	for _, h := range []string{"codex", "claude"} {
+		t.Run(h, func(t *testing.T) {
+			tree, r, p := fixture(t)
+			s := skillFixture(t, p)
+			s.Hosts = []string{h}
+			user := filepath.Join(os.Getenv("HOME"), filepath.Base(hostPaths[h]))
+			intended := "gz-skills@" + p.Marketplace
+			inherited := `{"enabledPlugins":{"` + intended + `":true}}`
+			duplicate := `{"enabledPlugins":{"` + intended + `":true,"gz-skills@other":true}}`
+			if h == "codex" {
+				inherited = "[plugins.'" + intended + "']\nenabled=true\n"
+				duplicate = inherited + "[plugins.'gz-skills@other']\nenabled=true\n"
+			}
+			put(t, user, inherited)
+			reviewSkills(t, tree, func() (change.Plan, error) { return Configure(tree, r, p, s) }, true)
+			for _, path := range []string{"." + surface(h) + "/skills/example", vendor.Lock} {
+				if e := os.RemoveAll(filepath.Join(tree.Root, path)); e != nil {
+					t.Fatal(e)
+				}
+			}
+			build := func() (change.Plan, error) { return Freshen(tree, r, p, Selection{SkillSource: "native"}) }
+			token := reviewSkills(t, tree, build, false)
+			before := map[string]change.Identity{}
+			for _, path := range []string{".gzglite", ".claude", ".codex", ".agents", vendor.Lock} {
+				img, e := change.Capture(tree, path)
+				if e != nil {
+					t.Fatal(e)
+				}
+				before[path] = img.Identity()
+			}
+			put(t, user, duplicate)
+			if _, e := (change.Engine{Tree: tree}).Apply(t.Context(), token, build); e == nil {
+				t.Fatal("applied beside inherited duplicate")
+			}
+			plan, e := build()
+			if e != nil || len(plan.Changes) != 0 || !strings.Contains(strings.Join(plan.Findings, " "), "gz-skills@other") {
+				t.Fatal(e, plan.Findings)
+			}
+			for path, want := range before {
+				img, e := change.Capture(tree, path)
+				if e != nil || img.Identity() != want {
+					t.Fatal(path, e)
+				}
+			}
+			if data, e := os.ReadFile(user); e != nil || string(data) != duplicate {
+				t.Fatal("changed inherited settings", e)
+			}
+		})
+	}
+}
