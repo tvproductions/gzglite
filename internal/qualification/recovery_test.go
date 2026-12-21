@@ -94,3 +94,42 @@ func (f fixture) interruptSwitch() {
 		}
 	}
 }
+
+func (f fixture) interruptVendor(src fixture, update bool) {
+	tree, e := worktree.Open(f.Context(), f.root)
+	if e != nil {
+		f.Fatal(e)
+	}
+	snap, e := vendor.Resolve(f.Context(), vendor.Source{Directory: src.root}, "")
+	if e != nil {
+		f.Fatal(e)
+	}
+	build := func() (change.Plan, error) {
+		if update {
+			return vendor.PlanUpdate(tree, vendor.Lock, snap)
+		}
+		return vendor.PlanStandalone(tree, snap, snap.Names(), "agents")
+	}
+	plan, e := build()
+	if e != nil {
+		f.Fatal(e)
+	}
+	token, e := plan.Fingerprint(tree)
+	if e != nil {
+		f.Fatal(e)
+	}
+	ctx := stopAtLock{f.Context(), filepath.Join(tree.GitDir, "gzglite-journal.json"), true}
+	if update {
+		// Existing completed journal is present before the update. Interrupt after publishing a new file.
+		ctx.path = filepath.Join(tree.Root, ".agents/skills/orchard/new.md")
+	}
+	if _, e = (change.Engine{Tree: tree}).Apply(ctx, token, build); e == nil {
+		f.Fatal("missed vendor interruption")
+	}
+	outside := fixture{f.T, f.TempDir(), f.exe}
+	var report adoption.Report
+	if e = json.Unmarshal([]byte(outside.run(0, "status", "--project", tree.Root)), &report); e != nil || report.State != "interrupted" || len(report.Recovery) < 2 {
+		f.Fatal(report, e)
+	}
+	outside.apply(report.Recovery[1:]...)
+}

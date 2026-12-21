@@ -122,12 +122,16 @@ func compare(a, b Entry) int {
 }
 
 func readLock(tree worktree.Tree, lock string, allowMissing bool) (document, change.Image, error) {
+	return readLockLimited(tree, lock, allowMissing, 16<<20)
+}
+
+func readLockLimited(tree worktree.Tree, lock string, allowMissing bool, limit int64) (document, change.Image, error) {
 	var doc document
 	var img change.Image
 	if lock != Lock {
 		return doc, img, fmt.Errorf("expected %s at worktree root", Lock)
 	}
-	img, e := change.CaptureFile(tree, Lock, 16<<20)
+	img, e := change.CaptureFile(tree, Lock, limit)
 	if e != nil {
 		return doc, img, e
 	}
@@ -171,13 +175,29 @@ func state(img change.Image, entry Entry) string {
 }
 
 func Status(tree worktree.Tree, lock string) (Report, error) {
+	return inspect(tree, lock, false, 0)
+}
+
+// InspectAdoption treats an absent lock as missing host coverage. A positive
+// limit bounds both the lock and the combined tree observations.
+func InspectAdoption(tree worktree.Tree, limit int64) (Report, error) {
+	return inspect(tree, Lock, true, limit)
+}
+
+func inspect(tree worktree.Tree, lock string, allowMissing bool, limit int64) (Report, error) {
+	lockLimit := int64(16 << 20)
+	capture := func(name string) (change.Image, error) { return change.Capture(tree, name) }
+	if limit > 0 {
+		lockLimit = min(limit, lockLimit)
+		capture = change.TreeReader(tree, limit)
+	}
 	report := Report{[]Observation{}}
-	doc, _, e := readLock(tree, lock, false)
+	doc, _, e := readLockLimited(tree, lock, allowMissing, lockLimit)
 	if e != nil {
 		return report, e
 	}
 	for _, entry := range doc.Skills {
-		img, e := change.Capture(tree, entry.InstalledPath)
+		img, e := capture(entry.InstalledPath)
 		if e != nil {
 			return report, e
 		}

@@ -45,7 +45,11 @@ func project(t *testing.T) fixture {
 	}
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	f := fixture{t, t.TempDir(), exe}
+	root := filepath.Join(t.TempDir(), "Orchard 梨")
+	if err := os.Mkdir(root, 0755); err != nil {
+		t.Fatal(err)
+	}
+	f := fixture{t, root, exe}
 	f.git("init", "-q")
 	f.put("go.mod", "module example.invalid/orchard\n\ngo 1.27.5\n")
 	f.put("fruit.go", "package orchard\n\nconst Apples = 3\n")
@@ -160,6 +164,7 @@ func TestInstalledAdopterScenarios(t *testing.T) {
 		if !strings.Contains(f.read(".codex/config.toml"), "marketplaces.orchard") {
 			t.Fatal("catalog lost")
 		}
+		f.verifyConsumer()
 		if os.Getenv("GZGLITE_PINNED_FETCH") == "1" {
 			f.switchSource()
 		}

@@ -144,6 +144,12 @@ func TestStatusStates(t *testing.T) {
 	if v.Operation != "configure" || !slices.Contains(v.Recovery, "--recover") {
 		t.Fatal(v)
 	}
+	completion := func(state, want string) {
+		b, err := json.Marshal(check(state))
+		if err != nil || !strings.Contains(string(b), `"last_transaction":`) || !strings.Contains(string(b), want) || !strings.Contains(string(b), preview.Fingerprint) || !strings.Contains(string(b), "gzglite-journal.json") {
+			t.Error("missing transaction", string(b), err)
+		}
+	}
 	recovery, err := engine.Recover(t.Context(), "configure", "")
 	if err != nil {
 		t.Fatal(err)
@@ -151,6 +157,7 @@ func TestStatusStates(t *testing.T) {
 	if _, err := engine.Recover(t.Context(), "configure", recovery.Fingerprint); err != nil {
 		t.Fatal(err)
 	}
+	completion("unadopted", "recovered")
 	plan, err = build()
 	if err != nil {
 		t.Fatal(err)
@@ -162,7 +169,7 @@ func TestStatusStates(t *testing.T) {
 	if _, err := engine.Apply(t.Context(), preview.Fingerprint, build); err != nil {
 		t.Fatal(err)
 	}
-	check("adopted")
+	completion("adopted", "completed")
 	for path, needle := range map[string]string{"AGENTS.md": "Invented user instructions.\n", hostPaths["codex"]: codex, hostPaths["claude"]: `"unrelated" : [ 1.0 , "invented" ]`} {
 		data, err := os.ReadFile(filepath.Join(tree.Root, path))
 		if err != nil || !strings.Contains(string(data), needle) {
@@ -231,6 +238,39 @@ func TestNativeSettings(t *testing.T) {
 			if v != on {
 				t.Fatalf("%s %s = %v", host, name, v)
 			}
+		}
+	}
+}
+
+func TestRecordedIdentity(t *testing.T) {
+	tree, r, p := fixture(t)
+	reviewSkills(t, tree, func() (change.Plan, error) { return Configure(tree, r, p, Selection{Hosts: []string{"claude"}}) }, true)
+	b, err := os.ReadFile(filepath.Join(tree.Root, LockPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{
+		strings.Replace(string(b), "{", `{"TIER":"wrong",`, 1),
+		strings.Replace(string(b), `"commit"`, `"COMMIT"`, 1),
+		strings.Replace(string(b), p.Components[0].Revision, strings.Repeat("e", 40), 1),
+	} {
+		if _, err := DecodeLock([]byte(bad)); err == nil {
+			t.Error("accepted ambiguous or inconsistent lock")
+		}
+	}
+	if _, err := DecodeLock([]byte(strings.Replace(string(b), "{", `{"legacy_extra":{"tier":"x","TIER":"y"},`, 1))); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(tree.Root, ".claude/settings.local.json"), `{"enabledPlugins":{"superpowers@gzglite-0-1-0":false}}`)
+	checkDrift(t, tree, r, ".claude/settings.local.json")
+}
+
+func checkDrift(t *testing.T, tree worktree.Tree, r bundle.Release, path string) {
+	t.Helper()
+	for _, limit := range []int64{0, 4 << 20} {
+		got, err := status(tree, r, limit)
+		if err != nil || got.State != "drifted" || !slices.Contains(got.Findings, path) {
+			t.Error(path, got, err)
 		}
 	}
 }

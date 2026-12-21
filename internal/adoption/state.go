@@ -6,12 +6,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
 
 	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/change"
+	"github.com/tvproductions/gzglite/internal/vendor"
 	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
@@ -44,15 +46,23 @@ type Lock struct {
 	LegacyExtra   json.RawMessage `json:"legacy_extra,omitempty"`
 }
 
+type Transaction struct {
+	Operation   string `json:"operation"`
+	State       string `json:"state"`
+	Fingerprint string `json:"fingerprint"`
+	Location    string `json:"location"`
+}
+
 type Report struct {
-	SchemaVersion int             `json:"schema_version"`
-	State         string          `json:"state"`
-	Target        bundle.Release  `json:"target"`
-	Release       *bundle.Release `json:"release,omitempty"`
-	Hosts         []string        `json:"hosts"`
-	Operation     string          `json:"operation,omitempty"`
-	Recovery      []string        `json:"recovery_command,omitempty"`
-	Findings      []string        `json:"findings,omitempty"`
+	LastTransaction *Transaction    `json:"last_transaction,omitempty"`
+	SchemaVersion   int             `json:"schema_version"`
+	State           string          `json:"state"`
+	Target          bundle.Release  `json:"target"`
+	Release         *bundle.Release `json:"release,omitempty"`
+	Hosts           []string        `json:"hosts"`
+	Operation       string          `json:"operation,omitempty"`
+	Recovery        []string        `json:"recovery_command,omitempty"`
+	Findings        []string        `json:"findings,omitempty"`
 }
 
 func digest(s string, n int) bool {
@@ -64,9 +74,47 @@ func validRelease(r bundle.Release) bool {
 	return r.Version != "" && r.Repository == "https://github.com/tvproductions/gzglite" && digest(r.Commit, 40) && digest(r.PayloadSHA256, 64)
 }
 
+// The standard decoder folds field names. Only typed lock objects have
+// lowercase ASCII fields. Leave adopter metadata and native maps opaque.
+func checkLockFields(data []byte) error {
+	type object map[string]json.RawMessage
+	var root object
+	if err := json.Unmarshal(data, &root); err != nil {
+		return err
+	}
+	objects := []object{root}
+	if raw := root["release"]; raw != nil {
+		var release object
+		if err := json.Unmarshal(raw, &release); err != nil {
+			return err
+		}
+		objects = append(objects, release)
+	}
+	for _, name := range []string{"components", "managed"} {
+		if raw := root[name]; raw != nil {
+			var items []object
+			if err := json.Unmarshal(raw, &items); err != nil {
+				return err
+			}
+			objects = append(objects, items...)
+		}
+	}
+	for _, obj := range objects {
+		for key := range obj {
+			if strings.IndexFunc(key, func(r rune) bool { return r > 127 || r >= 'A' && r <= 'Z' }) >= 0 {
+				return fmt.Errorf("invalid adoption lock field spelling")
+			}
+		}
+	}
+	return nil
+}
+
 func DecodeLock(data []byte) (Lock, error) {
 	var l Lock
 	if err := validateJSON(data); err != nil {
+		return l, err
+	}
+	if err := checkLockFields(data); err != nil {
 		return l, err
 	}
 	d := json.NewDecoder(bytes.NewReader(data))
@@ -91,6 +139,21 @@ func DecodeLock(data []byte) (Lock, error) {
 	}
 	if !names["gz-skills"] {
 		return l, fmt.Errorf("missing gz-skills component")
+	}
+	embedded, err := bundle.Embedded()
+	if err != nil {
+		return l, err
+	}
+	if l.Release.PayloadSHA256 == embedded.Digest {
+		want := activation(embedded, l.SkillSource)
+		if len(l.Components) != len(want.Components) || p.Marketplace != want.Marketplace {
+			return l, fmt.Errorf("inconsistent embedded payload")
+		}
+		for _, c := range want.Components {
+			if !slices.Contains(l.Components, Component{c.Name, c.Repository, c.Release, c.Revision, c.EnabledByDefault}) {
+				return l, fmt.Errorf("inconsistent embedded component %q", c.Name)
+			}
+		}
 	}
 	expected := map[string]bool{ReadmePath: true}
 	for _, h := range l.Hosts {
@@ -171,11 +234,16 @@ func readStatus(e change.Engine, r Report, limit int64) (Report, error) {
 		r.State = "interrupted"
 		r.Operation = pending.Operation
 		r.Recovery = append([]string{"gzglite"}, strings.Fields(pending.Operation)...)
-		r.Recovery = append(r.Recovery, "--project", tree.Root, "--recover")
-		if lock := pending.Options["lock"]; lock != "" {
-			r.Recovery = append(r.Recovery, "--lock", lock)
+		if pending.Operation == "vendor update" {
+			r.Recovery = append(r.Recovery, "--lock", filepath.Join(tree.Root, vendor.Lock))
+		} else {
+			r.Recovery = append(r.Recovery, "--project", tree.Root)
 		}
+		r.Recovery = append(r.Recovery, "--recover")
 		return r, nil
+	}
+	if pending.State != "" {
+		r.LastTransaction = &Transaction{pending.Operation, pending.State, pending.Fingerprint, pending.Location}
 	}
 	if err := worktree.CheckOwnership(tree); err != nil {
 		return r, err
@@ -211,6 +279,12 @@ func readStatus(e change.Engine, r Report, limit int64) (Report, error) {
 	r.Release = &l.Release
 	r.Hosts = l.Hosts
 	for _, m := range l.Managed {
+		if m.Path == hostPaths["claude"] {
+			read := func(path string) (change.Image, error) { return capture(tree, path) }
+			if err := checkFreshenOverlay(read, "", m.Keys); err != nil {
+				r.Findings = append(r.Findings, ".claude/settings.local.json")
+			}
+		}
 		current, err := capture(tree, m.Path)
 		if err != nil {
 			return r, err
@@ -224,11 +298,35 @@ func readStatus(e change.Engine, r Report, limit int64) (Report, error) {
 			matches = err == nil && bytes.Equal(after, current.Data)
 		}
 		if !matches {
-			r.State = "drifted"
 			r.Findings = append(r.Findings, m.Path)
 		}
 	}
-	slices.Sort(r.Findings)
+	if l.SkillSource == "vendor" {
+		report, err := vendor.InspectAdoption(tree, limit)
+		if err != nil {
+			return r, err
+		}
+		for _, host := range l.Hosts {
+			prefix := "." + surface(host) + "/skills/"
+			covered := false
+			for _, item := range report.Skills {
+				if strings.HasPrefix(item.InstalledPath, prefix) {
+					covered = true
+					if item.State != "current" {
+						r.Findings = append(r.Findings, item.InstalledPath)
+					}
+				}
+			}
+			if !covered {
+				r.Findings = append(r.Findings, vendor.Lock)
+			}
+		}
+	}
+	if len(r.Findings) > 0 {
+		r.State = "drifted"
+		slices.Sort(r.Findings)
+		r.Findings = slices.Compact(r.Findings)
+	}
 	return r, nil
 }
 

@@ -209,7 +209,7 @@ func boundaries(tree worktree.Tree) error {
 }
 
 func inspect(tree worktree.Tree, name string, deep bool) (Image, error) {
-	return inspectLimited(tree, name, deep, 0)
+	return inspectLimited(tree, name, deep, 0, nil)
 }
 
 // CaptureFile reads a regular file or observes its absence, with a byte limit.
@@ -217,7 +217,7 @@ func CaptureFile(tree worktree.Tree, name string, limit int64) (Image, error) {
 	if limit <= 0 {
 		return Image{}, fmt.Errorf("positive size limit required")
 	}
-	return inspectLimited(tree, filepath.ToSlash(name), false, limit)
+	return inspectLimited(tree, filepath.ToSlash(name), false, limit, nil)
 }
 
 func readLimited(file *os.File, limit int64) ([]byte, error) {
@@ -242,7 +242,22 @@ func readLimited(file *os.File, limit int64) ([]byte, error) {
 	return b, err
 }
 
-func inspectLimited(tree worktree.Tree, name string, deep bool, limit int64) (Image, error) {
+// TreeReader shares one assessment budget across all captured trees.
+// Charge names and entries as well as file bytes to bound empty directories.
+func TreeReader(tree worktree.Tree, budget int64) func(string) (Image, error) {
+	return func(name string) (Image, error) {
+		return inspectLimited(tree, filepath.ToSlash(name), true, 0, &budget)
+	}
+}
+
+func inspectLimited(tree worktree.Tree, name string, deep bool, limit int64, budget *int64) (Image, error) {
+	if budget != nil {
+		*budget -= int64(len(name)) + 128
+		if *budget <= 0 {
+			return Image{}, fmt.Errorf("tree exceeds assessment size limit")
+		}
+		limit = *budget
+	}
 	if err := boundaries(tree); err != nil {
 		return Image{}, err
 	}
@@ -291,24 +306,41 @@ func inspectLimited(tree worktree.Tree, name string, deep bool, limit int64) (Im
 			if err != nil {
 				return Image{}, err
 			}
+			if budget != nil {
+				*budget -= int64(len(data))
+			}
 			return File(data, info.Mode()), nil
 		}
-		if limit > 0 {
+		if limit > 0 && !deep {
 			return Image{}, fmt.Errorf("%s must be a regular file", name)
 		}
 		var children map[string]Image
 		if deep {
-			entries, err := fs.ReadDir(root.FS(), name)
+			dir, err := root.Open(prefix)
 			if err != nil {
 				return Image{}, err
 			}
+			// Read at most one name beyond the remaining entry budget.
+			n := -1
+			if budget != nil {
+				n = int(*budget/128) + 1
+			}
+			names, err := dir.Readdirnames(n)
+			dir.Close()
+			if err != nil && err != io.EOF {
+				return Image{}, err
+			}
+			if n > 0 && len(names) == n {
+				return Image{}, fmt.Errorf("tree exceeds assessment size limit")
+			}
+			slices.Sort(names)
 			children = map[string]Image{}
-			for _, entry := range entries {
-				child, err := inspect(tree, path.Join(name, entry.Name()), true)
+			for _, entry := range names {
+				child, err := inspectLimited(tree, path.Join(name, entry), true, 0, budget)
 				if err != nil {
 					return Image{}, err
 				}
-				children[entry.Name()] = child
+				children[entry] = child
 			}
 		}
 		return Directory(info.Mode(), children), nil

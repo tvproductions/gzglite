@@ -35,6 +35,8 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           if ("$(go env GOHOSTOS)/$(go env GOHOSTARCH)" -ne "${{ matrix.target }}") { throw 'Wrong platform' }
+          $metadata = git ls-files --eol -- go.mod go.sum
+          if ($metadata.Count -ne 2 -or ($metadata -notmatch '^i/lf\s+w/lf\s+attr/text eol=lf')) { throw "Unexpected module line endings $metadata" }
           $sources = git ls-files '*.go'
           $drift = gofmt -l @sources
           if ($drift) { throw "Formatting drift $drift" }

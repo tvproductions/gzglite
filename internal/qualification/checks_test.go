@@ -1,15 +1,18 @@
 package qualification
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"go/format"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-func checkGo(t *testing.T) {
-	f := project(t)
+func (f fixture) applicationTest() string {
+	t := f.T
 	marker := filepath.Join(t.TempDir(), "ran")
 	t.Setenv("PROBE_MARKER", marker)
 	test, e := format.Source([]byte(`package orchard
@@ -22,6 +25,12 @@ func TestOrchard(t *testing.T){
 		t.Fatal(e)
 	}
 	f.put("fruit_test.go", string(test))
+	return marker
+}
+
+func checkGo(t *testing.T) {
+	f := project(t)
+	marker := f.applicationTest()
 	f.put("cmd/pick/main.go", "package main\n\nfunc main() {}\n")
 	f.put(".github/workflows/test.yml", "name: orchard\n")
 	f.git("add", ".")
@@ -47,11 +56,20 @@ func TestOrchard(t *testing.T){
 		}
 	}
 	f.run(0, "portability", "--root", ".")
-	f.put("fruit.go", "package orchard\r\n")
+	index := f.git("show", ":fruit.go")
+	checkout := strings.ReplaceAll(index, "\n", "\r\n")
+	f.put("fruit.go", checkout)
+	if checkout == index || strings.Contains(index, "\r") {
+		t.Fatal("expected LF index")
+	}
+	f.run(0, "portability", "--root", ".")
+	if f.read("fruit.go") != checkout || f.git("show", ":fruit.go") != index {
+		t.Fatal("checkout-only CRLF changed")
+	}
 	f.git("-c", "core.autocrlf=false", "add", "fruit.go")
 	f.run(1, "portability", "--root", ".")
 	f.run(2, "portability", "--root", ".", "--path", "../")
-	if f.read("fruit.go") != "package orchard\r\n" {
+	if f.read("fruit.go") != checkout {
 		t.Fatal("changed input")
 	}
 }
@@ -74,9 +92,14 @@ func checkVendor(t *testing.T) {
 	src.git("add", ".")
 	src.git("-c", "user.name=Example", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture")
 	args := []string{"vendor", "install", "--source", src.root, "--project", ".", "--all"}
+	f.interruptVendor(src, false)
 	f.apply(args...)
+	src.put("skills/orchard/new.md", "new")
+	src.git("add", ".")
+	src.git("-c", "user.name=Example", "-c", "user.email=test@example.invalid", "commit", "-qm", "update")
+	f.interruptVendor(src, true)
 	f.run(0, "vendor", "status", "--lock", "gz-skills.lock.json")
-	if !strings.Contains(f.read("gz-skills.lock.json"), strings.TrimSpace(src.git("rev-parse", "HEAD"))) {
+	if !strings.Contains(f.read("gz-skills.lock.json"), strings.TrimSpace(src.git("rev-parse", "HEAD^"))) {
 		t.Fatal("wrong source")
 	}
 	path := ".agents/skills/orchard/SKILL.md"
@@ -101,4 +124,62 @@ func (f fixture) switchSource() {
 	f.run(0, "vendor", "status", "--lock", "gz-skills.lock.json")
 	f.run(1, "freshen", "--project", ".", "--skill-source", "native")
 	f.run(0, "freshen", "--project", ".")
+}
+
+// Include both the staged tree and actual checkout bytes. A module without
+// dependencies must also remain free of an untracked go.sum.
+func (f fixture) snapshot(stage string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "index %s", f.git("write-tree"))
+	for name := range strings.SplitSeq(f.git("ls-files", "-z"), "\x00") {
+		if name != "" {
+			fmt.Fprintf(&b, "%s %x\n", name, sha256.Sum256([]byte(f.read(name))))
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(f.root, "go.sum")); !os.IsNotExist(err) {
+		f.Fatal("unexpected go.sum", err)
+	}
+	b.WriteString("go.sum absent")
+	f.Logf("%s\n%s", stage, b.String())
+	return b.String()
+}
+
+func (f fixture) verifyConsumer() {
+	marker := f.applicationTest()
+	f.put(".github/workflows/test.yml", "name: orchard\non: push\njobs:\n  test:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n      - run: go test -count=1 ./...\n")
+	f.git("add", ".")
+	before := f.snapshot("before verify")
+	report := f.run(0, "verify", "--project", ".")
+	for _, want := range []string{`"managed-artifacts","state":"matched"`, `"ci-configuration","state":"matched"`, `"ci-result","state":"requires_execution"`, `"test","state":"passed"`, `"build","state":"passed"`} {
+		if !strings.Contains(report, want) {
+			f.Fatal(report)
+		}
+	}
+	if b, e := os.ReadFile(marker); e != nil || string(b) != "ran" {
+		f.Fatal("application test did not execute", e)
+	}
+	if f.snapshot("after verify") != before {
+		f.Fatal("verify changed consumer")
+	}
+	if os.Getenv("GZGLITE_FIXTURE_CI") != "1" {
+		f.Log("offline rehearsal, no fixture CI observation")
+		return
+	}
+	run, attempt := os.Getenv("GITHUB_RUN_ID"), os.Getenv("GITHUB_RUN_ATTEMPT")
+	if os.Getenv("GITHUB_ACTIONS") != "true" || os.Getenv("GITHUB_EVENT_NAME") != "workflow_dispatch" || run == "" || attempt == "" {
+		f.Fatal("missing candidate run identity")
+	}
+	if err := os.Remove(marker); err != nil {
+		f.Fatal(err)
+	}
+	cmd := exec.Command("go", "test", "-mod=readonly", "-count=1", "-v", "./...")
+	cmd.Dir = f.root
+	log, err := cmd.CombinedOutput()
+	f.Logf("fixture CI %s/actions/runs/%s/attempts/%s runner=%s sha=%s tree=%s command=%s exit=%d\n%s", os.Getenv("GITHUB_REPOSITORY"), run, attempt, os.Getenv("MATRIX_RUNNER"), os.Getenv("GITHUB_SHA"), strings.TrimSpace(f.git("write-tree")), cmd, cmd.ProcessState.ExitCode(), log)
+	if err != nil {
+		f.Fatal(err)
+	}
+	if b, e := os.ReadFile(marker); e != nil || string(b) != "ran" || f.snapshot("after fixture CI") != before {
+		f.Fatal("fixture CI failed to execute cleanly", e)
+	}
 }

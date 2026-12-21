@@ -55,7 +55,10 @@ jobs:
         with:
           name: candidate
           path: ${{ runner.temp }}/candidate
-      - if: runner.os != 'Windows'
+      - name: Exercise candidate and run configured consumer tests in CI
+        env:
+          GZGLITE_FIXTURE_CI: '1'
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           cd "$GITHUB_WORKSPACE"
@@ -69,7 +72,10 @@ jobs:
           fi
           export OBSERVED_OS OBSERVED_SHELL=bash OBSERVED_VERSION="$BASH_VERSION"
           go test -mod=readonly -v -count=1 -run '^TestCandidateRow$' ./cmd/gzgl-release
-      - if: runner.os == 'Windows'
+      - name: Exercise candidate and run configured consumer tests in CI
+        env:
+          GZGLITE_FIXTURE_CI: '1'
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true

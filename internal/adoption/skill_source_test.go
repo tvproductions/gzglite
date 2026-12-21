@@ -14,7 +14,10 @@ import (
 	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
-func skillFixture(t *testing.T, p bundle.Payload) Selection {
+func skillFixture(t *testing.T, r *bundle.Release, p *bundle.Payload) Selection {
+	// This synthetic component pin belongs to a distinct fixture payload.
+	p.Digest = strings.Repeat("d", 64)
+	r.PayloadSHA256 = p.Digest
 	home := t.TempDir()
 	for _, key := range []string{"HOME", "USERPROFILE", "CODEX_HOME", "CLAUDE_CONFIG_DIR"} {
 		t.Setenv(key, home)
@@ -60,7 +63,7 @@ func reviewSkills(t *testing.T, tree worktree.Tree, build func() (change.Plan, e
 
 func TestTwoHostSwitchAndRecovery(t *testing.T) {
 	tree, r, p := earlier(t)
-	s := skillFixture(t, p)
+	s := skillFixture(t, &r, &p)
 	build := func() (change.Plan, error) { return Freshen(tree, r, p, s) }
 	put(t, filepath.Join(tree.Root, "keep.txt"), "orchard")
 	put(t, filepath.Join(tree.Root, ".claude/settings.local.json"), "{}")
@@ -175,7 +178,7 @@ func verifySwitch(t *testing.T, tree worktree.Tree, p bundle.Payload) {
 
 func TestSwitchRefusesDiscoveryConflict(t *testing.T) {
 	tree, r, p := fixture(t)
-	s := skillFixture(t, p)
+	s := skillFixture(t, &r, &p)
 	s.Hosts = []string{"codex"}
 	build := func() (change.Plan, error) { return Configure(tree, r, p, s) }
 	user := filepath.Join(os.Getenv("CODEX_HOME"), "config.toml")
@@ -206,7 +209,7 @@ func TestSwitchRefusesDiscoveryConflict(t *testing.T) {
 
 func TestMigrateSkillSource(t *testing.T) {
 	tree, r, p := fixture(t)
-	s := skillFixture(t, p)
+	s := skillFixture(t, &r, &p)
 	reviewSkills(t, tree, func() (change.Plan, error) {
 		return vendor.PlanInstall(tree, *s.Snapshot, s.Skills, vendor.Discovery{"agents": vendor.Clear})
 	}, true)
@@ -222,7 +225,7 @@ func TestMigrateSkillSource(t *testing.T) {
 
 func TestMigrateSkillSourceInference(t *testing.T) {
 	tree, r, p := fixture(t)
-	s := skillFixture(t, p)
+	s := skillFixture(t, &r, &p)
 	reviewSkills(t, tree, func() (change.Plan, error) {
 		return vendor.PlanInstall(tree, *s.Snapshot, s.Skills, vendor.Discovery{"claude": vendor.Clear})
 	}, true)
@@ -268,7 +271,7 @@ func TestMigrateSkillSourceInference(t *testing.T) {
 
 func TestSwitchRefusesUnpinnedExistingCopy(t *testing.T) {
 	tree, r, p := fixture(t)
-	s := skillFixture(t, p)
+	s := skillFixture(t, &r, &p)
 	other := *s.Snapshot
 	other.Revision = strings.Repeat("b", 40)
 	reviewSkills(t, tree, func() (change.Plan, error) {
@@ -285,7 +288,7 @@ func TestSwitchNativeRefusesInheritedDuplicateAfterPreview(t *testing.T) {
 	for _, h := range []string{"codex", "claude"} {
 		t.Run(h, func(t *testing.T) {
 			tree, r, p := fixture(t)
-			s := skillFixture(t, p)
+			s := skillFixture(t, &r, &p)
 			s.Hosts = []string{h}
 			user := filepath.Join(os.Getenv("HOME"), filepath.Base(hostPaths[h]))
 			intended := "gz-skills@" + p.Marketplace
@@ -331,4 +334,30 @@ func TestSwitchNativeRefusesInheritedDuplicateAfterPreview(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestVendorStatusDrift(t *testing.T) {
+	tree, r, p := fixture(t)
+	s := skillFixture(t, &r, &p)
+	s.Hosts = []string{"codex", "claude"}
+	reviewSkills(t, tree, func() (change.Plan, error) { return Configure(tree, r, p, s) }, true)
+	if got, err := BoundedStatus(tree, r, 65536); err != nil || got.State != "adopted" {
+		t.Fatal(got, err)
+	}
+	const path = ".agents/skills/example"
+	file := filepath.Join(tree.Root, path, "SKILL.md")
+	put(t, file, "edited")
+	checkDrift(t, tree, r, path)
+	put(t, file, strings.Repeat("a", 65537))
+	if _, err := BoundedStatus(tree, r, 65536); err == nil {
+		t.Error("ignored oversized skill")
+	}
+	if err := os.RemoveAll(filepath.Join(tree.Root, path)); err != nil {
+		t.Fatal(err)
+	}
+	checkDrift(t, tree, r, path)
+	if err := os.Remove(filepath.Join(tree.Root, vendor.Lock)); err != nil {
+		t.Fatal(err)
+	}
+	checkDrift(t, tree, r, vendor.Lock)
 }

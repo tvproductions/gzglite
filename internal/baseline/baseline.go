@@ -321,6 +321,11 @@ func verifyWithGo(ctx context.Context, tr worktree.Tree, goTool string) (Report,
 			cmd.args = append(cmd.args, scratch+string(filepath.Separator), "./...")
 		}
 		out, err := run(ctx, tr.Root, cmd.args...)
+		if _, failed := err.(*exec.ExitError); cmd.name == "build" && failed && out == "go: no main packages to build" {
+			// Go rejects directory output when the module contains only libraries.
+			out, err = run(ctx, tr.Root, goTool, "build", "-mod=readonly", "-o", os.DevNull, "./...")
+			out = strings.TrimSpace("library build (-o " + os.DevNull + ") " + out)
+		}
 		state := "passed"
 		if err != nil {
 			if _, ok := err.(*exec.ExitError); ok {

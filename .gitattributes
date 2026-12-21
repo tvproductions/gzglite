@@ -9,3 +9,5 @@
 /cmd/gzgl-release/*-LICENSE text eol=lf
 /docs/reference/gzlite/v0.14.1/LICENSE text eol=lf
 /docs/reference/gzlite/v0.14.1/NOTICE text eol=lf
+/go.mod text eol=lf
+/go.sum text eol=lf

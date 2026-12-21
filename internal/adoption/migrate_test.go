@@ -19,7 +19,7 @@ func TestMigrateLegacyShapes(t *testing.T) {
 		t.Run(tc.rev, func(t *testing.T) {
 			tree, r, p := fixture(t)
 			origin := "https://github.com/tvproductions/" + tc.repo + ".git"
-			parts := `[{"name":"superpowers","repository":"https://example.invalid/orchard/superpowers","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","enabled_by_default":true,"invented_note":"keep"},{"name":"gz-skills","repository":"https://example.invalid/orchard/gz-skills","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","enabled_by_default":false}]`
+			parts := `[{"name":"superpowers","repository":"https://example.invalid/orchard/superpowers","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","enabled_by_default":true,"invented_note":"private-plum-237"},{"name":"gz-skills","repository":"https://example.invalid/orchard/gz-skills","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","enabled_by_default":false}]`
 			original := "[marketplaces.\"skills-first-starter\"]\nsource_type = \"git\"\nsource = \"" + origin + "\"\nref = \"" + tc.rev + "\"\n" + `[plugins."superpowers@skills-first-starter"]
 enabled = true
 [plugins."gz-skills@skills-first-starter"]
@@ -52,6 +52,12 @@ name = "orchard" # retain spelling
 			result, err := engine.Apply(t.Context(), preview.Fingerprint, build)
 			if err != nil || len(result.Locations) == 0 {
 				t.Fatal(result, err)
+			}
+			for _, v := range []change.Result{preview, result} {
+				b, e := json.Marshal(v)
+				if e != nil || strings.Contains(string(b), "private-plum-237") {
+					t.Error("legacy extra leaked", e)
+				}
 			}
 			if got, err := os.ReadFile(guidance); err != nil || string(got) != "See .skills-first/" {
 				t.Fatal(string(got), err)

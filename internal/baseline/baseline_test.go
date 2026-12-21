@@ -327,3 +327,20 @@ func TestBaselineRefusesOversizedAndDirectoryArtifacts(t *testing.T) {
 		}
 	}
 }
+
+func TestVerifyLibraryPackages(t *testing.T) {
+	tr, _ := project(t)
+	if err := os.Mkdir(filepath.Join(tr.Root, "fruit"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	for path, src := range map[string]string{"main.go": "package orchard\n", "probe_test.go": "package orchard\n", "fruit/fruit.go": "package fruit\n"} {
+		if err := os.WriteFile(filepath.Join(tr.Root, path), []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r, err := Verify(t.Context(), tr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(t, r, "build", "passed")
+}

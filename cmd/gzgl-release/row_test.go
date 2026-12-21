@@ -71,6 +71,9 @@ func TestCandidateRow(t *testing.T) {
 			t.Fatal(string(log), e)
 		}
 		if kind == "adopter" {
+			if os.Getenv("GZGLITE_FIXTURE_CI") != "1" || !strings.Contains(string(log), "fixture CI "+os.Getenv("GITHUB_REPOSITORY")+"/actions/runs/"+os.Getenv("GITHUB_RUN_ID")+"/attempts/"+os.Getenv("GITHUB_RUN_ATTEMPT")+" ") {
+				t.Fatal("missing configured consumer CI observation")
+			}
 			// Deterministic fault injection stays in package tests, outside the executable.
 			tests, e := exec.Command("go", "test", "-count=1", "-mod=readonly", "-v", "./internal/change", "./internal/adoption", "./internal/settings", "./internal/baseline").CombinedOutput()
 			if e != nil {

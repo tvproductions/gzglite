@@ -234,9 +234,8 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 		return p, err
 	}
 	lockReview := string(data)
-	if operation == "freshen" && (len(l.LegacyExtra) > 0 || len(l.MigratedFrom) > 0) {
-		// Historical metadata carries forward unchanged and is outside
-		// the release update. Exclude it from the public review.
+	if len(l.LegacyExtra) > 0 || len(l.MigratedFrom) > 0 {
+		// Historical fields can include private adopter values. Only redact the public diff.
 		review := l
 		review.LegacyExtra, review.MigratedFrom = nil, nil
 		scoped, err := json.MarshalIndent(review, "", "  ")
