@@ -2,7 +2,7 @@
 
 GZ Go Lite (`gzglite`) is the Go counterpart to [GZ Lite](https://github.com/tvproductions/gzlite). It is intended to give Go projects a repeatable way to adopt the GovZero skills stack, maintain their project-scoped configuration, check adoption and portability, and migrate from earlier starter installations. The CLI and Go engineering baseline belong here. [gz-skills](https://github.com/tvproductions/gz-skills) owns the portable judgment skills and their language references.
 
-GZ Go Lite `v0.1.0` is [published](https://github.com/tvproductions/gzglite/releases/tag/v0.1.0). The maintainer has yet to select the next release scope.
+GZ Go Lite `v0.1.0` is [published](https://github.com/tvproductions/gzglite/releases/tag/v0.1.0). The maintainer selected [v0.2.0](docs/superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md) for the adopter verification increment. Implementation and qualification are pending.
 
 | Document | Contents |
 | --- | --- |
@@ -12,6 +12,7 @@ GZ Go Lite `v0.1.0` is [published](https://github.com/tvproductions/gzglite/rele
 | [Backlog](BACKLOG.md) | Scoped work plans derived from the PRD and grouped by roadmap milestone. |
 | [Changelog](CHANGELOG.md) | Verified changes in published Go releases. |
 | [Development bootstrap](docs/bootstrap.md) | Use Superpowers and gz-skills while establishing the project-owned Go tooling. |
+| [Adopter verification](docs/adopter-verification.md) | Local and GitHub Actions verification with the pinned Go Lite executable. |
 | [Adoption and command contracts](docs/command-contracts.md) | Intended CLI, project state, migration behavior, and owner boundaries. |
 | [Feature parity with GZ Lite](docs/feature-parity.md) | Fixed first-release baseline, ongoing review of changes in both projects, and recorded differences. |
 | [Local parity skill](.agents/skills/gzgl-tier-parity/SKILL.md) | Review shared behavior during design, implementation, or release work. |

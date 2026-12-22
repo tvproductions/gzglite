@@ -63,3 +63,32 @@ and acceptance process.
   project settings when the tier command was unavailable. Go CLI behavior
   remains a separate acceptance case.
   [Archived setup review](reference/gz-skills/december-qualification/docs/review/gzs-project-setup-2026-12-11.md)
+
+
+## Paired adopter verification for v0.2.0
+
+Replay the [adopter verifier workflow](adopter-verification.md) in invented
+new and upgraded single-module repositories. Before publication, acquire
+the authorized candidate archive through project-approved storage and use
+the copied workflow's checksum, identity check, and verifier command.
+Use the exact same Linux AMD64 archive and Go patch in the local replay and
+each fixture's GitHub Actions run. Record the archive digest, installed
+identity, fixture commit, Go version, run URL, verifier exit code and
+`test` state for each scenario in the selected release evidence.
+
+| Fixture | Expected exit | Expected test state |
+| --- | --- | --- |
+| Configuration-only module | 0 | `not_applicable` |
+| First authored Go source with no tests, staged locally and committed in CI | 1 | `failed` |
+| Passing owned test | 0 | `passed` |
+| Passing and failing tests together | 1 | `failed` |
+| All test files removed | 1 | `failed` |
+| Suite with only skipped leaf tests | 1 | `failed` |
+| Compiled suite with zero selected tests | 1 | `failed` |
+
+For the upgrade fixture, use the checksummed published v0.1.0 binary to
+configure the project before the reviewed candidate freshen. The hosted
+publisher matrix's local-project replay still supplies its six required
+installed and adopter evidence rows. The paired fixture jobs record the
+adopter-owned CI results.
+[Selected scope and evidence](superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md#acceptance-and-release-evidence)

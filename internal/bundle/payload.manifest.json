@@ -3,7 +3,11 @@
   "files": [
     {
       "path": "bundle.json",
-      "sha256": "01e24f1e73938c574e8dc4aba0bc7fb41f7d89223715d57954fe3ac91a35d0c2"
+      "sha256": "155c423d412c692b82f900d91087b3ad8722cef90f22fda2213fafa9ed40dea0"
+    },
+    {
+      "path": "managed/AGENTS-gzglite.MD",
+      "sha256": "00fb8ed2da545764e2bd1fe3c3fda06a669efca11576362485eec91d35fc90f1"
     },
     {
       "path": "managed/README.md",
@@ -22,5 +26,5 @@
       "sha256": "7b9ff01ade521b23abfa856ffff4c92bd167274064f691fb75c733c6a561b32f"
     }
   ],
-  "payload_sha256": "efd77e962cd095d41d9b9db6df1f62c5eb49875fa075956000f76a12c8c4daf5"
+  "payload_sha256": "a8887691d27944176177222b8a216b5168a36b3b5f0792d9d9d186de0ef4dcb3"
 }

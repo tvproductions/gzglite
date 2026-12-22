@@ -45,7 +45,7 @@ func TestConfigureRouting(t *testing.T) {
 			t.Fatal(ref)
 		}
 		p, err := bundle.Embedded()
-		return bundle.Release{Version: "0.1.0", Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, err
+		return bundle.Release{Version: adoptionVersion(t), Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, err
 	}
 	code := run(t.Context(), []string{"configure", "--host", "codex", "--project", root, "--release-ref", "chosen"}, &out, &diag, resolve)
 	if code != 0 || count != 1 || !strings.Contains(out.String(), "fingerprint") {
@@ -81,7 +81,7 @@ func TestCodexProjectTableTopology(t *testing.T) {
 			}
 			resolve := func(context.Context, string) (bundle.Release, error) {
 				p, e := bundle.Embedded()
-				return bundle.Release{Version: "0.1.0", Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, e
+				return bundle.Release{Version: adoptionVersion(t), Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, e
 			}
 			args := []string{"configure", "--host", "codex", "--project", root}
 			var out, diag bytes.Buffer
@@ -131,7 +131,7 @@ func TestMigrateRouting(t *testing.T) {
 	}
 	resolve := func(context.Context, string) (bundle.Release, error) {
 		p, err := bundle.Embedded()
-		return bundle.Release{Version: "0.1.0", Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, err
+		return bundle.Release{Version: adoptionVersion(t), Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, err
 	}
 	args := []string{"migrate", "--project", root}
 	var out, diag bytes.Buffer
@@ -182,7 +182,7 @@ func TestFreshenRouting(t *testing.T) {
 		t.Fatal(err)
 	}
 	resolve := func(context.Context, string) (bundle.Release, error) {
-		return bundle.Release{Version: "0.1.0", Commit: strings.Repeat("a", 40), Repository: old.Repository, PayloadSHA256: p.Digest}, nil
+		return bundle.Release{Version: adoptionVersion(t), Commit: strings.Repeat("a", 40), Repository: old.Repository, PayloadSHA256: p.Digest}, nil
 	}
 	args := []string{"freshen", "--project", root}
 	call := func(code int, extra ...string) change.Result {
@@ -200,7 +200,7 @@ func TestFreshenRouting(t *testing.T) {
 		return r
 	}
 	preview := call(0)
-	if preview.From != old.Version || preview.To != "0.1.0" || preview.Operation != "freshen" || preview.Fingerprint == "" {
+	if preview.From != old.Version || preview.To != adoptionVersion(t) || preview.Operation != "freshen" || preview.Fingerprint == "" {
 		t.Fatal(preview)
 	}
 	path := filepath.Join(root, adoption.ReadmePath)
@@ -249,7 +249,7 @@ func TestSkillSourceRouting(t *testing.T) {
 	}
 	resolve := func(context.Context, string) (bundle.Release, error) {
 		p, e := bundle.Embedded()
-		return bundle.Release{Version: "0.1.0", Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, e
+		return bundle.Release{Version: adoptionVersion(t), Commit: strings.Repeat("b", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}, e
 	}
 	calls := 0
 	skills := func(ctx context.Context, source vendor.Source, pin string) (vendor.Snapshot, error) {
@@ -295,4 +295,13 @@ func TestSkillSourceRouting(t *testing.T) {
 	if e != nil || len(report.Skills) != 4 {
 		t.Fatal(e, report)
 	}
+}
+
+func adoptionVersion(t *testing.T) string {
+	t.Helper()
+	version, err := bundle.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return version
 }

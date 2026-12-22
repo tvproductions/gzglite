@@ -183,3 +183,58 @@ func (f fixture) verifyConsumer() {
 		f.Fatal("fixture CI failed to execute cleanly", e)
 	}
 }
+
+func verifyGate(t *testing.T) {
+	f := project(t)
+	f.git("rm", "-f", "fruit.go")
+	f.git("-c", "user.name=Orchard", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgSign=false", "commit", "-qm", "configuration-only bootstrap")
+	check := func(code int, state, detail string) {
+		t.Helper()
+		before := f.git("status", "--porcelain")
+		out := f.run(code, "verify", "--project", ".")
+		if !strings.Contains(out, `"check":"test","state":"`+state+`"`) || !strings.Contains(out, detail) ||
+			f.git("status", "--porcelain") != before {
+			t.Fatal(out)
+		}
+	}
+	writeTest := func(src string) {
+		t.Helper()
+		body, err := format.Source([]byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.put("fruit_test.go", string(body))
+	}
+	check(0, "not_applicable", "")
+	f.put("fruit.go", "package orchard\n\nconst Apples = 3\n")
+	f.git("add", "fruit.go")
+	check(1, "failed", "[no test files]")
+	f.git("-c", "user.name=Orchard", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgSign=false", "commit", "-qm", "first authored Go source")
+	check(1, "failed", "[no test files]")
+	const pass = "package orchard\nimport \"testing\"\nfunc TestOrchard(t *testing.T) {}\n"
+	writeTest(pass)
+	check(0, "passed", "")
+	writeTest(pass + "func TestBroken(t *testing.T) { t.Fatal(\"broken fixture\") }\n")
+	check(1, "failed", "broken fixture")
+	if err := os.Remove(filepath.Join(f.root, "fruit_test.go")); err != nil {
+		t.Fatal(err)
+	}
+	check(1, "failed", "[no test files]")
+	writeTest(`package orchard
+import "testing"
+func TestOrchard(t *testing.T) {
+	t.Run("branch", func(t *testing.T) { t.Skip("skipped fixture") })
+}
+`)
+	check(1, "failed", "skipped fixture")
+	writeTest(`package orchard
+import ("flag"; "os"; "testing")
+func TestOrchard(t *testing.T) {}
+func TestMain(m *testing.M) {
+	flag.Parse()
+	if err := flag.Set("test.run", "^$"); err != nil { panic(err) }
+	os.Exit(m.Run())
+}
+`)
+	check(1, "failed", "no tests to run")
+}

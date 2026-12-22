@@ -1,10 +1,14 @@
-# GZ Go Lite 0.1.0
+# GZ Go Lite {{VERSION}}
 
-Preview and apply project adoption, migrate supported starter locks and
-refresh pinned skills. Use the included README for installation on Windows
-amd64, macOS arm64 or Linux amd64. The candidate workflow checks the installed
-CLI and adopter scenarios on all three platforms. Project configuration can
-select Codex CLI and Claude Code CLI. See the GitHub release for the native
-discovery coverage and open combinations. Superpowers Backplane stays disabled.
-Recovery covers interrupted writes only. Review project changes and keep a
-backup before migration.
+Use the installed verifier locally and in adopter CI with the pinned recipe.
+Once authored Go source is staged or tracked, verification requires a passing
+test in a project-owned package. Any test failure fails the gate.
+
+Reviewed adoption, migration and freshening deliver `AGENTS-gzglite.MD` and
+link it from `AGENTS.md`. Freshen from v0.1.0 to add the instructions and
+review the new verification requirement. A locally edited managed fragment
+blocks the change until the adopter resolves it.
+
+See the included README for installation on Windows AMD64, macOS ARM64 and
+Linux AMD64. See the release record for candidate qualification and any
+native discovery gaps.

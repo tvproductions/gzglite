@@ -9,6 +9,8 @@ import (
 	"io/fs"
 	"slices"
 	"strings"
+
+	"golang.org/x/mod/semver"
 )
 
 //go:embed payload
@@ -63,6 +65,19 @@ func readDefinition() (definition, error) {
 		return definition{}, fmt.Errorf("decode embedded bundle definition: %w", err)
 	}
 	return d, nil
+}
+
+// Version returns the release version declared by the embedded bundle.
+func Version() (string, error) {
+	d, err := readDefinition()
+	if err != nil {
+		return "", err
+	}
+	tag := "v" + d.Version
+	if semver.Canonical(tag) != tag || semver.Prerelease(tag) != "" {
+		return "", fmt.Errorf("invalid bundle release version %q", d.Version)
+	}
+	return d.Version, nil
 }
 
 // Embedded loads the pinned data from the executable.

@@ -17,6 +17,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/release"
 )
 
@@ -32,7 +33,7 @@ func read(t *testing.T, path string) []byte {
 func TestCandidateArchiveNamesAndContents(t *testing.T) {
 	t.Chdir("../..")
 	out := filepath.Join(t.TempDir(), "dist")
-	m := release.Manifest{Tag: "v0.1.0", Version: "0.1.0", Commit: "fixture", TagObject: "fixture-tag"}
+	m := release.Manifest{Tag: "v0.2.7", Version: "0.2.7", Commit: "fixture", TagObject: "fixture-tag"}
 	if e := writeAssets(out, m, func(target string) ([]byte, error) { return []byte(target), nil }); e != nil {
 		t.Fatal(e)
 	}
@@ -53,15 +54,16 @@ func verifyArchives(t *testing.T, out string, m release.Manifest, fixture bool) 
 	if e := json.Unmarshal(read(t, filepath.Join(out, "release-manifest.json")), &got); e != nil {
 		t.Fatal(e)
 	}
-	names := []string{"gzglite_0.1.0_darwin_arm64.tar.gz", "gzglite_0.1.0_linux_amd64.tar.gz", "gzglite_0.1.0_windows_amd64.zip"}
+	prefix := "gzglite_" + m.Version + "_"
+	names := []string{prefix + "darwin_arm64.tar.gz", prefix + "linux_amd64.tar.gz", prefix + "windows_amd64.zip"}
 	if got.TagObject != m.TagObject || got.Commit != m.Commit || len(got.Assets) != 3 || got.Version != m.Version || got.Tag != m.Tag || got.PayloadSHA256 != m.PayloadSHA256 || got.HistorySHA256 != m.HistorySHA256 || got.GoPatch != m.GoPatch {
 		t.Fatal(got)
 	}
-	docs, e := notices()
+	docs, e := notices(m.Version)
 	if e != nil {
 		t.Fatal(e)
 	}
-	if !bytes.Equal(read(t, filepath.Join(out, "release-notes.md")), read(t, "cmd/gzgl-release/release-notes.md")) {
+	if !bytes.HasPrefix(read(t, filepath.Join(out, "release-notes.md")), []byte("# GZ Go Lite "+m.Version+"\n")) || !bytes.HasPrefix(docs[0].data, []byte("# Install GZ Go Lite "+m.Version+"\n")) {
 		t.Fatal("release notes differ")
 	}
 	var sums string
@@ -76,47 +78,11 @@ func verifyArchives(t *testing.T, out string, m release.Manifest, fixture bool) 
 		if got.Assets[i] != (release.Asset{Filename: n, Target: target, SHA256: hash}) {
 			t.Fatal(got)
 		}
-		members := map[string]string{}
-		add := func(name string, r io.Reader) {
-			data, e := io.ReadAll(r)
-			if e != nil || len(data) == 0 || members[name] != "" {
-				t.Fatal(name, e)
-			}
-			members[name] = string(data)
-		}
 		exe := "gzglite"
 		if i == 2 {
 			exe += ".exe"
-			z, e := zip.NewReader(bytes.NewReader(b), int64(len(b)))
-			if e != nil {
-				t.Fatal(e)
-			}
-			for _, f := range z.File {
-				r, e := f.Open()
-				if e != nil {
-					t.Fatal(e)
-				}
-				add(f.Name, r)
-				r.Close()
-			}
-		} else {
-			g, e := gzip.NewReader(bytes.NewReader(b))
-			if e != nil {
-				t.Fatal(e)
-			}
-			tr := tar.NewReader(g)
-			for {
-				h, e := tr.Next()
-				if e == io.EOF {
-					break
-				}
-				if e != nil || h.Name == exe && h.Mode != 0755 {
-					t.Fatal(h, e)
-				}
-				add(h.Name, tr)
-			}
-			g.Close()
 		}
+		members := archiveMembers(t, b, exe)
 		for _, doc := range docs {
 			if members[doc.name] != string(doc.data) {
 				t.Fatalf("%s: %s differs", n, doc.name)
@@ -164,21 +130,26 @@ func TestCandidateRequiresCleanDirectAnnotatedTag(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
+	version, err := bundle.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tag := "v" + version
 	run("init", "-q")
 	run("commit", "--allow-empty", "-qm", "one")
-	run("tag", "v0.1.0")
-	if _, e := candidate("v0.1.0"); e == nil || !strings.Contains(e.Error(), "annotated") {
+	run("tag", tag)
+	if _, e := candidate(tag); e == nil || !strings.Contains(e.Error(), "annotated") {
 		t.Fatal(e)
 	}
-	run("tag", "-fa", "v0.1.0", "-m", "test")
+	run("tag", "-fa", tag, "-m", "test")
 	run("commit", "--allow-empty", "-qm", "two")
-	if _, e := candidate("v0.1.0"); e == nil || !strings.Contains(e.Error(), "directly") {
+	if _, e := candidate(tag); e == nil || !strings.Contains(e.Error(), "directly") {
 		t.Fatal(e)
 	}
 	if e := os.WriteFile("dirty", nil, 0644); e != nil {
 		t.Fatal(e)
 	}
-	if _, e := candidate("v0.1.0"); e == nil || !strings.Contains(e.Error(), "clean") {
+	if _, e := candidate(tag); e == nil || !strings.Contains(e.Error(), "clean") {
 		t.Fatal(e)
 	}
 }
@@ -195,4 +166,48 @@ func TestReleaseBuildDefaults(t *testing.T) {
 			t.Fatalf("%s: %q %v", tc.system, out, err)
 		}
 	}
+}
+
+func archiveMembers(t *testing.T, b []byte, exe string) map[string]string {
+	t.Helper()
+	members := map[string]string{}
+	add := func(name string, r io.Reader) {
+		data, e := io.ReadAll(r)
+		if e != nil || len(data) == 0 || members[name] != "" {
+			t.Fatal(name, e)
+		}
+		members[name] = string(data)
+	}
+	if exe == "gzglite.exe" {
+		z, e := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+		if e != nil {
+			t.Fatal(e)
+		}
+		for _, f := range z.File {
+			r, e := f.Open()
+			if e != nil {
+				t.Fatal(e)
+			}
+			add(f.Name, r)
+			r.Close()
+		}
+	} else {
+		g, e := gzip.NewReader(bytes.NewReader(b))
+		if e != nil {
+			t.Fatal(e)
+		}
+		tr := tar.NewReader(g)
+		for {
+			h, e := tr.Next()
+			if e == io.EOF {
+				break
+			}
+			if e != nil || h.Name == exe && h.Mode != 0755 {
+				t.Fatal(h, e)
+			}
+			add(h.Name, tr)
+		}
+		g.Close()
+	}
+	return members
 }

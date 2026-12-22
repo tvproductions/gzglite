@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.0 - 2026-12-22
+
+### Added
+
+- Provide a pinned GitHub Actions recipe and a guide for running the installed
+  verifier locally and in adopter CI.
+- Deliver `AGENTS-gzglite.MD` and its link through reviewed adoption,
+  migration, and freshening.
+
+### Changed
+
+- Require a passing test in a project-owned package once authored Go source
+  is staged or tracked. Existing adopters can use reviewed `freshen` and
+  adopt the pinned workflow when they are ready to apply the new gate.
+- Derive release identity from the bundle and require a dated changelog entry
+  in the exact candidate commit.
+
+[Release record](https://github.com/tvproductions/gzglite/releases/tag/v0.2.0) ·
+[Adopter verification](docs/adopter-verification.md)
+
 ## 0.1.0 - 2026-12-21
 
 ### Added

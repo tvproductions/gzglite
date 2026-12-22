@@ -420,6 +420,22 @@ func TestMain(m *testing.M) {
 	remove("orchard_test.go")
 	put("orchard.go", "//go:build orchard_fixture_disabled\n\npackage orchard\n")
 	t.Run("excluded source", func(t *testing.T) { check(t, "failed", "") })
+	t.Run("dependency tests are outside the project", func(t *testing.T) {
+		dependency := t.TempDir()
+		for name, contents := range map[string]string{
+			"go.mod":        "module example.invalid/fruit\n\ngo 1.27.5\n",
+			"fruit.go":      "package fruit\n",
+			"fruit_test.go": "package fruit\n\nimport \"testing\"\n\nfunc TestFruit(t *testing.T) {}\n",
+		} {
+			if err := os.WriteFile(filepath.Join(dependency, name), []byte(contents), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		put("go.mod", fmt.Sprintf("module example.invalid/probe\n\ngo 1.27.5\n\nrequire example.invalid/fruit v0.0.0\n\nreplace example.invalid/fruit => %q\n", filepath.ToSlash(dependency)))
+		put("orchard.go", "package orchard\n\nimport _ \"example.invalid/fruit\"\n")
+		check(t, "failed", "no test files")
+	})
+
 }
 
 func TestOwnedTestOutcome(t *testing.T) {

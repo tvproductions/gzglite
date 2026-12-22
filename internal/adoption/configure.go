@@ -3,6 +3,7 @@ package adoption
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -143,6 +144,16 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 	}
 	add(ReadmePath, ri, readme, reviewReadme)
 	l.Managed = append(l.Managed, Managed{Path: ReadmePath, SHA256: change.File(readme, 0644).Identity().SHA256})
+	instructions, err := fs.ReadFile(payload.Files, "managed/"+InstructionsPath)
+	if err == nil {
+		managed, err := planInstructions(tree, &p, instructions, base[InstructionsPath])
+		if err != nil {
+			return block(err.Error())
+		}
+		l.Managed = append(l.Managed, managed)
+	} else if !errors.Is(err, fs.ErrNotExist) || requiresInstructions(target.Version) {
+		return p, err
+	}
 	for _, h := range hosts {
 		path := hostPaths[h]
 		if path == "" {

@@ -111,11 +111,10 @@ release link and any required adopter action. Qualification and
 `gzglite release check` must verify the release entry in the tagged commit.
 Record the actual publication status in the release scope.
 
-The commands below show the `v0.1.0` qualification and publication procedure.
-For later releases, reconcile the bundle, runtime and generated version
-surfaces, the publisher helper, and the candidate workflow's tag and asset
-references with the selected version. Verify the resulting candidate against
-the same release record.
+The version in `internal/bundle/payload/bundle.json` drives the generated
+catalogs, publisher helper and candidate workflow. Compare the installed
+identity, both native plugin descriptors, the install instructions and
+manifest with the selected version and exact annotated tag.
 
 Use Go 1.27.5 with `GOWORK=off` and `GOTOOLCHAIN=local`. From the module root
 run `go run ./cmd/gzgl-release generate`. Review and commit the payload
@@ -129,13 +128,18 @@ no x/tools code.
 
 Run [verify.yml](../.github/workflows/verify.yml) on the intended commit.
 Keep the actual CI run and results separate from fixture declarations.
-For rehearsal, use a throwaway clone and its own local annotated v0.1.0
-tag. In a clean tagged checkout with no ignored files, use a new output
-directory outside the checkout. On Linux or macOS run
+For rehearsal, use a throwaway clone. Create an annotated tag from its
+embedded bundle version in that clone only. Use a clean tagged checkout
+with no ignored files and a new output directory outside the checkout.
+On Linux or macOS run
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local
-go run ./cmd/gzgl-release package --tag v0.1.0 --out ../assets
+version=$(go run ./cmd/gzgl-release version)
+tag="v$version"
+git tag -a "$tag" -m "GZ Go Lite $version"
+git checkout --detach "refs/tags/$tag"
+go run ./cmd/gzgl-release package --tag "$tag" --out ../assets
 GZGLITE_TEST_MODULE=1 go test -count=1 -v -run '^TestTaggedModule$' ./cmd/gzgl-release
 ```
 
@@ -150,7 +154,9 @@ a local lookup failure with a fresh cache and missing candidate.
 The source install lacks the archive's injected commit. To exercise a
 checksummed extracted archive in disposable projects, set
 `GZGLITE_TEST_BINARY` to its absolute executable path and run
-`go test -count=1 -v ./internal/qualification`. Set
+`go test -count=1 -v ./internal/qualification`. The v0.1.0 upgrade scenario
+also uses `GZGLITE_TEST_PREVIOUS_BINARY` for the checksummed predecessor
+executable and `GZGLITE_TEST_PREVIOUS_SHA256` for its archive digest. Set
 `GZGLITE_PINNED_FETCH=1` to include the live pinned gz-skills fetch, dual-host
 switch and recovery. Tests without an extracted executable skip these cases.
 The engine test process injects the interruptions. The installed executable
@@ -180,9 +186,10 @@ Inspect the tag contents and compare the object ID to the manifest.
 The empty old value below prevents replacing an existing tag.
 
 ```sh
+tag="v$(go run ./cmd/gzgl-release version)"
 obj=$(git hash-object -t tag -w "$CANDIDATE/tag.object")
 git cat-file tag "$obj"
-git update-ref refs/tags/v0.1.0 "$obj" ""
+git update-ref "refs/tags/$tag" "$obj" ""
 cp -R "$CANDIDATE/assets" dist
 mkdir dist/evidence
 ```
@@ -225,7 +232,7 @@ candidate run, native discovery coverage, and open combinations. Run
 the extracted `gzglite release check --project . --published` and confirm
 the public tag and downloaded bytes. In a fresh environment with empty module cache and
 bin directory run
-`go install github.com/tvproductions/gzglite/cmd/gzglite@v0.1.0`.
+`go install "github.com/tvproductions/gzglite/cmd/gzglite@$tag"`.
 Compare version --json, repository and payload with the manifest. Exercise
 the source install against a disposable project using `--release-ref` with
 the full published commit. Retain that public observation separately.

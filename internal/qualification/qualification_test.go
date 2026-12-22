@@ -5,11 +5,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/tvproductions/gzglite/internal/adoption"
 	"github.com/tvproductions/gzglite/internal/bundle"
@@ -132,13 +134,22 @@ func (f fixture) adopted() {
 			f.Fatal(c.Name)
 		}
 	}
+	incoming, err := fs.ReadFile(p.Files, "managed/"+adoption.InstructionsPath)
+	if err != nil || f.read(adoption.InstructionsPath) != string(incoming) ||
+		!strings.Contains(f.read("AGENTS.md"), "](AGENTS-gzglite.MD)") {
+		f.Fatal("managed instructions missing or different", err)
+	}
 }
 
 func TestInstalledCLI(t *testing.T) {
 	f := project(t)
 	var id bundle.Release
 	p, e := bundle.Embedded()
-	if e != nil || json.Unmarshal([]byte(f.run(0, "version", "--json")), &id) != nil || id.Version != "0.1.0" || len(id.Commit) != 40 || id.PayloadSHA256 != p.Digest || strings.TrimSpace(f.run(0, "version")) != id.Version {
+	if e != nil {
+		t.Fatal(e)
+	}
+	version, e := bundle.Version()
+	if e != nil || json.Unmarshal([]byte(f.run(0, "version", "--json")), &id) != nil || id.Version != version || len(id.Commit) != 40 || id.PayloadSHA256 != p.Digest || strings.TrimSpace(f.run(0, "version")) != id.Version {
 		t.Fatal(id, e)
 	}
 	root, e := filepath.Abs("../..")
@@ -182,7 +193,7 @@ func TestInstalledAdopterScenarios(t *testing.T) {
 			f.put(path, record)
 			f.put("AGENTS.md", "local instructions")
 			f.apply("migrate", "--project", ".", "--host", "codex")
-			if !strings.Contains(f.read(adoption.LockPath), tc.revision) || f.read("AGENTS.md") != "local instructions" {
+			if !strings.Contains(f.read(adoption.LockPath), tc.revision) || !strings.HasPrefix(f.read("AGENTS.md"), "local instructions\n\n") {
 				t.Fatal("migration lost provenance or edits")
 			}
 			f.adopted()
@@ -200,6 +211,14 @@ func TestInstalledAdopterScenarios(t *testing.T) {
 		}
 		p.Digest = strings.Repeat("9", 64)
 		p.Marketplace = "gzglite-0-0-8"
+		readme, e := fs.ReadFile(p.Files, "managed/README.md")
+		if e != nil {
+			t.Fatal(e)
+		}
+		p.Files = fstest.MapFS{
+			"managed/README.md":         {Data: readme},
+			"managed/AGENTS-gzglite.MD": {Data: []byte("prior managed instructions\n")},
+		}
 		old := bundle.Release{Version: "0.0.8", Commit: strings.Repeat("8", 40), Repository: "https://github.com/tvproductions/gzglite", PayloadSHA256: p.Digest}
 		build := func() (change.Plan, error) {
 			return adoption.Configure(tr, old, p, adoption.Selection{Hosts: []string{"codex"}})
@@ -223,7 +242,58 @@ func TestInstalledAdopterScenarios(t *testing.T) {
 			t.Fatal(again)
 		}
 	})
+	t.Run("verifier-gate", verifyGate)
+	t.Run("published-upgrade", verifyPublishedUpgrade)
 	t.Run("Go", checkGo)
 	t.Run("settings", checkSettings)
 	t.Run("vendor", checkVendor)
+}
+
+func verifyPublishedUpgrade(t *testing.T) {
+	f := project(t)
+	old := os.Getenv("GZGLITE_TEST_PREVIOUS_BINARY")
+	digest := os.Getenv("GZGLITE_TEST_PREVIOUS_SHA256")
+	if !filepath.IsAbs(old) || len(digest) != 64 || strings.Trim(digest, "0123456789abcdef") != "" {
+		t.Fatal("provide the checksummed absolute v0.1.0 executable and archive digest")
+	}
+	previous := f
+	previous.exe = old
+	var id bundle.Release
+	if err := json.Unmarshal([]byte(previous.run(0, "version", "--json")), &id); err != nil ||
+		id.Version != "0.1.0" || id.Commit != "4b5f0fe5bbdd0342e852db61c776fe78b065dedd" ||
+		id.PayloadSHA256 != "efd77e962cd095d41d9b9db6df1f62c5eb49875fa075956000f76a12c8c4daf5" {
+		t.Fatal("unexpected predecessor identity", id, err)
+	}
+	t.Logf("published predecessor %s at %s archive sha256 %s", id.Version, id.Commit, digest)
+	f.put("AGENTS.md", "# Orchard\n\nKeep local guidance.\n")
+	f.put(".codex/config.toml", "[orchard]\nsetting = true # keep local setting\n")
+	previous.apply("configure", "--project", ".", "--host", "codex")
+	args := []string{"freshen", "--project", "."}
+	f.put(adoption.InstructionsPath, "unrecorded local fragment\n")
+	if got := f.run(1, args...); !strings.Contains(got, adoption.InstructionsPath) {
+		t.Fatal("missing fragment conflict", got)
+	}
+	if f.read(adoption.InstructionsPath) != "unrecorded local fragment\n" {
+		t.Fatal("conflict overwrote the fragment")
+	}
+	if err := os.Remove(filepath.Join(f.root, adoption.InstructionsPath)); err != nil {
+		t.Fatal(err)
+	}
+	token := f.review(args...)
+	if _, err := os.Stat(filepath.Join(f.root, adoption.InstructionsPath)); !os.IsNotExist(err) {
+		t.Fatal("preview wrote managed instructions", err)
+	}
+	f.put("AGENTS.md", "# Orchard\n\nNew local guidance.\n")
+	f.run(1, append(args, "--apply", "--fingerprint", token)...)
+	f.apply(args...)
+	f.adopted()
+	if !strings.HasPrefix(f.read("AGENTS.md"), "# Orchard\n\nNew local guidance.\n") ||
+		!strings.Contains(f.read(".codex/config.toml"), "setting = true # keep local setting") {
+		t.Fatal("freshen changed adopter guidance or host settings")
+	}
+	f.put(adoption.InstructionsPath, "edited managed fragment\n")
+	if got := f.run(1, args...); !strings.Contains(got, adoption.InstructionsPath) ||
+		f.read(adoption.InstructionsPath) != "edited managed fragment\n" {
+		t.Fatal("freshen did not preserve the edited managed fragment", got)
+	}
 }

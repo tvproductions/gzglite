@@ -204,10 +204,10 @@ func TestFreshenSelectedAndReference(t *testing.T) {
 		t.Fatal(err)
 	}
 	local := filepath.Join(tree.Root, ".claude/settings.local.json")
-	overlay := `{"enabledPlugins":{"gzglite@gzglite-0-1-0":false}}`
+	overlay := `{"enabledPlugins":{"gzglite@` + p.Marketplace + `":false}}`
 	put(t, local, overlay)
 	plan, err := Freshen(tree, r, p, Selection{})
-	if err != nil || !strings.Contains(strings.Join(plan.Findings, " "), "conflicting local enabledPlugins.gzglite@gzglite-0-1-0") {
+	if err != nil || !strings.Contains(strings.Join(plan.Findings, " "), "conflicting local enabledPlugins.gzglite@"+p.Marketplace) {
 		t.Fatal(plan, err)
 	}
 	put(t, filepath.Join(tree.Root, "PROJECT.md"), "Project guide for gzglite-0-0-7")
@@ -336,5 +336,123 @@ func TestFreshenCodexGroupAssignments(t *testing.T) {
 				t.Fatal(string(got))
 			}
 		})
+	}
+}
+
+func TestManagedInstructionsConfigure(t *testing.T) {
+	tree, target, payload := fixture(t)
+	const original = "# Orchard\r\n\r\nLocal rules"
+	const link = "[GZ Go Lite instructions](AGENTS-gzglite.MD)"
+	agents := filepath.Join(tree.Root, "AGENTS.md")
+	fragment := filepath.Join(tree.Root, "AGENTS-gzglite.MD")
+	put(t, agents, original)
+	build := func() (change.Plan, error) {
+		return Configure(tree, target, payload, Selection{Hosts: []string{"codex"}})
+	}
+	plan, err := build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := plan.Fingerprint(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertContents(t, agents, original)
+	if _, err := os.Stat(fragment); !os.IsNotExist(err) {
+		t.Fatal("preview changed fragment path", err)
+	}
+	if _, err := (change.Engine{Tree: tree}).Apply(t.Context(), token, build); err != nil {
+		t.Fatal(err)
+	}
+	assertContents(t, agents, original+"\r\n\r\n"+link+"\r\n")
+	incoming, err := fs.ReadFile(payload.Files, "managed/AGENTS-gzglite.MD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertContents(t, fragment, string(incoming))
+	plan, err = build()
+	if err != nil || len(plan.Changes)+len(plan.Findings) != 0 {
+		t.Fatal(plan, err)
+	}
+}
+
+func TestManagedInstructionsFreshen(t *testing.T) {
+	const path = "AGENTS-gzglite.MD"
+	for _, tc := range []struct{ name, local string }{
+		{name: "missing"},
+		{name: "current", local: "current"},
+		{name: "no managed history", local: "local notes"},
+		{name: "unsafe directory", local: "directory"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tree, target, payload := earlier(t)
+			fragment := filepath.Join(tree.Root, path)
+			agents := filepath.Join(tree.Root, "AGENTS.md")
+			put(t, agents, "Orchard rules\n")
+			incoming, _ := fs.ReadFile(payload.Files, "managed/"+path)
+			switch tc.local {
+			case "current":
+				put(t, fragment, string(incoming))
+			case "directory":
+				if err := os.Mkdir(fragment, 0755); err != nil {
+					t.Fatal(err)
+				}
+			case "local notes":
+				put(t, fragment, tc.local)
+			}
+			build := func() (change.Plan, error) { return Freshen(tree, target, payload, Selection{}) }
+			plan, err := build()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.local == "directory" || tc.local == "local notes" {
+				if len(plan.Changes) != 0 || !strings.Contains(strings.Join(plan.Findings, "\n"), path) {
+					t.Fatal(plan)
+				}
+				assertContents(t, agents, "Orchard rules\n")
+				if tc.local == "local notes" {
+					assertContents(t, fragment, tc.local)
+				}
+				return
+			}
+			for _, c := range plan.Changes {
+				if tc.local == "current" && c.Path == path {
+					t.Fatal("already current fragment was scheduled for replacement")
+				}
+			}
+			token, err := plan.Fingerprint(tree)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, changed := range []string{agents, fragment} {
+				put(t, changed, "changed after preview")
+				if _, err := (change.Engine{Tree: tree}).Apply(t.Context(), token, build); err == nil {
+					t.Fatalf("accepted stale %s", changed)
+				}
+				switch {
+				case changed == agents:
+					put(t, changed, "Orchard rules\n")
+				case tc.local == "current":
+					put(t, changed, string(incoming))
+				default:
+					if err := os.Remove(changed); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			if _, err := (change.Engine{Tree: tree}).Apply(t.Context(), token, build); err != nil {
+				t.Fatal(err)
+			}
+			assertContents(t, fragment, string(incoming))
+			assertContents(t, agents, "Orchard rules\n\n[GZ Go Lite instructions](AGENTS-gzglite.MD)\n")
+		})
+	}
+}
+
+func assertContents(t *testing.T, file, want string) {
+	t.Helper()
+	got, err := os.ReadFile(file)
+	if err != nil || string(got) != want {
+		t.Fatalf("%s = %q, want %q (%v)", file, got, want, err)
 	}
 }

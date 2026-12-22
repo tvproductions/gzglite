@@ -21,7 +21,7 @@ type member struct {
 	data []byte
 }
 
-func notices() ([]member, error) {
+func notices(version string) ([]member, error) {
 	files := []member{}
 	goLicense := filepath.Join(runtime.GOROOT(), "LICENSE")
 	if _, err := os.Stat(goLicense); os.IsNotExist(err) && filepath.Base(runtime.GOROOT()) == "libexec" {
@@ -38,6 +38,9 @@ func notices() ([]member, error) {
 		data, e := os.ReadFile(src.path)
 		if e != nil {
 			return nil, e
+		}
+		if src.name == "README.md" {
+			data = bytes.ReplaceAll(data, []byte("{{VERSION}}"), []byte(version))
 		}
 		files = append(files, member{src.name, data})
 	}
@@ -86,7 +89,7 @@ func archive(windows bool, bin []byte, docs []member) ([]byte, error) {
 }
 
 func writeAssets(out string, m release.Manifest, build func(string) ([]byte, error)) error {
-	docs, e := notices()
+	docs, e := notices(m.Version)
 	if e != nil {
 		return e
 	}
@@ -94,6 +97,7 @@ func writeAssets(out string, m release.Manifest, build func(string) ([]byte, err
 	if e != nil {
 		return e
 	}
+	notes = bytes.ReplaceAll(notes, []byte("{{VERSION}}"), []byte(m.Version))
 	if e = os.Mkdir(out, 0755); e != nil {
 		return e
 	}

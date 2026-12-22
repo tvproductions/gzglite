@@ -12,9 +12,15 @@ import (
 	"testing"
 
 	"github.com/tvproductions/gzglite/internal/bundle"
+	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
 func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
+	version, err := bundle.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tag := "v" + version
 	root := t.TempDir()
 	git := func(args ...string) string {
 		cmd := exec.Command("git", args...)
@@ -51,14 +57,15 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 	}
 	write(bundle.ManifestPath, manifest)
 	write("go.mod", []byte("module github.com/tvproductions/gzglite\n\ngo 1.27.5\n"))
+	write("CHANGELOG.md", []byte("## "+version+" - 2026-12-22\n- Test candidate\n"))
 	git("add", ".")
 	git("commit", "-qm", "candidate")
-	git("tag", "-a", "v0.1.0", "-m", "candidate")
+	git("tag", "-a", tag, "-m", "candidate")
 	payload, err := bundle.Embedded()
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := Manifest{Version: "0.1.0", Tag: "v0.1.0", TagObject: git("rev-parse", "v0.1.0"), Commit: git("rev-parse", "HEAD"), GoPatch: "1.27.5", PayloadSHA256: payload.Digest, HistorySHA256: payload.HistorySHA256}
+	m := Manifest{Version: version, Tag: tag, TagObject: git("rev-parse", tag), Commit: git("rev-parse", "HEAD"), GoPatch: "1.27.5", PayloadSHA256: payload.Digest, HistorySHA256: payload.HistorySHA256}
 	build := bundle.Release{Version: m.Version, Repository: "https://github.com/tvproductions/gzglite", Commit: m.Commit, PayloadSHA256: m.PayloadSHA256}
 	if err := os.Mkdir(filepath.Join(root, "dist"), 0755); err != nil {
 		t.Fatal(err)
@@ -78,9 +85,9 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, target := range []string{"darwin/arm64", "linux/amd64", "windows/amd64"} {
-		name := "gzglite_0.1.0_" + strings.ReplaceAll(target, "/", "_") + ".tar.gz"
+		name := "gzglite_" + version + "_" + strings.ReplaceAll(target, "/", "_") + ".tar.gz"
 		if target == "windows/amd64" {
-			name = "gzglite_0.1.0_windows_amd64.zip"
+			name = "gzglite_" + version + "_windows_amd64.zip"
 		}
 		data := []byte("example-" + target)
 		put(name, data)
@@ -117,9 +124,9 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 	reader := func(_ context.Context, path string) ([]byte, error) {
 		calls++
 		switch path {
-		case "https://api.github.com/repos/tvproductions/gzglite/git/ref/tags/v0.1.0":
+		case "https://api.github.com/repos/tvproductions/gzglite/git/ref/tags/" + tag:
 			return encode(map[string]any{"object": map[string]string{"type": "tag", "sha": m.TagObject}}), nil
-		case "https://api.github.com/repos/tvproductions/gzglite/releases/tags/v0.1.0":
+		case "https://api.github.com/repos/tvproductions/gzglite/releases/tags/" + tag:
 			var assets []map[string]string
 			for name := range public {
 				assets = append(assets, map[string]string{"name": name})
@@ -127,7 +134,7 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 			return encode(map[string]any{"tag_name": m.Tag, "assets": assets}), nil
 		}
 		for name, data := range public {
-			if path == "https://github.com/tvproductions/gzglite/releases/download/v0.1.0/"+name {
+			if path == "https://github.com/tvproductions/gzglite/releases/download/"+tag+"/"+name {
 				return data, nil
 			}
 		}
@@ -166,7 +173,7 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 	public["SHA256SUMS"] = []byte(sums)
 	m.TagObject = strings.Repeat("3", 40)
 	expect("public tag")
-	m.TagObject = git("rev-parse", "v0.1.0")
+	m.TagObject = git("rev-parse", tag)
 	original := rows[1]
 	rows[1].Environment.Runner = "ubuntu-24.04"
 	write("dist/qualification.json", encode(rows))
@@ -207,8 +214,8 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 	build.Commit = strings.Repeat("1", 40)
 	expect("build")
 	build.Commit = m.Commit
-	git("tag", "-f", "-a", "v0.1.0", "-m", "replacement")
-	m.TagObject = git("rev-parse", "v0.1.0")
+	git("tag", "-f", "-a", tag, "-m", "replacement")
+	m.TagObject = git("rev-parse", tag)
 	put("release-manifest.json", encode(m))
 	sums = archiveSums
 	for _, name := range []string{"release-manifest.json", "release-notes.md"} {
@@ -216,7 +223,7 @@ func TestReleaseRejectsUnqualifiedOrMismatchedAssets(t *testing.T) {
 	}
 	put("SHA256SUMS", []byte(sums))
 	expect("qualification")
-	git("tag", "-f", "v0.1.0")
+	git("tag", "-f", tag)
 	expect("tag")
 }
 
@@ -271,5 +278,53 @@ func TestReleaseEvidenceStaysInPrivateDirectory(t *testing.T) {
 		if row.retained(dir) {
 			t.Error("accepted evidence symlink")
 		}
+	}
+}
+
+func TestCandidateTaggedChangelog(t *testing.T) {
+	for _, tc := range []struct {
+		name, text string
+		valid      bool
+	}{
+		{"dated", "## 0.2.0 - 2026-12-22\n\n- Verify installed Go tests.\n", true},
+		{"crlf", "## 0.2.0 - 2026-12-22\r\n\r\n- Verify installed Go tests.\r\n", true},
+		{"missing", "", false},
+		{"undated", "## 0.2.0\n- New verifier\n", false},
+		{"wrong version", "## 0.1.0 - 2026-12-22\n- New verifier\n", false},
+		{"invalid date", "## 0.2.0 - 2026-02-29\n- New verifier\n", false},
+		{"duplicate", "## 0.2.0 - 2026-12-22\nFirst\n## 0.2.0 - 2026-12-23\nSecond\n", false},
+		{"fenced", "```markdown\n## 0.2.0 - 2026-12-22\n- Example\n```\n", false},
+		{"empty release", "## 0.2.0 - 2026-12-22\n\n### Added\n", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := checkChangelog([]byte(tc.text), "0.2.0"); (err == nil) != tc.valid {
+				t.Fatalf("changelog guard returned %v", err)
+			}
+		})
+	}
+	root := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-c", "user.name=Example", "-c", "user.email=test@example.invalid", "-c", "commit.gpgSign=false"}, args...)...)
+		cmd.Dir = root
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatal(err, string(out))
+		}
+	}
+	git("init", "-q")
+	git("commit", "--allow-empty", "-qm", "candidate with missing changelog")
+	git("-c", "tag.gpgSign=false", "tag", "-a", "v0.2.0", "-m", "fixture")
+	tree, err := worktree.Open(t.Context(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "CHANGELOG.md"), []byte("## 0.2.0 - 2026-12-22\n- Owned test gate\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckTaggedChangelog(t.Context(), tree, "0.2.0"); err == nil {
+		t.Fatal("a worktree changelog rescued the candidate tag")
+	}
+	if err := CheckTaggedChangelog(t.Context(), tree, "0.1.0"); err != nil {
+		t.Fatal("historical version predates the required entry", err)
 	}
 }

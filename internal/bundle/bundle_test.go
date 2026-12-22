@@ -101,7 +101,7 @@ func TestNativeCatalogs(t *testing.T) {
 		if err := json.Unmarshal(data, &catalog); err != nil {
 			t.Fatal(err)
 		}
-		if catalog.Name != "gzglite-0-1-0" || len(catalog.Plugins) != 4 {
+		if catalog.Name != "gzglite-"+strings.ReplaceAll(bundleVersion(t), ".", "-") || len(catalog.Plugins) != 4 {
 			t.Fatalf("%s marketplace = %q; plugins = %v", path, catalog.Name, catalog.Plugins)
 		}
 		revisions := map[string]string{
@@ -154,7 +154,7 @@ func TestNativeCatalogs(t *testing.T) {
 		if err := json.Unmarshal(data, &descriptor); err != nil {
 			t.Fatal(err)
 		}
-		if descriptor.Name != "gzglite" || descriptor.Version != "0.1.0" {
+		if descriptor.Name != "gzglite" || descriptor.Version != bundleVersion(t) {
 			t.Fatalf("%s descriptor = %+v", path, descriptor)
 		}
 		skillDir := descriptor.Skills
@@ -179,7 +179,7 @@ func checkGenerated(t *testing.T, path string, data []byte) {
 }
 
 func TestSourceReleaseRef(t *testing.T) {
-	release, err := buildIdentity("v0.1.0", "", "")
+	release, err := buildIdentity("v"+bundleVersion(t), "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,7 @@ func TestSourceReleaseRef(t *testing.T) {
 				}
 				return
 			}
-			want := Release{Version: "0.1.0", Repository: "https://github.com/tvproductions/gzglite", Commit: commit, PayloadSHA256: release.PayloadSHA256}
+			want := Release{Version: bundleVersion(t), Repository: "https://github.com/tvproductions/gzglite", Commit: commit, PayloadSHA256: release.PayloadSHA256}
 			if err != nil || got != want {
 				t.Fatalf("resolution = %+v, %v, want %+v", got, err, want)
 			}
@@ -238,12 +238,12 @@ func TestSourceReleaseRef(t *testing.T) {
 
 	t.Run("archive build", func(t *testing.T) {
 		commit := strings.Repeat("a", 40)
-		archive, err := buildIdentity("(devel)", "v0.1.0", commit)
+		archive, err := buildIdentity("(devel)", "v"+bundleVersion(t), commit)
 		if err != nil {
 			t.Fatal(err)
 		}
 		got, err := resolveRelease(t.Context(), archive, "", t.TempDir())
-		if err != nil || got.Commit != commit || got.Version != "0.1.0" || got.PayloadSHA256 != release.PayloadSHA256 {
+		if err != nil || got.Commit != commit || got.Version != bundleVersion(t) || got.PayloadSHA256 != release.PayloadSHA256 {
 			t.Fatalf("archive resolution = %+v, %v", got, err)
 		}
 		if got, err := resolveRelease(t.Context(), archive, strings.Repeat("b", 40), t.TempDir()); err == nil {
@@ -278,9 +278,18 @@ func tagFixture(t *testing.T, repository string, manifest []byte, lightweight bo
 	git("add", "--", ManifestPath)
 	git("commit", "-qm", "Invented release payload")
 	if lightweight {
-		git("tag", "v0.1.0")
+		git("tag", "v"+bundleVersion(t))
 	} else {
-		git("tag", "-a", "v0.1.0", "-m", "Invented release")
+		git("tag", "-a", "v"+bundleVersion(t), "-m", "Invented release")
 	}
 	return git("rev-parse", "HEAD")
+}
+
+func bundleVersion(t *testing.T) string {
+	t.Helper()
+	version, err := Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return version
 }

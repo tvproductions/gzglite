@@ -35,6 +35,10 @@ func Check(root string) ([]Finding, error) {
 	if err != nil {
 		return nil, err
 	}
+	version, err := bundle.Version()
+	if err != nil {
+		return nil, err
+	}
 	out := []Finding{}
 	add := func(check, file, message string) { out = append(out, Finding{check, file, message}) }
 	read := func(file string) []byte {
@@ -129,7 +133,7 @@ func Check(root string) ([]Finding, error) {
 	if !ok || !valid || strings.Contains(description, "\n") || strings.TrimSpace(description) == "" {
 		add("invocation", skill, "expected gzgl-update with a description and default Claude invocation")
 	}
-	for _, ref := range []string{"[GZ Go Lite releases](https://github.com/tvproductions/gzglite/releases)", "github.com/tvproductions/gzglite/cmd/gzglite@v0.1.0", "gzglite status", "gzglite configure", "gzglite freshen", "gzglite migrate", "gzglite verify"} {
+	for _, ref := range []string{"[GZ Go Lite releases](https://github.com/tvproductions/gzglite/releases)", "`go install github.com/tvproductions/gzglite/cmd/gzglite@v" + version + "`", "gzglite status", "gzglite configure", "gzglite freshen", "gzglite migrate", "gzglite verify"} {
 		if !strings.Contains(guide, ref) {
 			add("reference", skill, "missing update guidance for "+ref)
 		}

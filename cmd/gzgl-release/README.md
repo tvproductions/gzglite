@@ -1,4 +1,4 @@
-# Install GZ Go Lite 0.1.0
+# Install GZ Go Lite {{VERSION}}
 
 Use Git and Go 1.27.5. Compare your archive's SHA-256 with the trusted
 SHA256SUMS entry before extraction. Use Get-FileHash in PowerShell,

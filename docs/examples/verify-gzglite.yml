@@ -1,0 +1,39 @@
+name: Verify Go project
+on: [push, pull_request]
+permissions:
+  contents: read
+env:
+  GOTOOLCHAIN: local
+  GOWORK: 'off'
+  GZGLITE_VERSION: '0.2.0'
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+      - name: Install the pinned verifier
+        shell: bash
+        env:
+          ARCHIVE_SHA256: ${{ vars.GZGLITE_ARCHIVE_SHA256 }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = linux/amd64
+          archive="gzglite_${GZGLITE_VERSION}_linux_amd64.tar.gz"
+          install_dir=$(mktemp -d "$RUNNER_TEMP/gzglite.XXXXXX")
+          curl --fail --silent --show-error --location \
+            "https://github.com/tvproductions/gzglite/releases/download/v$GZGLITE_VERSION/$archive" \
+            --output "$install_dir/$archive"
+          (cd "$install_dir" && printf '%s  %s\n' "$ARCHIVE_SHA256" "$archive" | sha256sum --check)
+          tar -xzf "$install_dir/$archive" -C "$install_dir" gzglite
+          "$install_dir/gzglite" version --json | tee "$install_dir/version.json"
+          jq -e --arg version "$GZGLITE_VERSION" '.version == $version and .repository == "https://github.com/tvproductions/gzglite"' "$install_dir/version.json"
+          echo "$install_dir" >> "$GITHUB_PATH"
+      - name: Verify the adopter checkout
+        shell: bash
+        run: gzglite verify --project .

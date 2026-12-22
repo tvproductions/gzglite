@@ -23,6 +23,10 @@ func TestTaggedModule(t *testing.T) {
 		t.Skip("requires isolated tagged checkout on Linux or macOS")
 	}
 	t.Chdir("../..")
+	version, e := bundle.Version()
+	if e != nil {
+		t.Fatal(e)
+	}
 	m, e := candidate("v" + version)
 	if e != nil {
 		t.Fatal(e)
@@ -110,6 +114,10 @@ func TestMissingCandidateFailsLocally(t *testing.T) {
 	t.Setenv("GONOPROXY", "*")
 	t.Setenv("GOVCS", "*:off")
 	t.Setenv("GOPROXY", "direct")
+	version, err := bundle.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
 	missing := filepath.Join(root, "missing")
 	out, err := installCandidate(root, missing, "v"+version)
 	if err == nil || !strings.Contains(string(out), "missing") || !strings.Contains(string(out), "v"+version+".info") {

@@ -44,6 +44,7 @@ passing owned test after authored Go source is tracked, and managed
 `AGENTS-gzglite.MD` delivery with reviewed updates and conflict refusal.
 Qualify new and existing adopters and rerun affected legacy migration cases.
 [v0.2.0 scope and evidence](docs/superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md) ·
+[Implementation plan](docs/superpowers/plans/2026-12-22-gzglite-0.2.0-implementation.md) ·
 [Published verifier workflow](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/adoption-workflow.md#configure-the-adopter-verifier)
 
 ### GZGL-02 — Close published native discovery gaps

@@ -11,6 +11,8 @@ jobs:
     uses: ./.github/workflows/verify.yml
   package:
     needs: verify
+    outputs:
+      tag: ${{ steps.package.outputs.tag }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -20,13 +22,17 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version: '1.27.5'
-      - shell: bash
+      - id: package
+        shell: bash
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git -c user.name=Candidate -c user.email=candidate@example.invalid tag -a v0.1.0 -m "GZ Go Lite 0.1.0"
-          git checkout --detach refs/tags/v0.1.0
-          go run ./cmd/gzgl-release package --tag v0.1.0 --out "$RUNNER_TEMP/assets"
-          git cat-file tag refs/tags/v0.1.0 > "$RUNNER_TEMP/tag.object"
+          version=$(go run ./cmd/gzgl-release version)
+          tag="v$version"
+          git -c user.name=Candidate -c user.email=candidate@example.invalid tag -a "$tag" -m "GZ Go Lite $version"
+          git checkout --detach "refs/tags/$tag"
+          go run ./cmd/gzgl-release package --tag "$tag" --out "$RUNNER_TEMP/assets"
+          git cat-file tag "refs/tags/$tag" > "$RUNNER_TEMP/tag.object"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           GZGLITE_TEST_MODULE=1 go test -mod=readonly -v -count=1 -run '^TestTaggedModule$' ./cmd/gzgl-release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -44,6 +50,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       MATRIX_RUNNER: ${{ matrix.runner }}
+      CANDIDATE_TAG: ${{ needs.package.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -64,7 +71,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           export GZGLITE_CANDIDATE="$RUNNER_TEMP/candidate/assets"
           obj=$(git hash-object -t tag -w "$RUNNER_TEMP/candidate/tag.object")
-          git update-ref refs/tags/v0.1.0 "$obj" ""
+          git update-ref "refs/tags/$CANDIDATE_TAG" "$obj" ""
           if [ "$RUNNER_OS" = macOS ]; then
             OBSERVED_OS=$(sw_vers -productVersion)
           else
@@ -81,7 +88,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $env:GZGLITE_CANDIDATE = "$env:RUNNER_TEMP/candidate/assets"
           $obj = git hash-object -t tag -w "$env:RUNNER_TEMP/candidate/tag.object"
-          git update-ref refs/tags/v0.1.0 $obj "0000000000000000000000000000000000000000"
+          git update-ref "refs/tags/$env:CANDIDATE_TAG" $obj "0000000000000000000000000000000000000000"
           $env:OBSERVED_OS = [Environment]::OSVersion.VersionString
           $env:OBSERVED_SHELL = 'pwsh'
           $env:OBSERVED_VERSION = $PSVersionTable.PSVersion.ToString()
@@ -92,7 +99,9 @@ jobs:
           if-no-files-found: error
           path: ${{ runner.temp }}/candidate/observations
   release-check:
-    needs: exercise
+    needs: [package, exercise]
+    env:
+      CANDIDATE_TAG: ${{ needs.package.outputs.tag }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -112,7 +121,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           candidate="$RUNNER_TEMP/candidate"
           obj=$(git hash-object -t tag -w "$candidate/tag.object")
-          git update-ref refs/tags/v0.1.0 "$obj" ""
+          git update-ref "refs/tags/$CANDIDATE_TAG" "$obj" ""
           cp -R "$candidate/assets" dist
           mkdir dist/evidence "$RUNNER_TEMP/extracted"
           rows=()
@@ -123,5 +132,7 @@ jobs:
           done
           jq -s add "${rows[@]}" > dist/qualification.json
           (cd dist && sha256sum -c SHA256SUMS)
-          tar -xzf dist/gzglite_0.1.0_linux_amd64.tar.gz -C "$RUNNER_TEMP/extracted" gzglite
+          archive="gzglite_${CANDIDATE_TAG#v}_linux_amd64.tar.gz"
+          jq -e --arg tag "$CANDIDATE_TAG" --arg file "$archive" '.tag == $tag and ([.assets[] | select(.target == "linux/amd64" and .filename == $file)] | length == 1)' dist/release-manifest.json
+          tar -xzf "dist/$archive" -C "$RUNNER_TEMP/extracted" gzglite
           "$RUNNER_TEMP/extracted/gzglite" release check --project "$GITHUB_WORKSPACE"

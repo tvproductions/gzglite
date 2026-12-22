@@ -21,14 +21,13 @@ import (
 	"github.com/tvproductions/gzglite/internal/catalog"
 	"github.com/tvproductions/gzglite/internal/worktree"
 	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/semver"
 )
 
 const (
 	module     = "github.com/tvproductions/gzglite"
 	repository = "https://" + module
 	api        = "https://api.github.com/repos/tvproductions/gzglite"
-	version    = "0.1.0"
-	tag        = "v" + version
 	patch      = "1.27.5"
 )
 
@@ -151,11 +150,18 @@ func check(ctx context.Context, root string, build bundle.Release, read publicRe
 	if origin != repository && origin != "git@github.com:tvproductions/gzglite" {
 		add("publisher origin must identify " + repository)
 	}
+	version, err := bundle.Version()
+	if err != nil {
+		return report, err
+	}
+	tag := "v" + version
 	commit := git("rev-parse", "--verify", "HEAD")
 	ref := "refs/tags/" + tag
 	object := git("rev-parse", "--verify", ref+"^{tag}")
 	if len(commit) != 40 || len(object) != 40 || !strings.HasPrefix(git("cat-file", "tag", ref), "object "+commit+"\ntype commit\ntag "+tag+"\n") {
 		add("expected annotated tag " + tag + " directly targeting HEAD")
+	} else if err := CheckTaggedChangelog(ctx, tree, version); err != nil {
+		add(err.Error())
 	}
 	mod, err := modfile.Parse("go.mod", []byte(git("show", "HEAD:go.mod")), nil)
 	if err != nil || mod.Module == nil || mod.Module.Mod.Path != module || mod.Go == nil || mod.Go.Version != patch {
@@ -222,6 +228,63 @@ func check(ctx context.Context, root string, build bundle.Release, read publicRe
 	return checkDist(ctx, tree.Root, report, expected, object, payload.HistorySHA256, read)
 }
 
+// CheckTaggedChangelog reads the committed changelog after the caller has
+// verified that the annotated release tag targets HEAD directly.
+func CheckTaggedChangelog(ctx context.Context, tree worktree.Tree, version string) error {
+	// The published v0.1.0 tag predates the dated changelog gate.
+	if semver.Compare("v"+version, "v0.2.0") < 0 {
+		return nil
+	}
+	data, err := tree.ReadGit(ctx, "cat-file", "blob", "HEAD:CHANGELOG.md")
+	if err != nil {
+		return fmt.Errorf("tagged v%s requires CHANGELOG.md: %w", version, err)
+	}
+	return checkChangelog(data, version)
+}
+
+func checkChangelog(data []byte, version string) error {
+	var fence string
+	var current, content bool
+	count := 0
+	for raw := range strings.SplitSeq(string(data), "\n") {
+		line := strings.TrimRight(raw, " \t\r")
+		fenced := strings.TrimLeft(line, " ")
+		if fence != "" {
+			if rest, ok := strings.CutPrefix(fenced, fence); len(line)-len(fenced) <= 3 && ok && strings.TrimSpace(strings.TrimLeft(rest, fence[:1])) == "" {
+				fence = ""
+			}
+			continue
+		}
+		if len(line)-len(fenced) <= 3 {
+			if strings.HasPrefix(fenced, "```") || strings.HasPrefix(fenced, "~~~") {
+				length := len(fenced) - len(strings.TrimLeft(fenced, fenced[:1]))
+				fence = fenced[:length]
+				continue
+			}
+		}
+		if heading, ok := strings.CutPrefix(line, "## "); ok {
+			fields := strings.Fields(heading)
+			current = len(fields) > 0 && fields[0] == version
+			if !current {
+				continue
+			}
+			count++
+			if len(fields) != 3 || fields[1] != "-" {
+				return fmt.Errorf("CHANGELOG.md entry for %s must be dated YYYY-MM-DD", version)
+			}
+			if _, err := time.Parse(time.DateOnly, fields[2]); err != nil {
+				return fmt.Errorf("CHANGELOG.md entry for %s has an invalid date", version)
+			}
+		} else if current && line != "" && !strings.HasPrefix(line, "#") {
+			content = true
+		}
+	}
+	if count != 1 || !content {
+		return fmt.Errorf("CHANGELOG.md must contain one dated release entry with content for %s", version)
+	}
+	return nil
+}
+
 func checkDist(ctx context.Context, root string, report Report, expected bundle.Release, object, history string, read publicReader) (Report, error) {
 	add := func(msg string) { report.Findings = append(report.Findings, msg) }
 	dir, err := os.OpenRoot(root)
@@ -250,7 +313,7 @@ func checkDist(ctx context.Context, root string, report Report, expected bundle.
 		add("missing or invalid dist/release-manifest.json")
 		return report, nil
 	}
-	if m.Commit != expected.Commit || m.Tag != tag || m.TagObject != object || m.Version != version ||
+	if m.Commit != expected.Commit || m.Tag != "v"+expected.Version || m.TagObject != object || m.Version != expected.Version ||
 		m.GoPatch != patch || m.PayloadSHA256 != expected.PayloadSHA256 || m.HistorySHA256 != history {
 		add("release manifest does not match the annotated tag, Go patch or embedded history and payload")
 	}
@@ -268,7 +331,7 @@ func checkDist(ctx context.Context, root string, report Report, expected bundle.
 		if target == "windows/amd64" {
 			suffix = ".zip"
 		}
-		name := "gzglite_" + version + "_" + strings.ReplaceAll(target, "/", "_") + suffix
+		name := "gzglite_" + expected.Version + "_" + strings.ReplaceAll(target, "/", "_") + suffix
 		data := load(name)
 		asset := Asset{name, target, fmt.Sprintf("%x", sha256.Sum256(data))}
 		if len(data) == 0 || !slices.Contains(m.Assets, asset) {
@@ -304,7 +367,7 @@ func checkDist(ctx context.Context, root string, report Report, expected bundle.
 		}
 	}
 	if read != nil && len(report.Findings) == 0 {
-		if err := verifyPublic(ctx, read, object, files); err != nil {
+		if err := verifyPublic(ctx, read, "v"+expected.Version, object, files); err != nil {
 			add("published verification: " + err.Error())
 		} else {
 			report.Published = true
@@ -319,7 +382,7 @@ func decode(data []byte, v any) bool {
 	return d.Decode(v) == nil && d.Decode(new(any)) == io.EOF
 }
 
-func verifyPublic(ctx context.Context, read publicReader, object string, files map[string][]byte) error {
+func verifyPublic(ctx context.Context, read publicReader, tag, object string, files map[string][]byte) error {
 	var ref struct{ Object struct{ Type, SHA string } }
 	data, err := read(ctx, api+"/git/ref/tags/"+tag)
 	if err != nil {

@@ -335,7 +335,7 @@ func Migrate(tree worktree.Tree, target bundle.Release, payload bundle.Payload, 
 	retired := map[string]bool{}
 	for _, h := range s.Hosts {
 		for _, path := range m.managed[h] {
-			if strings.Contains(path, ":") || strings.HasPrefix(path, dir+"/") || retired[path] {
+			if strings.Contains(path, ":") || strings.HasPrefix(path, dir+"/") || retired[path] || strings.EqualFold(path, agentsPath) || strings.EqualFold(path, InstructionsPath) {
 				continue
 			}
 			retired[path] = true

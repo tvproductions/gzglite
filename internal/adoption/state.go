@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 
+	"golang.org/x/mod/semver"
+
 	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/change"
 	"github.com/tvproductions/gzglite/internal/vendor"
@@ -109,6 +111,10 @@ func checkLockFields(data []byte) error {
 	return nil
 }
 
+func requiresInstructions(version string) bool {
+	return semver.Compare("v"+version, "v0.2.0") >= 0
+}
+
 func DecodeLock(data []byte) (Lock, error) {
 	var l Lock
 	if err := validateJSON(data); err != nil {
@@ -155,7 +161,7 @@ func DecodeLock(data []byte) (Lock, error) {
 			}
 		}
 	}
-	expected := map[string]bool{ReadmePath: true}
+	expected := map[string]bool{ReadmePath: true, InstructionsPath: true}
 	for _, h := range l.Hosts {
 		p := hostPaths[h]
 		if p == "" || expected[p] {
@@ -168,13 +174,16 @@ func DecodeLock(data []byte) (Lock, error) {
 			return l, fmt.Errorf("unexpected managed path %q", m.Path)
 		}
 		delete(expected, m.Path)
-		if m.Path == ReadmePath {
+		if m.Path == ReadmePath || m.Path == InstructionsPath {
 			if !digest(m.SHA256, 64) || len(m.Keys) != 0 {
-				return l, fmt.Errorf("invalid README baseline")
+				return l, fmt.Errorf("invalid managed file baseline for %s", m.Path)
 			}
 		} else if host := hostForPath(m.Path); m.SHA256 != "" || !reflect.DeepEqual(m.Keys, nativeKeys(host, l.Release, p)) {
 			return l, fmt.Errorf("invalid native baseline")
 		}
+	}
+	if !requiresInstructions(l.Release.Version) {
+		delete(expected, InstructionsPath)
 	}
 	if len(expected) != 0 {
 		return l, fmt.Errorf("missing managed paths")
@@ -290,12 +299,21 @@ func readStatus(e change.Engine, r Report, limit int64) (Report, error) {
 			return r, err
 		}
 		matches := current.Kind == "file"
-		if matches && m.Path == ReadmePath {
+		if matches && (m.Path == ReadmePath || m.Path == InstructionsPath) {
 			matches = current.Identity().SHA256 == m.SHA256
 		} else if matches {
 			host := hostForPath(m.Path)
 			after, err := patchNative(host, current.Data, false, m.Keys)
 			matches = err == nil && bytes.Equal(after, current.Data)
+		}
+		if m.Path == InstructionsPath {
+			agents, err := capture(tree, agentsPath)
+			if err != nil {
+				return r, err
+			}
+			if agents.Kind != "file" || !hasInstructionsLink(agents.Data) {
+				r.Findings = append(r.Findings, agentsPath)
+			}
 		}
 		if !matches {
 			r.Findings = append(r.Findings, m.Path)

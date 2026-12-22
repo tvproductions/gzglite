@@ -12,15 +12,22 @@ import (
 	"runtime"
 	"strings"
 
+	"context"
 	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/catalog"
 	"github.com/tvproductions/gzglite/internal/release"
+	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
-const version = "0.1.0"
 const patch = "1.27.5"
 
 func main() {
+	version, err := bundle.Version()
+	check(err)
+	if len(os.Args) == 2 && os.Args[1] == "version" {
+		fmt.Println(version)
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "generate" {
 		check(generate(true))
 		return
@@ -35,7 +42,7 @@ func main() {
 			return
 		}
 	}
-	fmt.Fprintln(os.Stderr, "usage: gzgl-release generate | package --tag v"+version+" --out DIR")
+	fmt.Fprintln(os.Stderr, "usage: gzgl-release version | generate | package --tag v"+version+" --out DIR")
 	os.Exit(2)
 }
 func check(err error) {
@@ -85,6 +92,10 @@ func git(args ...string) (string, error) {
 
 func candidate(tag string) (release.Manifest, error) {
 	var m release.Manifest
+	version, err := bundle.Version()
+	if err != nil {
+		return m, err
+	}
 	if runtime.Version() != "go"+patch || os.Getenv("GOTOOLCHAIN") != "local" || os.Getenv("GOWORK") != "off" {
 		return m, errors.New("require Go " + patch + ", GOTOOLCHAIN=local and GOWORK=off")
 	}
@@ -103,6 +114,14 @@ func candidate(tag string) (release.Manifest, error) {
 	body, e := git("cat-file", "tag", obj)
 	if e != nil || tag != "v"+version || !strings.HasPrefix(body, "object "+head+"\ntype commit\ntag "+tag+"\n") {
 		return m, errors.New("annotated release tag must point directly to HEAD")
+	}
+	ctx := context.Background()
+	tree, err := worktree.Open(ctx, ".")
+	if err != nil {
+		return m, err
+	}
+	if err := release.CheckTaggedChangelog(ctx, tree, version); err != nil {
+		return m, err
 	}
 	if e = generate(false); e != nil {
 		return m, e

@@ -59,8 +59,11 @@ name = "orchard" # retain spelling
 					t.Error("legacy extra leaked", e)
 				}
 			}
-			if got, err := os.ReadFile(guidance); err != nil || string(got) != "See .skills-first/" {
+			if got, err := os.ReadFile(guidance); err != nil || string(got) != "See .skills-first/\n\n"+instructionsLink+"\n" {
 				t.Fatal(string(got), err)
+			}
+			if content, err := os.ReadFile(filepath.Join(tree.Root, InstructionsPath)); err != nil || len(content) == 0 {
+				t.Fatal("missing managed instructions", err)
 			}
 			skillData, err := os.ReadFile(skill)
 			if tc.repo == "gz-skills-first-starter" {
@@ -236,7 +239,7 @@ name = 'orchard' # keep this comment
 func TestMigrationReviewedScopes(t *testing.T) {
 	for _, tc := range []struct{ name, path, contents, host string }{
 		{"active legacy overlay", ".claude/settings.local.json", `{"enabledPlugins":{"superpowers@skills-first-starter":true}}`, "claude"},
-		{"target override", ".claude/settings.local.json", `{"enabledPlugins":{"superpowers@gzglite-0-1-0":false}}`, "claude"},
+		{"target override", ".claude/settings.local.json", `{"enabledPlugins":{"superpowers@TARGET_CATALOG":false}}`, "claude"},
 		{"old catalog project field", ".claude/settings.json", `{"extraKnownMarketplaces":{"skills-first-starter":{"source":{"source":"git","url":"https://github.com/tvproductions/skills-first-starter.git","ref":"88928b2c6c663e37f739c80376dae42b5d8e5b4e"},"project":"keep"}}}`, "claude"},
 		{"codex skill", ".codex/skills/gzs-orchard/SKILL.md", "---\nname: gzs-orchard\n---\n", "codex"},
 		{"renamed skill", ".agents/skills/orchard/SKILL.md", "---\nname: gzs-original\n---\n", "codex"},
@@ -247,7 +250,8 @@ func TestMigrationReviewedScopes(t *testing.T) {
 			tree, r, p := fixture(t)
 			put(t, filepath.Join(tree.Root, ".skills-first/bundle.lock.json"), orchardLock)
 			path := filepath.Join(tree.Root, tc.path)
-			put(t, path, tc.contents)
+			contents := strings.ReplaceAll(tc.contents, "TARGET_CATALOG", p.Marketplace)
+			put(t, path, contents)
 			plan, err := Migrate(tree, r, p, Selection{Hosts: []string{tc.host}})
 			if err != nil {
 				t.Fatal(err)
@@ -257,7 +261,7 @@ func TestMigrationReviewedScopes(t *testing.T) {
 				t.Fatal(result.Status, result.Findings, err)
 			}
 			data, err := os.ReadFile(path)
-			if err != nil || string(data) != tc.contents {
+			if err != nil || string(data) != contents {
 				t.Fatal(err)
 			}
 			if _, err := os.Stat(filepath.Join(tree.Root, ".gzglite")); !os.IsNotExist(err) {
@@ -314,7 +318,7 @@ func TestMigrationInfersLocalClaude(t *testing.T) {
 		{"registered", registration, false, true, false},
 		{"conflicting origin", strings.Replace(registration, "github.com/tvproductions", "example.invalid/orchard", 1), true, false, false},
 		{"invalid group", `{"enabledPlugins":[]}`, true, false, false},
-		{"registered and overridden", strings.Replace(registration, `{"extraKnownMarketplaces"`, `{"enabledPlugins":{"superpowers@gzglite-0-1-0":false},"extraKnownMarketplaces"`, 1), true, false, false},
+		{"registered and overridden", strings.Replace(registration, `{"extraKnownMarketplaces"`, `{"enabledPlugins":{"superpowers@TARGET_CATALOG":false},"extraKnownMarketplaces"`, 1), true, false, false},
 		{"unrelated", `{"enabledPlugins":{"orchard@custom":true}}`, false, false, false},
 		{"inactive", `{"enabledPlugins":{"superpowers@skills-first-starter":false}}`, false, false, false},
 		{"explicit codex", `{"enabledPlugins":{"superpowers@skills-first-starter":true}}`, false, false, true},
@@ -325,7 +329,7 @@ func TestMigrationInfersLocalClaude(t *testing.T) {
 			put(t, filepath.Join(tree.Root, ".skills-first/bundle.lock.json"), orchardLock)
 			const path = ".claude/settings.local.json"
 			if tc.data != "" {
-				put(t, filepath.Join(tree.Root, path), tc.data)
+				put(t, filepath.Join(tree.Root, path), strings.ReplaceAll(tc.data, "TARGET_CATALOG", p.Marketplace))
 			}
 			var s Selection
 			if tc.explicit {

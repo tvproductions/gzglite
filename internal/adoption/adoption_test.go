@@ -33,7 +33,11 @@ func fixture(t *testing.T) (worktree.Tree, bundle.Release, bundle.Payload) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return tree, bundle.Release{Version: "0.1.0", Repository: "https://github.com/tvproductions/gzglite", Commit: strings.Repeat("a", 40), PayloadSHA256: p.Digest}, p
+	version, err := bundle.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tree, bundle.Release{Version: version, Repository: "https://github.com/tvproductions/gzglite", Commit: strings.Repeat("a", 40), PayloadSHA256: p.Digest}, p
 }
 
 func TestConfigurePreviewAndNoop(t *testing.T) {
@@ -46,7 +50,7 @@ func TestConfigurePreviewAndNoop(t *testing.T) {
 		t.Fatal(err)
 	}
 	preview, err := plan.Preview(tree)
-	if err != nil || preview.Fingerprint == "" || len(preview.Changes) != 4 {
+	if err != nil || preview.Fingerprint == "" || len(preview.Changes) != 6 {
 		t.Fatalf("%+v %v", preview, err)
 	}
 	if _, err := os.Stat(filepath.Join(tree.Root, LockPath)); !os.IsNotExist(err) {
@@ -261,7 +265,7 @@ func TestRecordedIdentity(t *testing.T) {
 	if _, err := DecodeLock([]byte(strings.Replace(string(b), "{", `{"legacy_extra":{"tier":"x","TIER":"y"},`, 1))); err != nil {
 		t.Fatal(err)
 	}
-	put(t, filepath.Join(tree.Root, ".claude/settings.local.json"), `{"enabledPlugins":{"superpowers@gzglite-0-1-0":false}}`)
+	put(t, filepath.Join(tree.Root, ".claude/settings.local.json"), `{"enabledPlugins":{"superpowers@`+p.Marketplace+`":false}}`)
 	checkDrift(t, tree, r, ".claude/settings.local.json")
 }
 
