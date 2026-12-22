@@ -63,7 +63,7 @@ func TestPinnedPayload(t *testing.T) {
 	if manifest.PayloadSHA256 != payload.Digest || len(payload.Digest) != 64 {
 		t.Fatalf("manifest identity = %q, embedded identity = %q", manifest.PayloadSHA256, payload.Digest)
 	}
-	wantPaths := []string{"bundle.json", "managed/README.md", "release_history.json", "schemas/release-history.schema.json", "schemas/skill-lock.schema.json"}
+	wantPaths := []string{"bundle.json", "managed/AGENTS-gzglite.MD", "managed/README.md", "release_history.json", "schemas/release-history.schema.json", "schemas/skill-lock.schema.json"}
 	var paths []string
 	for _, file := range manifest.Files {
 		paths = append(paths, file.Path)
