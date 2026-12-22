@@ -102,6 +102,7 @@ func normalized(data string) bool {
 
 type inputs struct {
 	sources     []string
+	authored    bool
 	layoutOK    bool
 	formatBlock string
 }
@@ -209,6 +210,7 @@ func inspect(ctx context.Context, tr worktree.Tree, verify bool) (Report, inputs
 			if fields[2] != "0" {
 				return r, in, fmt.Errorf("unmerged Go source %q", p)
 			}
+			in.authored = in.authored || !strings.HasPrefix(p, "vendor/")
 			info, err := root.Lstat(filepath.FromSlash(p))
 			if err != nil || !info.Mode().IsRegular() {
 				in.formatBlock = fmt.Sprintf("tracked Go source %q is not a readable regular file", p)
@@ -226,12 +228,16 @@ func Diff(ctx context.Context, tr worktree.Tree) (Report, error) {
 	return r, e
 }
 
-func run(ctx context.Context, dir string, args ...string) (string, error) {
+func goCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
 	c := exec.CommandContext(ctx, args[0], args[1:]...)
 	c.Dir = dir
 	// A nonempty whitespace value overrides GOENV defaults and parses as no flags.
 	c.Env = append(c.Environ(), "GOWORK=off", "GOTOOLCHAIN=local", "GOFLAGS= ")
-	b, e := c.CombinedOutput()
+	return c
+}
+
+func run(ctx context.Context, dir string, args ...string) (string, error) {
+	b, e := goCommand(ctx, dir, args...).CombinedOutput()
 	return strings.TrimSpace(string(b)), e
 }
 
@@ -288,6 +294,12 @@ func verifyWithGo(ctx context.Context, tr worktree.Tree, goTool string) (Report,
 	} else {
 		r.add("toolchain", "blocked", reason)
 	}
+	var packages int
+	var owned map[string]bool
+	var inventoryErr error
+	if reason == "" {
+		packages, owned, inventoryErr = listOwnedPackages(ctx, tr, goTool)
+	}
 	for _, cmd := range []struct {
 		name string
 		args []string
@@ -296,11 +308,31 @@ func verifyWithGo(ctx context.Context, tr worktree.Tree, goTool string) (Report,
 		{"tidy", []string{goTool, "mod", "tidy", "-diff"}},
 		{"mod-verify", []string{goTool, "mod", "verify"}},
 		{"vet", []string{goTool, "vet", "-mod=readonly", "./..."}},
-		{"test", []string{goTool, "test", "-mod=readonly", "-count=1", "./..."}},
+		{"test", nil},
 		{"build", []string{goTool, "build", "-mod=readonly", "-o"}},
 	} {
 		if reason != "" {
 			r.add(cmd.name, "blocked", reason)
+			continue
+		}
+		switch cmd.name {
+		case "vet", "test", "build":
+			if inventoryErr != nil {
+				r.add(cmd.name, "blocked", inventoryErr.Error())
+				continue
+			}
+			if packages == 0 {
+				if cmd.name == "test" && in.authored {
+					r.add("test", "failed", ownedTestRequired+"; no packages matched")
+				} else {
+					r.add(cmd.name, "not_applicable", "no packages matched")
+				}
+				continue
+			}
+		}
+		if cmd.name == "test" {
+			state, output := runTests(ctx, tr.Root, goTool, in.authored, owned)
+			r.add("test", state, output)
 			continue
 		}
 		if cmd.name == "gofmt" && in.formatBlock != "" {

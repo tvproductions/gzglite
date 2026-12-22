@@ -344,3 +344,106 @@ func TestVerifyLibraryPackages(t *testing.T) {
 	}
 	expect(t, r, "build", "passed")
 }
+
+func TestVerifyOwnedTestGate(t *testing.T) {
+	tr, _ := project(t)
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = tr.Root
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatal(err, string(out))
+		}
+	}
+	put := func(name, data string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(tr.Root, name), []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	remove := func(name string) {
+		t.Helper()
+		if err := os.Remove(filepath.Join(tr.Root, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(t *testing.T, state, diagnostic string) {
+		t.Helper()
+		before := snapshot(t, tr.Root)
+		r, err := Verify(t.Context(), tr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		expect(t, r, "test", state)
+		if r.HasFindings() != (state == "failed") {
+			t.Fatalf("unexpected findings: %+v", r)
+		}
+		for _, c := range r.Checks {
+			if c.Name == "test" && !strings.Contains(c.Message, diagnostic) {
+				t.Errorf("expected %q in %q", diagnostic, c.Message)
+			}
+		}
+		if !maps.Equal(before, snapshot(t, tr.Root)) {
+			t.Fatal("verify changed checkout or Git bytes")
+		}
+	}
+	git("rm", "-f", "main.go", "probe_test.go")
+	git("-c", "user.name=Example", "-c", "user.email=test@example.invalid", "-c", "commit.gpgSign=false", "commit", "-qm", "bootstrap")
+	t.Run("bootstrap", func(t *testing.T) { check(t, "not_applicable", "") })
+	put("orchard.go", "package orchard\n")
+	git("add", "orchard.go")
+	t.Run("staged", func(t *testing.T) { check(t, "failed", "no test files") })
+	const passing = "package orchard\n\nimport \"testing\"\n\nfunc TestOrchard(t *testing.T) {}\n"
+	put("orchard_test.go", passing)
+	t.Run("owned", func(t *testing.T) { check(t, "passed", "TestOrchard") })
+	put("orchard_test.go", passing+"\nfunc TestBroken(t *testing.T) { t.Fatal(\"broken\") }\n")
+	t.Run("mixed", func(t *testing.T) { check(t, "failed", "broken") })
+	remove("orchard_test.go")
+	t.Run("removed", func(t *testing.T) { check(t, "failed", "no test files") })
+	put("orchard_test.go", `package orchard
+import "testing"
+func TestOrchard(t *testing.T) {
+	t.Run("fruit", func(t *testing.T) { t.Skip("skipped") })
+}
+`)
+	t.Run("skipped", func(t *testing.T) { check(t, "failed", "skipped") })
+	put("orchard_test.go", `package orchard
+import ("flag"; "os"; "testing")
+func TestOrchard(t *testing.T) {}
+func TestMain(m *testing.M) {
+	flag.Parse()
+	if err := flag.Set("test.run", "^$"); err != nil { panic(err) }
+	os.Exit(m.Run())
+}
+`)
+	t.Run("zero selected", func(t *testing.T) { check(t, "failed", "no tests to run") })
+	remove("orchard_test.go")
+	put("orchard.go", "//go:build orchard_fixture_disabled\n\npackage orchard\n")
+	t.Run("excluded source", func(t *testing.T) { check(t, "failed", "") })
+}
+
+func TestOwnedTestOutcome(t *testing.T) {
+	const pass = `{"Action":"pass","Package":"orchard","Test":"TestOrchard"}`
+	const parent = `{"Action":"pass","Package":"orchard","Test":"TestParent"}`
+	const skippedChild = `{"Action":"skip","Package":"orchard","Test":"TestParent/skipped"}`
+	for _, tc := range []struct {
+		name, stream  string
+		pass, invalid bool
+	}{
+		{name: "package only", stream: `{"Action":"pass","Package":"orchard"}`},
+		{name: "test", stream: pass, pass: true},
+		{name: "skip", stream: `{"Action":"skip","Package":"orchard","Test":"TestOrchard"}{"Action":"pass","Package":"orchard"}`},
+		{name: "fail after pass", stream: pass + `{"Action":"fail","Package":"orchard","Test":"TestBroken"}`},
+		{name: "outside module", stream: `{"Action":"pass","Package":"outside","Test":"TestOrchard"}`},
+		{name: "truncated", stream: pass + "{", invalid: true},
+		{name: "all children skipped", stream: skippedChild + parent},
+		{name: "passing child", stream: skippedChild + `{"Action":"pass","Package":"orchard","Test":"TestParent/passed"}` + parent, pass: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pass, err := testOutcome([]byte(tc.stream), map[string]bool{"orchard": true})
+			if pass != tc.pass || (err != nil) != tc.invalid {
+				t.Fatalf("passed = %v, err = %v", pass, err)
+			}
+		})
+	}
+}

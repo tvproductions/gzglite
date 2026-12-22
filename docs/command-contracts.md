@@ -43,3 +43,17 @@ approval, project instructions, and acceptance process.
 The shared settings file stays at `.gz-skills/settings.json`. Its two fields are `schema_version`, currently integer `1`, and `profile`, which is `null`, `"lite"`, or `"heavy"`. Initialize an absent profile to `null`; the project explicitly chooses a mode. The reference uses exclusive creation, validates before mutation, and preserves malformed content for reconciliation. Tier migration and profile selection are separate operations. The modes describe Backplane progression. They are separate from the language tier and from the installed component pins.
 
 Native plugins are the primary skill installation path. A project that selects vendoring keeps a pinned source and tree hashes, previews reconciliation, and preserves local edits. Each discovery scope should expose one selected skill source. Verify the installed revision, scope, and fresh-session discovery independently. See the [portable fallback](https://github.com/tvproductions/gz-skills/blob/c1dc0971d5d24ccf40dd98224d8a99033c8d95be/skills/gzs-project-setup/SKILL.md) and [the original tool split](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/superpowers/specs/2026-11-27-gzlite-rename-and-tool-split-design.md#53-gzlite-project-settings-inspectinitializeselect-m-move-c-shape).
+
+## Installed verifier
+
+Run `gzglite verify --project .` from the adopted module. A configuration-only
+checkout can pass with package checks marked `not_applicable`. Module checks
+still run. A regular authored Go file in the Git index activates the owned-test
+requirement, including a staged file that has yet to be committed. Root
+`vendor/` holds dependency source.
+
+The `test` check then requires a passing test in a package owned by the root
+module. A failed test fails the gate. A suite with no test files, only skipped
+tests, or no selected tests also fails the gate. A wrapper test with subtests
+only satisfies the requirement when a leaf test passes. Read the Go diagnostic
+in the `test` check alongside its state.
