@@ -392,7 +392,9 @@ func TestVerifyOwnedTestGate(t *testing.T) {
 		}
 	}
 	git("rm", "-f", "main.go", "probe_test.go")
-	git("-c", "user.name=Example", "-c", "user.email=test@example.invalid", "-c", "commit.gpgSign=false", "commit", "-qm", "bootstrap")
+	// Keep Git's detached maintenance from racing the byte snapshot in this fixture.
+	git("-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", "user.name=Example",
+		"-c", "user.email=test@example.invalid", "-c", "commit.gpgSign=false", "commit", "-qm", "bootstrap")
 	t.Run("bootstrap", func(t *testing.T) { check(t, "not_applicable", "") })
 	put("orchard_test.go", `package orchard
 import ("os"; "testing")
