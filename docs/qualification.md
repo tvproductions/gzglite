@@ -71,8 +71,11 @@ Replay the [adopter verifier workflow](adopter-verification.md) in invented
 new and upgraded single-module repositories. Before publication, acquire
 the authorized candidate archive through project-approved storage and use
 the copied workflow's checksum, identity check, and verifier command.
-Use the exact same Linux AMD64 archive and Go patch in the local replay and
-each fixture's GitHub Actions run. Record the archive digest, installed
+Use the exact same platform archive and Go patch in the local replay and
+each fixture's GitHub Actions run. The v0.2.0 pair used macOS ARM64. When
+repeating this check, use one workflow run in each fixture repository.
+Install once, replay the committed scenarios, and upload one report with
+a separate commit and result for each case. Record the archive digest, installed
 identity, fixture commit, Go version, run URL, verifier exit code and
 `test` state for each scenario in the selected release evidence.
 

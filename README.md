@@ -2,7 +2,7 @@
 
 GZ Go Lite (`gzglite`) is the Go counterpart to [GZ Lite](https://github.com/tvproductions/gzlite). It is intended to give Go projects a repeatable way to adopt the GovZero skills stack, maintain their project-scoped configuration, check adoption and portability, and migrate from earlier starter installations. The CLI and Go engineering baseline belong here. [gz-skills](https://github.com/tvproductions/gz-skills) owns the portable judgment skills and their language references.
 
-GZ Go Lite `v0.1.0` is [published](https://github.com/tvproductions/gzglite/releases/tag/v0.1.0). The maintainer selected [v0.2.0](docs/superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md) for the adopter verification increment. Implementation and qualification are pending.
+GZ Go Lite [v0.2.0](https://github.com/tvproductions/gzglite/releases/tag/v0.2.0) is published. It adds a pinned adopter CI workflow, a passing-test requirement once Go source enters the Git index, and managed adopter instructions. See the [adopter verifier guide](docs/adopter-verification.md).
 
 | Document | Contents |
 | --- | --- |

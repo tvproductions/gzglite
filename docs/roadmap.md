@@ -9,14 +9,16 @@ parity across smaller product increments. Each milestone links to the
 <a id="milestone-sequence"></a>
 <a id="product-increments"></a>
 
-## Now
+## Delivered
 
 ### Make Go adoption independently verifiable (R1)
 
-Maintainers can run the same installed verifier locally and in CI and receive
-managed adopter instructions through reviewed adoption and updates.
-[v0.2.0 release scope](../docs/superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md) ·
-[Verifier and managed instructions](../BACKLOG.md#gzgl-01--define-the-installed-verifier-workflow)
+[v0.2.0](../CHANGELOG.md#020---2026-12-22) ships the same installed verifier
+for local and adopter CI runs and supplies managed instructions through
+reviewed adoption and updates.
+[Verification work and evidence](../BACKLOG.md#gzgl-01--define-the-installed-verifier-workflow)
+
+## Now
 
 Collect fresh native discovery evidence for published v0.1.0 as host sessions
 become available. [Discovery](../BACKLOG.md#gzgl-02--close-published-native-discovery-gaps)

@@ -11,8 +11,8 @@ publication disposition back to its work ID.
 The parity comparison is published GZ Lite [v0.31.0](https://github.com/tvproductions/gzlite/releases/tag/v0.31.0)
 at `5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6`, following the previous review
 at [v0.30.0](https://github.com/tvproductions/gzlite/releases/tag/v0.30.0)
-(`fc7e640269ba9444f4c1b262b288af8024fb44e1`). The Go publication baseline is
-[v0.1.0](CHANGELOG.md#010---2026-12-21). See the [parity criteria](docs/feature-parity.md)
+(`fc7e640269ba9444f4c1b262b288af8024fb44e1`). The latest Go release is
+[v0.2.0](CHANGELOG.md#020---2026-12-22). See the [parity criteria](docs/feature-parity.md)
 and [implementation crosswalk](docs/parity-reference.md).
 
 Go Lite `v0.1.0` supplies the shipped starting point for the work below.
@@ -26,7 +26,9 @@ earlier candidate remains evidence for that candidate.
 
 <a id="proposed-first-increment--repeatable-adopter-verification"></a>
 
-## Selected first increment — repeatable adopter verification
+<a id="selected-first-increment--repeatable-adopter-verification"></a>
+
+## Published first increment — repeatable adopter verification
 
 The [v0.2.0 release scope](docs/superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md) owns the selected
 work, acceptance gates and release evidence. [GZGL-01](#gzgl-01--define-the-installed-verifier-workflow)
@@ -37,12 +39,13 @@ continues independently against published v0.1.0.
 
 ### GZGL-01 — Define the installed verifier workflow
 
-**Priority:** Now · **State:** Selected for v0.2.0
+**State:** Published in v0.2.0
 
-Deliver a pinned adopter CI recipe and guide, a test gate that requires a
-passing owned test after authored Go source is tracked, and managed
-`AGENTS-gzglite.MD` delivery with reviewed updates and conflict refusal.
-Qualify new and existing adopters and rerun affected legacy migration cases.
+The pinned adopter CI recipe, owned-test gate, and reviewed managed
+instructions shipped in [v0.2.0](CHANGELOG.md#020---2026-12-22). The
+[hosted qualification](https://github.com/tvproductions/gzglite/actions/runs/51066574929)
+covered all three release targets and both legacy migration shapes. The fresh
+and upgraded adopter CI fixtures matched their local replays.
 [v0.2.0 scope and evidence](docs/superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md) ·
 [Implementation plan](docs/superpowers/plans/2026-12-22-gzglite-0.2.0-implementation.md) ·
 [Published verifier workflow](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/adoption-workflow.md#configure-the-adopter-verifier)
