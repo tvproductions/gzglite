@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -71,21 +72,20 @@ func TestCandidateRow(t *testing.T) {
 	}
 	var rows []release.Observation
 	for _, kind := range []string{"installed", "adopter"} {
-		pattern := "^TestInstalledCLI$"
+		required := []string{"TestInstalledCLI"}
 		if kind == "adopter" {
-			pattern = "^TestInstalledAdopterScenarios$"
+			required = []string{"TestInstalledAdopterScenarios", "TestInstalledAdopterScenarios/verifier-gate", "TestInstalledAdopterScenarios/published-upgrade"}
 		}
-		cmd := exec.Command("go", "test", "-count=1", "-mod=readonly", "-v", "-run", pattern, "./internal/qualification")
-		log, e := cmd.CombinedOutput()
-		if e != nil || !strings.Contains(string(log), "--- PASS: "+strings.Trim(pattern, "^$")+" (") || strings.Contains(string(log), "--- SKIP:") {
-			t.Fatal(string(log), e)
+		cmd := exec.Command("go", "test", "-json", "-count=1", "-mod=readonly", "-run", "^"+required[0]+"$", "./internal/qualification")
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		output, e := cmd.Output()
+		testLog, resultErr := installedTestLog(output, required...)
+		log := append([]byte(testLog), stderr.Bytes()...)
+		if e != nil || resultErr != nil {
+			t.Fatal(string(log), e, resultErr)
 		}
 		if kind == "adopter" {
-			for _, name := range []string{"verifier-gate", "published-upgrade"} {
-				if !strings.Contains(string(log), "--- PASS: TestInstalledAdopterScenarios/"+name+" (") {
-					t.Fatalf("missing installed observation for %s", name)
-				}
-			}
 			if os.Getenv("GZGLITE_FIXTURE_CI") != "1" || !strings.Contains(string(log), "fixture CI "+os.Getenv("GITHUB_REPOSITORY")+"/actions/runs/"+os.Getenv("GITHUB_RUN_ID")+"/attempts/"+os.Getenv("GITHUB_RUN_ATTEMPT")+" ") {
 				t.Fatal("missing configured consumer CI observation")
 			}
@@ -109,6 +109,44 @@ func TestCandidateRow(t *testing.T) {
 	if e = os.WriteFile(filepath.Join(out, runner+".json"), data, 0600); e != nil {
 		t.Fatal(e)
 	}
+}
+
+// installedTestLog keeps Go's diagnostics while checking the outer
+// qualification tests' events independently of messages within those logs.
+func installedTestLog(output []byte, required ...string) (string, error) {
+	var log strings.Builder
+	passed := map[string]bool{}
+	var skipped string
+	events := json.NewDecoder(bytes.NewReader(output))
+	for {
+		var event struct{ Action, Test, Output string }
+		err := events.Decode(&event)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return log.String(), fmt.Errorf("decode qualification result: %w", err)
+		}
+		log.WriteString(event.Output)
+		switch event.Action {
+		case "pass":
+			passed[event.Test] = true
+		case "skip":
+			skipped = event.Test
+			if skipped == "" {
+				skipped = "qualification package"
+			}
+		}
+	}
+	if skipped != "" {
+		return log.String(), fmt.Errorf("skipped qualification test: %s", skipped)
+	}
+	for _, name := range required {
+		if !passed[name] {
+			return log.String(), fmt.Errorf("missing passing qualification test: %s", name)
+		}
+	}
+	return log.String(), nil
 }
 
 // The predecessor is an immutable published fixture. Pin the release manifest
@@ -153,4 +191,26 @@ func publishedPredecessor(t *testing.T, target, exeName string) (string, string)
 	}
 	t.Fatal("missing published predecessor archive for", target)
 	return "", ""
+}
+
+func TestInstalledQualificationResult(t *testing.T) {
+	const diagnostic = `{"Action":"output","Test":"TestInstalled","Output":"[verify] expected failure: --- SKIP: TestOrchard/branch\n"}` + "\n"
+	const passed = `{"Action":"pass","Test":"TestInstalled"}` + "\n"
+	const skipped = `{"Action":"skip","Test":"TestInstalled/subtest"}` + "\n"
+	t.Run("adopter skip diagnostic is evidence", func(t *testing.T) {
+		log, err := installedTestLog([]byte(diagnostic+passed), "TestInstalled")
+		if err != nil || !strings.Contains(log, "--- SKIP: TestOrchard/branch") {
+			t.Fatalf("log = %q, err = %v", log, err)
+		}
+	})
+	t.Run("qualification skip is a failure", func(t *testing.T) {
+		if _, err := installedTestLog([]byte(diagnostic+skipped+passed), "TestInstalled"); err == nil {
+			t.Fatal("accepted skipped qualification test")
+		}
+	})
+	t.Run("required observation must pass", func(t *testing.T) {
+		if _, err := installedTestLog([]byte(diagnostic+passed), "TestInstalled", "TestInstalled/subtest"); err == nil {
+			t.Fatal("accepted missing qualification test")
+		}
+	})
 }
