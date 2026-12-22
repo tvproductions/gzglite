@@ -11,19 +11,20 @@ parity across smaller product increments. Each milestone links to the
 
 ## Now
 
-The maintainer has yet to select the next release scope.
+### Make Go adoption independently verifiable (R1)
+
+Maintainers can run the same installed verifier locally and in CI and receive
+managed adopter instructions through reviewed adoption and updates.
+[v0.2.0 release scope](../docs/superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md) ·
+[Verifier and managed instructions](../BACKLOG.md#gzgl-01--define-the-installed-verifier-workflow)
+
+Collect fresh native discovery evidence for published v0.1.0 as host sessions
+become available. [Discovery](../BACKLOG.md#gzgl-02--close-published-native-discovery-gaps)
 
 ## Next
 
-### Make Go adoption independently verifiable (R1)
-
-Maintainers can verify a Go project locally and in CI using the installed CLI
-and locate the project's update guidance in a fresh host session. First shape
-the verifier workflow and close published discovery gaps. Then qualify newer
-companion skills against the adopter workflow.
-[Proposed first increment](../BACKLOG.md#proposed-first-increment--repeatable-adopter-verification) ·
-[Verifier](../BACKLOG.md#gzgl-01--define-the-installed-verifier-workflow) ·
-[Discovery](../BACKLOG.md#gzgl-02--close-published-native-discovery-gaps) ·
+Qualify newer companion skills and continue the other scoped adoption and host
+work. [Companion workflows](../BACKLOG.md#gzgl-03--qualify-go-aware-companion-workflows) ·
 [Adoption, repair and host work](../BACKLOG.md#r1--verifiable-adoption-and-skills)
 
 ### Carry Go product work from scope to handoff (R2)

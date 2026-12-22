@@ -48,11 +48,12 @@ selection and release authority. [Published versioning policy](https://github.co
    results and limits with the work or release. Reconcile actual changes and
    evidence against the selected scope. A handoff links to the next action or
    blocker in the owning record so a successor can resume from current evidence.
-4. **Published release → changelog and roadmap reconciliation.** Confirm
-   exact tag and release membership. Record verified adopter-facing changes
-   in the [changelog](../CHANGELOG.md) with the release link and any adopter
-   action. Link the shipped work to publication, retire a fully shipped
-   roadmap outcome and keep any unfinished outcome tied to its open work.
+4. **Qualified changelog → published release and roadmap reconciliation.**
+   Commit the dated [changelog entry](../CHANGELOG.md) with the release link
+   and any adopter action before qualifying the candidate. Confirm exact
+   tag and release membership at publication. Link shipped work to
+   publication, retire a fully shipped roadmap outcome and keep any
+   unfinished outcome tied to its open work.
    Retain the scope and evidence for future review. At the major boundary,
    start the next roadmap and scoped backlog from the next major's PRD.
 
@@ -101,8 +102,16 @@ and work plan preserve the first release's history.
 
 ## Prepare the publisher
 
-Use the approved target and release record for the current candidate. The
-commands below show the `v0.1.0` qualification and publication procedure.
+Use the approved target and release record for the current candidate.
+Beginning with the [v0.2.0 scope](superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md),
+commit the dated entry for the target in `CHANGELOG.md` before tagging the
+candidate and dispatching **Qualify candidate**. Use the applicable Added,
+Changed, Deprecated, Removed, Fixed or Security headings. Include the exact
+release link and any required adopter action. Qualification and
+`gzglite release check` must verify the release entry in the tagged commit.
+Record the actual publication status in the release scope.
+
+The commands below show the `v0.1.0` qualification and publication procedure.
 For later releases, reconcile the bundle, runtime and generated version
 surfaces, the publisher helper, and the candidate workflow's tag and asset
 references with the selected version. Verify the resulting candidate against
@@ -221,8 +230,6 @@ Compare version --json, repository and payload with the manifest. Exercise
 the source install against a disposable project using `--release-ref` with
 the full published commit. Retain that public observation separately.
 
-After confirming publication, reconcile the backlog and roadmap against the
-published scope. Add one dated changelog entry under the applicable Added,
-Changed, Deprecated, Removed, Fixed or Security headings. Include the exact
-release link and adopter reconciliation steps where needed. Make the update
-in the closeout so the qualified tag object and artifact bytes stay exact.
+After confirming publication, verify the release link in the qualified
+changelog entry and reconcile the backlog and roadmap against the published
+scope. The historical `v0.1.0` changelog entry was added during closeout.

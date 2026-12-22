@@ -3,7 +3,7 @@
 These scoped work plans derive from the [draft 1.0.0 PRD](docs/prd-1.0.0.md#requirements)
 and are grouped by the [1.0.0 roadmap](docs/roadmap.md). Priority reflects
 the proposed order for shaping work. The maintainer selects release scope
-and assigns work. All items below are unassigned and unselected.
+and assigns work. The status of each item records its selection.
 Link selected work to the release scope and carry verified results and
 publication disposition back to its work ID.
 [Work-to-release procedure](docs/releasing.md#from-product-intent-to-published-change)
@@ -24,49 +24,26 @@ earlier candidate remains evidence for that candidate.
 [Released baseline](CHANGELOG.md#010---2026-12-21) ·
 [Exact release evidence](docs/handoffs/2026-12-21-gzglite-0.1.0-post-release.md#published-identity-and-verification)
 
-## Proposed first increment — repeatable adopter verification
+<a id="proposed-first-increment--repeatable-adopter-verification"></a>
 
-Start from the published `v0.1.0` verifier and the single-module Go baseline.
-Use [GZGL-01](#gzgl-01--define-the-installed-verifier-workflow) to deliver
-adopter guidance and a CI recipe that invoke the same pinned installed
-verifier. Collect [GZGL-02](#gzgl-02--close-published-native-discovery-gaps)
-evidence against `v0.1.0` as host sessions become available. Carry any
-reproduced repair into its own scoped work.
+## Selected first increment — repeatable adopter verification
 
-Accept the increment when a disposable new or existing adopter can follow
-the guidance, get matching pass and fail results locally and in its own CI,
-and reconcile managed instructions through a reviewed update while retaining
-local edits. An authored Go test must actually run and fail the gate when
-broken. Record the adopted release identity, exact CI revision and observed
-results. Reuse the first-release qualification for both legacy lock shapes
-and rerun affected cases against the candidate.
-
-Baseline replay passed with the checksum-verified published macOS ARM64
-archive at `4b5f0fe5bbdd0342e852db61c776fe78b065dedd` and Go 1.27.5.
-`TestInstalledCLI` and `TestInstalledAdopterScenarios` passed locally,
-including the verifier failure case and both legacy lock shapes. The
-adopter's CI recipe and fresh native discovery still need their own results.
-
-Focused verification and additional module shapes, companion pin changes,
-Lite record tooling and rollback remain separately scoped increments. The
-proposal is a minor increment because it adds an adopter-facing CI workflow.
-If selected as proposed from `v0.1.0`, the release target is `v0.2.0`. At
-candidate preparation, reconcile the publisher helper and candidate workflow
-with the selected version and verify the exact annotated tag and assets.
-Scope selection, candidate distribution and publication follow the owning
-[release procedure](docs/releasing.md#release-workflow-and-skill).
+The [v0.2.0 release scope](docs/superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md) owns the selected
+work, acceptance gates and release evidence. [GZGL-01](#gzgl-01--define-the-installed-verifier-workflow)
+delivers the increment. [GZGL-02](#gzgl-02--close-published-native-discovery-gaps)
+continues independently against published v0.1.0.
 
 ## R1 — Verifiable adoption and skills
 
 ### GZGL-01 — Define the installed verifier workflow
 
-**Priority:** First to shape · **State:** Proposed
+**Priority:** Now · **State:** Selected for v0.2.0
 
-Specify local and CI entry points using the installed `gzglite verify` and
-how reviewed updates reconcile managed guidance. Test fresh, legacy and
-existing disposable Go adopters. Acceptance covers successful and failing Go
-checks, stable read-only previews, refusal after drift, and preservation of
-local guidance and unrelated host settings.
+Deliver a pinned adopter CI recipe and guide, a test gate that requires a
+passing owned test after authored Go source is tracked, and managed
+`AGENTS-gzglite.MD` delivery with reviewed updates and conflict refusal.
+Qualify new and existing adopters and rerun affected legacy migration cases.
+[v0.2.0 scope and evidence](docs/superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md) ·
 [Published verifier workflow](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/adoption-workflow.md#configure-the-adopter-verifier)
 
 ### GZGL-02 — Close published native discovery gaps
@@ -105,6 +82,10 @@ control. Include the untrusted workspace control where applicable. Record
 exact host and artifact identities and keep user settings intact.
 [Published host evidence](docs/reference/gzlite/v0.30.0/docs/evidence/2026-12-17-native-platform-discovery.md) ·
 [Published Muse evidence](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/evidence/2026-12-20-muse-workspace.md)
+
+Qualify checkout-local Codex activation, guarded native preparation and
+discovery after switching from the tracked configuration source.
+[GZ Lite Codex activation](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/decisions/ADR-0016-001-separate-codex-activation-from-git.md)
 
 ### GZGL-11 — Establish Go adoption completion
 
@@ -158,7 +139,9 @@ their record owners, move mixed work and draft notes to their governing
 records, and preserve published history and starter provenance. Verify a
 selected milestone traces to bounded scope and acceptance, and a shipped
 claim traces to the actual tagged release. Include an unpublished control
-and a partially shipped milestone with remaining work.
+and a partially shipped milestone with remaining work. Verify initial
+adopter version guidance and the distinction between baseline policy
+changes and pin refreshes in release notes.
 [GZ Lite adoption procedure](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/adoption-workflow.md#prepare-or-repair-the-project-roadmap) ·
 [Published view boundaries](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/decisions/ADR-0017-001-limit-lite-views-to-their-release-boundaries.md)
 
@@ -171,6 +154,8 @@ active work, releases and changelog. Exercise a new set of records, a reviewed
 transfer, repeated rendering and verification, and refusal after a conflicting
 edit. Prove stable identities, preserved narrative and published provenance,
 published-only changelog entries and retention of unfinished roadmap outcomes.
+Exercise live `records resume` and `records handoff` with `WORK.md` selectors,
+stale revision refusal and Git drift reporting.
 [GZ Lite records](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/adoption-workflow.md#adopt-the-lite-management-records)
 
 ### GZGL-14 — Enforce governing decisions and major release scope
@@ -179,7 +164,8 @@ published-only changelog entries and retention of unfinished roadmap outcomes.
 
 Carry a Go behavior change from scope through Superpowers design, implementation
 and review with an applicable gz-skills discipline. Exercise exact-edition ADR
-approval. In a disposable release, prove an approved scope accepts the matching
+approval and verify source provenance for `--adr-policy link|local`. In a
+disposable release, prove an approved scope accepts the matching
 PRD and rejects an absent or wrong edition of a required ADR, an unresolved
 requirement, and a missing or mismatched version-specific major PRD. Run the
 end-to-end PRD acceptance scenario from the installed Go artifact.
@@ -245,9 +231,9 @@ actually cannot be read.
 
 **Priority:** Next · **State:** Proposed
 
-Use the installed verifier locally and in CI. Exercise a configuration-only
-bootstrap, authored code without an owned test, a passing owned test, a
-changed-package check and a full gate. Qualify additional suites, fixture
+Extend the installed verifier locally and in CI with a changed-package check
+and a full gate. Carry the single-module bootstrap and owned-test acceptance
+cases forward from v0.2.0. Qualify additional suites, fixture
 modules and retained upstream documents. Reject invalid scope declarations
 and active-scope failures. Reuse the entry points established by
 [GZGL-01](#gzgl-01--define-the-installed-verifier-workflow).
@@ -263,6 +249,8 @@ with multiple related modules. Prove effective toolchain selection, module
 and package boundaries, direct dependencies, clean builds and installation.
 Exercise applicable deeper analysis during adoption and release, and the
 behavior-preserving brownfield path in [GZGL-07](#gzgl-07--qualify-brownfield-baseline-remediation).
+Define strict hexagonal architecture through the Go design and ADR workflow
+and verify its import rules and named exceptions in CI.
 [GZ Lite baseline acceptance](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/engineering/astral-acceptance.md)
 
 ### GZGL-18 — Verify the installed Go application’s settings boundary
@@ -272,7 +260,8 @@ behavior-preserving brownfield path in [GZGL-07](#gzgl-07--qualify-brownfield-ba
 Exercise an installed Go application using its project-owned settings loader.
 Verify valid, missing and malformed inputs, source precedence, redaction and
 preservation of existing configuration. Keep the loader and schema under the
-adopting project’s authority.
+adopting project’s authority. Reject spaced operator-supplied runtime settings
+paths and exercise the supported spaced worktree path independently.
 [GZ Lite runtime settings](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/project-configuration.md#required-typed-settings-boundary)
 
 ## Deferred improvements
