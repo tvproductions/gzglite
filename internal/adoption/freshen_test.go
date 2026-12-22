@@ -456,3 +456,37 @@ func assertContents(t *testing.T, file, want string) {
 		t.Fatalf("%s = %q, want %q (%v)", file, got, want, err)
 	}
 }
+
+func TestManagedInstructionsLinkOutsideMarkdownExamples(t *testing.T) {
+	const link = "[GZ Go Lite instructions](AGENTS-gzglite.MD)"
+	for _, tc := range []struct{ name, content, tail string }{
+		{"fenced example", "```md\n" + link + "\n```\n", "\n" + link + "\n"},
+		{"indented example", "    " + link + "\n", "\n" + link + "\n"},
+		{"fence ending at EOF", "~~~~md\n" + link, "\n~~~~\n\n" + link + "\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tree, target, payload := fixture(t)
+			agents := filepath.Join(tree.Root, "AGENTS.md")
+			put(t, agents, tc.content)
+			build := func() (change.Plan, error) {
+				return Configure(tree, target, payload, Selection{Hosts: []string{"codex"}})
+			}
+			plan, err := build()
+			if err != nil {
+				t.Fatal(err)
+			}
+			token, err := plan.Fingerprint(tree)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := (change.Engine{Tree: tree}).Apply(t.Context(), token, build); err != nil {
+				t.Fatal(err)
+			}
+			assertContents(t, agents, tc.content+tc.tail)
+			plan, err = build()
+			if err != nil || len(plan.Changes)+len(plan.Findings) != 0 {
+				t.Fatal("active link should be idempotent", err)
+			}
+		})
+	}
+}

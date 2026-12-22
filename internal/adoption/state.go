@@ -311,7 +311,8 @@ func readStatus(e change.Engine, r Report, limit int64) (Report, error) {
 			if err != nil {
 				return r, err
 			}
-			if agents.Kind != "file" || !hasInstructionsLink(agents.Data) {
+			linked, _ := instructionsLinkState(agents.Data)
+			if agents.Kind != "file" || !linked {
 				r.Findings = append(r.Findings, agentsPath)
 			}
 		}

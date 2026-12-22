@@ -294,6 +294,9 @@ func TestCandidateTaggedChangelog(t *testing.T) {
 		{"invalid date", "## 0.2.0 - 2026-02-29\n- New verifier\n", false},
 		{"duplicate", "## 0.2.0 - 2026-12-22\nFirst\n## 0.2.0 - 2026-12-23\nSecond\n", false},
 		{"fenced", "```markdown\n## 0.2.0 - 2026-12-22\n- Example\n```\n", false},
+		{"commented out", "<!--\n## 0.2.0 - 2026-12-22\n- Future notes\n-->\n", false},
+		{"comment only", "## 0.2.0 - 2026-12-22\n<!-- TODO -->\n", false},
+		{"separate section", "## 0.2.0 - 2026-12-22\n\n# Older releases\nOther text\n", false},
 		{"empty release", "## 0.2.0 - 2026-12-22\n\n### Added\n", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

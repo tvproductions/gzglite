@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/tvproductions/gzglite/internal/change"
+	"github.com/tvproductions/gzglite/internal/markdown"
 	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
@@ -15,13 +16,14 @@ const (
 	instructionsLink = "[GZ Go Lite instructions](" + InstructionsPath + ")"
 )
 
-func hasInstructionsLink(data []byte) bool {
-	for line := range bytes.SplitSeq(data, []byte("\n")) {
-		if strings.TrimSpace(string(line)) == instructionsLink {
-			return true
+func instructionsLinkState(data []byte) (found bool, closing string) {
+	var blocks markdown.Blocks
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if blocks.Line(line) == instructionsLink {
+			found = true
 		}
 	}
-	return false
+	return found, blocks.Closing()
 }
 
 func planInstructions(tree worktree.Tree, p *change.Plan, incoming []byte, prior Managed) (Managed, error) {
@@ -58,7 +60,7 @@ func planInstructions(tree worktree.Tree, p *change.Plan, incoming []byte, prior
 		edit.Diff = string(incoming)
 		p.Changes = append(p.Changes, edit)
 	}
-	if !hasInstructionsLink(agents.Data) {
+	if linked, closing := instructionsLinkState(agents.Data); !linked {
 		eol := "\n"
 		if bytes.Contains(agents.Data, []byte("\r\n")) {
 			eol = "\r\n"
@@ -67,6 +69,9 @@ func planInstructions(tree worktree.Tree, p *change.Plan, incoming []byte, prior
 		if len(data) > 0 {
 			if !bytes.HasSuffix(data, []byte("\n")) {
 				data = append(data, eol...)
+			}
+			if closing != "" {
+				data = append(data, closing+eol...)
 			}
 			if !bytes.HasSuffix(data, []byte(eol+eol)) {
 				data = append(data, eol...)

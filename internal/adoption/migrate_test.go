@@ -328,8 +328,9 @@ func TestMigrationInfersLocalClaude(t *testing.T) {
 			tree, r, p := fixture(t)
 			put(t, filepath.Join(tree.Root, ".skills-first/bundle.lock.json"), orchardLock)
 			const path = ".claude/settings.local.json"
-			if tc.data != "" {
-				put(t, filepath.Join(tree.Root, path), strings.ReplaceAll(tc.data, "TARGET_CATALOG", p.Marketplace))
+			local := strings.ReplaceAll(tc.data, "TARGET_CATALOG", p.Marketplace)
+			if local != "" {
+				put(t, filepath.Join(tree.Root, path), local)
 			}
 			var s Selection
 			if tc.explicit {
@@ -352,7 +353,7 @@ func TestMigrationInfersLocalClaude(t *testing.T) {
 					t.Fatal(e)
 				}
 				got, e := os.ReadFile(filepath.Join(tree.Root, path))
-				if e != nil || string(got) != tc.data {
+				if e != nil || string(got) != local {
 					t.Fatal("local settings changed", e)
 				}
 				return

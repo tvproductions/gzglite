@@ -214,7 +214,11 @@ func TestVerifyAdoptedModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	release := bundle.Release{Version: "0.1.0", Repository: "https://github.com/tvproductions/gzglite", Commit: strings.Repeat("a", 40), PayloadSHA256: payload.Digest}
+	version, err := bundle.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+	release := bundle.Release{Version: version, Repository: "https://github.com/tvproductions/gzglite", Commit: strings.Repeat("a", 40), PayloadSHA256: payload.Digest}
 	build := func() (change.Plan, error) {
 		return adoption.Configure(tr, release, payload, adoption.Selection{Hosts: []string{"codex"}})
 	}
@@ -390,6 +394,15 @@ func TestVerifyOwnedTestGate(t *testing.T) {
 	git("rm", "-f", "main.go", "probe_test.go")
 	git("-c", "user.name=Example", "-c", "user.email=test@example.invalid", "-c", "commit.gpgSign=false", "commit", "-qm", "bootstrap")
 	t.Run("bootstrap", func(t *testing.T) { check(t, "not_applicable", "") })
+	put("orchard_test.go", `package orchard
+import ("os"; "testing")
+func TestBroken(t *testing.T) { t.Fatal("fixture failure with zero process exit") }
+func TestMain(m *testing.M) { m.Run(); os.Exit(0) }
+`)
+	t.Run("bootstrap with a failing untracked test", func(t *testing.T) {
+		check(t, "failed", "fixture failure with zero process exit")
+	})
+	remove("orchard_test.go")
 	put("orchard.go", "package orchard\n")
 	git("add", "orchard.go")
 	t.Run("staged", func(t *testing.T) { check(t, "failed", "no test files") })
@@ -456,9 +469,9 @@ func TestOwnedTestOutcome(t *testing.T) {
 		{name: "passing child", stream: skippedChild + `{"Action":"pass","Package":"orchard","Test":"TestParent/passed"}` + parent, pass: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			pass, err := testOutcome([]byte(tc.stream), map[string]bool{"orchard": true})
-			if pass != tc.pass || (err != nil) != tc.invalid {
-				t.Fatalf("passed = %v, err = %v", pass, err)
+			result, err := testOutcome([]byte(tc.stream), map[string]bool{"orchard": true})
+			if (result.passed && !result.failed) != tc.pass || (err != nil) != tc.invalid {
+				t.Fatalf("passed = %v, failed = %v, err = %v", result.passed, result.failed, err)
 			}
 		})
 	}

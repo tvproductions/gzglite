@@ -19,6 +19,7 @@ import (
 
 	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/catalog"
+	"github.com/tvproductions/gzglite/internal/markdown"
 	"github.com/tvproductions/gzglite/internal/worktree"
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/semver"
@@ -243,24 +244,13 @@ func CheckTaggedChangelog(ctx context.Context, tree worktree.Tree, version strin
 }
 
 func checkChangelog(data []byte, version string) error {
-	var fence string
+	var blocks markdown.Blocks
 	var current, content bool
 	count := 0
 	for raw := range strings.SplitSeq(string(data), "\n") {
-		line := strings.TrimRight(raw, " \t\r")
-		fenced := strings.TrimLeft(line, " ")
-		if fence != "" {
-			if rest, ok := strings.CutPrefix(fenced, fence); len(line)-len(fenced) <= 3 && ok && strings.TrimSpace(strings.TrimLeft(rest, fence[:1])) == "" {
-				fence = ""
-			}
-			continue
-		}
-		if len(line)-len(fenced) <= 3 {
-			if strings.HasPrefix(fenced, "```") || strings.HasPrefix(fenced, "~~~") {
-				length := len(fenced) - len(strings.TrimLeft(fenced, fenced[:1]))
-				fence = fenced[:length]
-				continue
-			}
+		line := blocks.Line(raw)
+		if strings.HasPrefix(line, "# ") {
+			current = false
 		}
 		if heading, ok := strings.CutPrefix(line, "## "); ok {
 			fields := strings.Fields(heading)

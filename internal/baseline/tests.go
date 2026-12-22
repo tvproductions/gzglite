@@ -65,11 +65,17 @@ type testEvent struct {
 	Action, Package, Test, Output string
 }
 
-func testOutcome(stream []byte, owned map[string]bool) (bool, error) {
+type testResult struct {
+	passed, failed bool
+	log            string
+}
+
+func testOutcome(stream []byte, owned map[string]bool) (testResult, error) {
 	type testName struct{ pkg, test string }
 	passed := map[testName]bool{}
 	parents := map[testName]bool{}
-	failed := false
+	var result testResult
+	var log strings.Builder
 	events := json.NewDecoder(bytes.NewReader(stream))
 	for {
 		var event testEvent
@@ -78,9 +84,11 @@ func testOutcome(stream []byte, owned map[string]bool) (bool, error) {
 			break
 		}
 		if err != nil {
-			return false, err
+			result.log = log.String() + string(stream[events.InputOffset():])
+			return result, err
 		}
-		failed = failed || event.Action == "fail" || event.Action == "build-fail"
+		log.WriteString(event.Output)
+		result.failed = result.failed || event.Action == "fail" || event.Action == "build-fail"
 		if !owned[event.Package] || !strings.HasPrefix(event.Test, "Test") {
 			continue
 		}
@@ -92,14 +100,14 @@ func testOutcome(stream []byte, owned map[string]bool) (bool, error) {
 			passed[testName{event.Package, event.Test}] = true
 		}
 	}
-	if !failed {
-		for name := range passed {
-			if !parents[name] {
-				return true, nil
-			}
+	result.log = log.String()
+	for name := range passed {
+		if !parents[name] {
+			result.passed = true
+			break
 		}
 	}
-	return false, nil
+	return result, nil
 }
 
 func runTests(ctx context.Context, root, goTool string, required bool, owned map[string]bool) (string, string) {
@@ -107,17 +115,8 @@ func runTests(ctx context.Context, root, goTool string, required bool, owned map
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	stream, err := cmd.Output()
-	events := json.NewDecoder(bytes.NewReader(stream))
-	var log strings.Builder
-	for events.More() {
-		var event testEvent
-		if err := events.Decode(&event); err != nil {
-			log.Write(stream[events.InputOffset():])
-			break
-		}
-		log.WriteString(event.Output)
-	}
-	message := strings.TrimSpace(log.String() + "\n" + stderr.String())
+	result, decodeErr := testOutcome(stream, owned)
+	message := strings.TrimSpace(result.log + "\n" + stderr.String())
 	if err != nil {
 		var exit *exec.ExitError
 		state := "blocked"
@@ -126,11 +125,13 @@ func runTests(ctx context.Context, root, goTool string, required bool, owned map
 		}
 		return state, strings.TrimSpace(err.Error() + "\n" + message)
 	}
-	passed, err := testOutcome(stream, owned)
-	if err != nil {
-		return "failed", strings.TrimSpace("decode Go test results: " + err.Error() + "\n" + message)
+	if decodeErr != nil {
+		return "failed", strings.TrimSpace("decode Go test results: " + decodeErr.Error() + "\n" + message)
 	}
-	if required && !passed {
+	if result.failed {
+		return "failed", message
+	}
+	if required && !result.passed {
 		return "failed", strings.TrimSpace(ownedTestRequired + "\n" + message)
 	}
 	return "passed", message
