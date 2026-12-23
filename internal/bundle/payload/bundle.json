@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "gzglite",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "repository": "https://github.com/tvproductions/gzglite",
   "owner": "tvproductions",
   "description": "Review and update a project's GZ Go Lite adoption.",

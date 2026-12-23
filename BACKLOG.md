@@ -137,7 +137,7 @@ and verify a drifted preview does not write.
 
 ### GZGL-12 — Repair activation and prove the fallback
 
-**Priority:** First to shape · **State:** Proposed for the next adoption increment
+**Priority:** Current adoption increment · **State:** First-time onboarding selected for v0.2.1
 
 Advance [R1 project-scoped delivery and acceptance](docs/prd-1.0.0.md#r1--adopt-and-independently-verify-the-go-baseline).
 A new adopter can follow the shipped instructions to load and use the update
@@ -180,8 +180,8 @@ Acceptance across GZGL-12
   [GZGL-02](#gzgl-02--close-published-native-discovery-gaps) and additional
   host activation in [GZGL-08](#gzgl-08--assess-additional-host-compatibility).
 
-The [first-adoption scope draft](docs/superpowers/specs/2026-12-22-update-skill-onboarding-scope.md)
-proposes verifying and documenting the existing native route in a patch.
+The [approved v0.2.1 scope](docs/superpowers/specs/2026-12-22-update-skill-onboarding-scope.md)
+covers verification and documentation of the existing first-time native route.
 Project-only repair, native refresh and the fallback decision stay open
 under this item for later increments.
 [GZ Lite update skill delivery](https://github.com/tvproductions/gzlite/blob/5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6/docs/adoption-workflow.md#skills-and-executable-tools) ·

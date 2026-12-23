@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 - 2026-12-23
+
+### Fixed
+
+- Document how first-time adopters load the project-scoped update skill in
+  Codex CLI and Claude Code from the release archive. Launch Claude Code at
+  the worktree root so it reads the project's plugin settings.
+
+[Release record](https://github.com/tvproductions/gzglite/releases/tag/v0.2.1)
+
 ## 0.2.0 - 2026-12-22
 
 ### Added

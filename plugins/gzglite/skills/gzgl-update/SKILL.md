@@ -14,7 +14,7 @@ Work from the adopter's Git worktree root and follow the project's instructions.
    `gzglite version --json` and compare the version, commit, and payload digest
    with the release manifest.
 2. If the project uses a tagged source install, use the exact tag, for example
-   `go install github.com/tvproductions/gzglite/cmd/gzglite@v0.2.0`. Confirm the
+   `go install github.com/tvproductions/gzglite/cmd/gzglite@v0.2.1`. Confirm the
    version and payload digest with `gzglite version --json`. Use the full commit
    of the release's annotated tag as `--release-ref FULL_SHA` on every forward
    preview and apply with that executable.

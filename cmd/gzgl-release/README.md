@@ -1,15 +1,83 @@
 # Install GZ Go Lite {{VERSION}}
 
-Use Git and Go 1.27.5. Compare your archive's SHA-256 with the trusted
-SHA256SUMS entry before extraction. Use Get-FileHash in PowerShell,
+Use Git and Go 1.27.5. Download your platform archive, `SHA256SUMS`, and
+`release-manifest.json` from the [v{{VERSION}} release](https://github.com/tvproductions/gzglite/releases/tag/v{{VERSION}}).
+Compare the archive's SHA-256 with the matching entry before extraction.
+Use Get-FileHash in PowerShell,
 shasum -a 256 on macOS or sha256sum on Linux. Extract to a new directory,
 add it to PATH and run `gzglite version --json`. Check the version, commit
-and payload against release-manifest.json. Keep the notices alongside it.
+and `payload_sha256` against the manifest. Keep the notices alongside the
+executable.
 
-In a Git project, preview `gzglite configure --project . --host codex`
-or select claude. Review the plan before repeating the command with
-`--apply --fingerprint REVIEWED_VALUE`. Run `gzglite status --project .`.
-Check skill discovery separately in a fresh project session.
+## Configure the project
+
+Run these commands from the Git worktree root. Use `--host claude` in both
+configure commands for Claude Code, or pass both host flags in both commands
+to configure both hosts. Review the preview and substitute its fingerprint
+before applying.
+
+```sh
+gzglite configure --project . --host codex
+gzglite configure --project . --host codex --apply --fingerprint REVIEWED_FINGERPRINT
+gzglite status --project .
+```
+
+## Load the update skill
+
+### Codex CLI
+
+Trust the reviewed worktree and run Codex from its root. In
+`.codex/config.toml`, find the GZ Go Lite entry under `marketplaces`.
+Use its name as `CATALOG_ID` and compare its `ref` with the manifest's
+commit. Check `codex plugin marketplace list --json`. If Codex needs to
+fetch the pinned catalog, run this command from the worktree root with
+the configured ID.
+
+```sh
+codex plugin marketplace upgrade CATALOG_ID --json
+```
+
+Let Codex resolve the project-enabled plugins. Check for the Go Lite plugin
+with `codex plugin list --marketplace CATALOG_ID --json`. Compare the
+resolved commit with the configured `ref` if the host reports it.
+Start a fresh session at the worktree root. Type `$` in the prompt to open
+the skill picker and look for one `gzglite:gzgl-update` entry.
+[Codex skill picker](https://learn.chatgpt.com/docs/build-skills#how-chatgpt-and-codex-use-skills)
+
+### Claude Code
+
+Trust the reviewed worktree and launch Claude Code from its root so it reads
+the project's `.claude/settings.json`. Find the GZ Go Lite entry under
+`extraKnownMarketplaces`. Use its name as `CATALOG_ID` and its `source.ref`
+as `FULL_RELEASE_COMMIT`. Compare that commit with the release manifest.
+
+Check `claude plugin marketplace list --json`. If the pinned catalog is
+missing, substitute the configured commit and register it at project scope.
+If the project's update plugin is missing, substitute the configured catalog
+ID and install it at project scope.
+
+```sh
+claude plugin marketplace add 'https://github.com/tvproductions/gzglite.git#FULL_RELEASE_COMMIT' --scope project
+claude plugin install gzglite@CATALOG_ID --scope project
+```
+
+Use the same project-scoped install command with `superpowers` or
+`gz-skills` if the corresponding project plugin is enabled and missing.
+Check `claude plugin list --json` for the plugin from the configured catalog
+at project scope. Compare the installed commit with the configured commit
+if the host reports it. Start a fresh session at the worktree root and type
+`/` in the prompt. Look for one `/gzglite:gzgl-update` entry.
+[Claude Code plugin discovery](https://code.claude.com/docs/en/plugins/install#confirm-the-plugin-works)
+
+### Check project scope
+
+For each configured host, start a separate fresh session outside the
+worktree and use the same picker to confirm the project-selected update
+skill is absent there.
+If native discovery is unavailable, use the CLI maintenance workflow in
+the project's `.gzglite/README.md`.
+
+## Notices
 
 GZ Lite's release history uses GZ-Lite-LICENSE and GZ-Lite-NOTICE.
 Go-LICENSE covers Go, go-toml-LICENSE covers the TOML parser and

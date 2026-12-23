@@ -3,7 +3,7 @@
   "files": [
     {
       "path": "bundle.json",
-      "sha256": "155c423d412c692b82f900d91087b3ad8722cef90f22fda2213fafa9ed40dea0"
+      "sha256": "5cc8322eccb7fc8b7413c4667dda298cc29c1c8a7e9141e8eeda4cbffe62f751"
     },
     {
       "path": "managed/AGENTS-gzglite.MD",
@@ -26,5 +26,5 @@
       "sha256": "7b9ff01ade521b23abfa856ffff4c92bd167274064f691fb75c733c6a561b32f"
     }
   ],
-  "payload_sha256": "a8887691d27944176177222b8a216b5168a36b3b5f0792d9d9d186de0ef4dcb3"
+  "payload_sha256": "830596e1f8f28f2a64f55794583116eae197448be82bad665fc40045dec3d166"
 }

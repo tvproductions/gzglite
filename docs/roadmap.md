@@ -38,17 +38,17 @@ evidence records the Claude Code nested launch limitation.
 [Discovery](../BACKLOG.md#gzgl-02--close-published-native-discovery-gaps) ·
 [Claude Code launch scope](../BACKLOG.md#gzgl-20--clarify-claude-code-native-launch-scope)
 
-## Next
-
 ### Make the project-scoped update skill usable from first adoption (R1)
 
-The proposed first increment covers onboarding on Codex and Claude, including
+The selected v0.2.1 patch covers onboarding on Codex and Claude, including
 the observed Claude launch boundary. Project-only activation repair and the
 reviewed update fallback remain follow-up work.
-[First-adoption scope draft](superpowers/specs/2026-12-22-update-skill-onboarding-scope.md) ·
+[Approved v0.2.1 scope](superpowers/specs/2026-12-22-update-skill-onboarding-scope.md) ·
 [Update skill onboarding and repair](../BACKLOG.md#gzgl-12--repair-activation-and-prove-the-fallback)
 
-Then qualify newer companion skills and continue the other scoped adoption
+## Next
+
+Qualify newer companion skills and continue the other scoped adoption
 and host work. [Companion workflows](../BACKLOG.md#gzgl-03--qualify-go-aware-companion-workflows) ·
 [Adoption and host work](../BACKLOG.md#r1--verifiable-adoption-and-skills)
 

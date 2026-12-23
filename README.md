@@ -27,25 +27,34 @@ preview and apply. Use `freshen` for an existing Go Lite adoption and
 adoption state and a maintenance guide under `.gzglite/`. The project's
 native configuration pins the catalog that delivers `gzglite:gzgl-update`.
 
-- **Codex CLI.** Trust the reviewed worktree. From its root, inspect
-  `codex plugin marketplace list --json` and confirm the catalog in
-  `.codex/config.toml`. If the v0.2.0 snapshot needs fetching, run
-  `codex plugin marketplace upgrade gzglite-0-2-0 --json` from the
-  worktree. Let Codex resolve the project-enabled plugins, then confirm
-  `gzglite:gzgl-update` in a fresh project session.
+- **Codex CLI.** Trust the reviewed worktree and run Codex from its root.
+  Find the GZ Go Lite entry under `marketplaces` in `.codex/config.toml`.
+  Use its name as `CATALOG_ID` and compare its `ref` with the release
+  commit. Check `codex plugin marketplace list --json`. If the pinned
+  catalog needs fetching, run
+  `codex plugin marketplace upgrade CATALOG_ID --json` from the
+  worktree with the configured ID. Let Codex resolve the project-enabled
+  plugins and check `codex plugin list --marketplace CATALOG_ID --json` for
+  the Go Lite plugin. Compare the resolved commit with the configured `ref`
+  if reported. In a fresh session at the root, type `$` to open
+  the skill picker and look for one `gzglite:gzgl-update` entry.
 - **Claude Code.** Trust the reviewed worktree and work from its root so
-  Claude reads `.claude/settings.json`. Check
-  `claude plugin marketplace list --json`. If registration is missing,
-  substitute the configured full commit in
+  Claude reads `.claude/settings.json`. Find the GZ Go Lite entry under
+  `extraKnownMarketplaces`. Use its name as `CATALOG_ID` and its
+  `source.ref` as `FULL_RELEASE_COMMIT`. Compare that commit with the
+  release commit. Check `claude plugin marketplace list --json`. If
+  registration is missing, substitute the configured commit in
   `claude plugin marketplace add 'https://github.com/tvproductions/gzglite.git#FULL_RELEASE_COMMIT' --scope project`.
-  For v0.2.0, install the update skill's plugin with
-  `claude plugin install gzglite@gzglite-0-2-0 --scope project`.
+  If the project's update plugin is missing, substitute the configured ID in
+  `claude plugin install gzglite@CATALOG_ID --scope project`.
   Repeat for `superpowers` and `gz-skills` if enabled and missing.
-  Check `claude plugin list --json`, then look for `/gzglite:gzgl-update`
-  in a fresh session at the worktree root.
+  Check `claude plugin list --json` for that catalog and project scope.
+  Compare the installed commit with the configured commit if reported.
+  In a fresh session at the root, type `/` and look for one
+  `/gzglite:gzgl-update` entry.
 
-Confirm the skill source in the project and check that the project selection
-stays scoped from a separate outside session. If native discovery is
+Use the same picker in a separate fresh session outside the worktree to
+confirm the project-selected update skill is absent. If native discovery is
 unavailable, follow the CLI workflow in `.gzglite/README.md` or read the
 exact release's skill directly.
 [v0.2.0 update skill](https://github.com/tvproductions/gzglite/blob/v0.2.0/plugins/gzglite/skills/gzgl-update/SKILL.md) ·
