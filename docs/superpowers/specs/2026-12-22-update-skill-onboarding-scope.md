@@ -72,6 +72,55 @@ for scope review.
 
 ## Release status
 
-Scope is approved. Candidate distribution and publication each require the
-maintainer's separate authorization.
-[Release procedure](../../releasing.md#authorized-candidate)
+The maintainer authorized candidate distribution, qualification, and
+publication. [v0.2.1 is published](https://github.com/tvproductions/gzglite/releases/tag/v0.2.1).
+[Release procedure](../../releasing.md#publication-and-public-verification)
+
+## Candidate evidence
+
+[Qualify candidate run 51373838333](https://github.com/tvproductions/gzglite/actions/runs/51373838333)
+passed for commit `76a93efeb5cc72e9b4d4a078dda68ce88e933c7b` and produced
+annotated tag object `43d1624e59215286423c32bd9439d04db2a34643`.
+The tagged module check and all six installed CLI and adopter observations
+passed across Linux AMD64, macOS ARM64, and Windows AMD64. A private
+restore of the candidate and the six evidence logs passed the extracted
+macOS archive's `gzglite release check` with zero findings.
+
+The native replay used the hosted macOS ARM64 archive at SHA-256
+`f529d5d448a37ce6c09906f07914fb68334ee5d6ca48bdf88e21cac5343c02a7`,
+macOS 26.6.2 (25G83), and Bash 3.2.57. Separate disposable Go worktrees
+followed the archive guide with isolated profiles. Codex CLI 0.180.0 and
+Claude Code 2.1.357 each discovered one `gzglite:gzgl-update` at the
+worktree root and none in the outside control. Both catalog checkouts
+resolved to the candidate commit and both loaded skill files matched
+that commit. The checked user settings and isolated profile settings
+matched before and after. The loaded Superpowers and gz-skills examples
+matched their selected component revisions, and Backplane was absent.
+
+This replay used Codex session inventory and Claude Code startup
+inventory. Authenticated invocation and native Linux and Windows
+sessions remain unobserved. The candidate assets, six hosted logs, and
+raw native receipts are retained in the maintainer's private
+qualification workspace.
+
+## Published outcome
+
+The public annotated tag and its commit matched the qualified identities.
+The six public release assets matched the qualified files byte for byte.
+The extracted macOS archive passed `gzglite release check --project .
+--published` with zero findings. The
+[qualified changelog](../../../CHANGELOG.md#021---2026-12-23) links to the
+published release.
+
+A fresh public `go install github.com/tvproductions/gzglite/cmd/gzglite@v0.2.1`
+used empty module cache and bin directories. The executable's version,
+repository, and payload matched the manifest. Reviewed configure with the
+full published commit passed in a disposable Go project. Status reported
+the exact published release and the installed verifier passed the
+project-owned test.
+
+The patch delivers first-time onboarding and the Claude worktree-root
+guidance. [GZGL-12](../../../BACKLOG.md#gzgl-12--repair-activation-and-prove-the-fallback)
+owns the remaining repair, refresh, and fallback work.
+[GZGL-02](../../../BACKLOG.md#gzgl-02--close-published-native-discovery-gaps)
+owns the remaining discovery observations.

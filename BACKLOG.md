@@ -19,7 +19,7 @@ The parity comparison is published GZ Lite [v0.31.0](https://github.com/tvproduc
 at `5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6`, following the previous review
 at [v0.30.0](https://github.com/tvproductions/gzlite/releases/tag/v0.30.0)
 (`fc7e640269ba9444f4c1b262b288af8024fb44e1`). The latest Go release is
-[v0.2.0](CHANGELOG.md#020---2026-12-22). See the [parity criteria](docs/feature-parity.md)
+[v0.2.1](CHANGELOG.md#021---2026-12-23). See the [parity criteria](docs/feature-parity.md)
 and [implementation crosswalk](docs/parity-reference.md).
 
 Go Lite `v0.1.0` supplies the shipped starting point for the work below.
@@ -74,21 +74,24 @@ archives. From a nested start it found the vendored setup skill, while the
 root-configured plugins were absent. [GZGL-20](#gzgl-20--clarify-claude-code-native-launch-scope)
 owns that finding. The next evidence runs need both hosts on Linux AMD64
 and Windows AMD64, with each release archive verified independently.
-[Published-archive evidence](docs/qualification.md#published-native-discovery-on-macos)
+The v0.2.1 candidate that shipped has macOS root and outside discovery
+evidence for both hosts. Its nested and vendor-switch combinations remain
+open.
+[v0.1.0 and v0.2.0 archive evidence](docs/qualification.md#published-native-discovery-on-macos) ·
+[v0.2.1 evidence](docs/superpowers/specs/2026-12-22-update-skill-onboarding-scope.md#candidate-evidence)
 
 ### GZGL-20 — Clarify Claude Code native launch scope
 
-**Priority:** With GZGL-12 · **State:** Reproduced on macOS ARM64
+**State:** Worktree-root guidance published in v0.2.1
 
-Claude Code 2.1.355 starts without the repository root's project plugin
-settings when launched from a nested directory. Observed on both published
-Go releases. Reconcile the Go adopter instructions with the host's
-launch-directory rule. Acceptance covers one native setup skill when
-starting at the worktree root, one vendored setup skill from a nested start
-after the reviewed switch, and no project skills in the outside control.
-Preserve user settings and project-scoped activation.
-The published Python tier also uses project-scoped Claude installation.
-Carry that outcome forward and record any host-specific differences.
+Claude Code 2.1.355 started without the repository root's project plugin
+settings when launched from a nested directory with v0.1.0 and v0.2.0.
+The v0.2.1 archive guide tells adopters to launch from the worktree root and
+use project-scoped plugin registration and installation. Claude Code 2.1.357
+found one native update skill at the root and none outside on macOS ARM64.
+Continue broader nested and vendor-switch observations under
+[GZGL-02](#gzgl-02--close-published-native-discovery-gaps).
+[v0.2.1 evidence](docs/superpowers/specs/2026-12-22-update-skill-onboarding-scope.md#candidate-evidence) ·
 [Update skill onboarding and repair](#gzgl-12--repair-activation-and-prove-the-fallback) ·
 [Host settings behavior](https://code.claude.com/docs/en/settings#where-claude-code-keeps-the-local-file-in-a-git-repository) ·
 [GZ Lite v0.31.0 Claude adoption](https://github.com/tvproductions/gzlite/blob/5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6/docs/adoption.md#claude-code) ·
@@ -137,7 +140,7 @@ and verify a drifted preview does not write.
 
 ### GZGL-12 — Repair activation and prove the fallback
 
-**Priority:** Current adoption increment · **State:** First-time onboarding selected for v0.2.1
+**Priority:** Next · **State:** First-time onboarding shipped in v0.2.1. Activation repair, refresh and fallback remain open.
 
 Advance [R1 project-scoped delivery and acceptance](docs/prd-1.0.0.md#r1--adopt-and-independently-verify-the-go-baseline).
 A new adopter can follow the shipped instructions to load and use the update
@@ -155,10 +158,10 @@ accepts skills from the pinned gz-skills component. A published v0.2.0
 preview with `--skill-source vendor --skill gzgl-update` rejected the tier
 skill as unknown.
 
-Shape the Codex and Claude work in bounded increments from the published
-Go v0.2.0 baseline and the GZ Lite v0.31.0 procedures. Include
-[Claude's root launch guidance](#gzgl-20--clarify-claude-code-native-launch-scope)
-in the adopter scenario. Review whether the CLI fallback satisfies the
+Shape the remaining Codex and Claude work in bounded increments from
+published Go v0.2.1 and the GZ Lite v0.31.0 procedures. Carry forward
+[Claude's root launch guidance](#gzgl-20--clarify-claude-code-native-launch-scope).
+Review whether the CLI fallback satisfies the
 adopter need or whether to approve a managed skill copy under `.gzglite/`.
 For a local copy, specify pinned provenance, preservation of adopter edits,
 and how each host discovers one source when switching modes.
@@ -180,8 +183,8 @@ Acceptance across GZGL-12
   [GZGL-02](#gzgl-02--close-published-native-discovery-gaps) and additional
   host activation in [GZGL-08](#gzgl-08--assess-additional-host-compatibility).
 
-The [approved v0.2.1 scope](docs/superpowers/specs/2026-12-22-update-skill-onboarding-scope.md)
-covers verification and documentation of the existing first-time native route.
+The [published v0.2.1 scope](docs/superpowers/specs/2026-12-22-update-skill-onboarding-scope.md#published-outcome)
+records the first-time native route and its verification.
 Project-only repair, native refresh and the fallback decision stay open
 under this item for later increments.
 [GZ Lite update skill delivery](https://github.com/tvproductions/gzlite/blob/5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6/docs/adoption-workflow.md#skills-and-executable-tools) ·

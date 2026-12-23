@@ -2,14 +2,17 @@
 
 GZ Go Lite (`gzglite`) is the Go counterpart to [GZ Lite](https://github.com/tvproductions/gzlite). It is intended to give Go projects a repeatable way to adopt the GovZero skills stack, maintain their project-scoped configuration, check adoption and portability, and migrate from earlier starter installations. The CLI and Go engineering baseline belong here. [gz-skills](https://github.com/tvproductions/gz-skills) owns the portable judgment skills and their language references.
 
-GZ Go Lite [v0.2.0](https://github.com/tvproductions/gzglite/releases/tag/v0.2.0) is published. It adds a pinned adopter CI workflow, a passing-test requirement once Go source enters the Git index, and managed adopter instructions. See the [adopter verifier guide](docs/adopter-verification.md).
+GZ Go Lite [v0.2.1](https://github.com/tvproductions/gzglite/releases/tag/v0.2.1)
+ships first-time update skill onboarding for Codex CLI and Claude Code.
+See the [adopter verifier guide](docs/adopter-verification.md) for local and
+CI verification.
 
 ## Adopt GZ Go Lite and load its update skill
 
 Use Git and Go 1.27.5. Verify your platform archive against the release's
 `SHA256SUMS`, extract it, put the executable on `PATH`, and compare
 `gzglite version --json` with the release manifest.
-[v0.2.0 downloads](https://github.com/tvproductions/gzglite/releases/tag/v0.2.0)
+[v0.2.1 downloads](https://github.com/tvproductions/gzglite/releases/tag/v0.2.1)
 
 From the Git worktree root, preview configuration for your host. Use
 `--host claude` for Claude Code or both host flags for both hosts.
@@ -57,8 +60,8 @@ Use the same picker in a separate fresh session outside the worktree to
 confirm the project-selected update skill is absent. If native discovery is
 unavailable, follow the CLI workflow in `.gzglite/README.md` or read the
 exact release's skill directly.
-[v0.2.0 update skill](https://github.com/tvproductions/gzglite/blob/v0.2.0/plugins/gzglite/skills/gzgl-update/SKILL.md) ·
-[Observed host coverage](docs/qualification.md#published-native-discovery-on-macos)
+[v0.2.1 update skill](https://github.com/tvproductions/gzglite/blob/v0.2.1/plugins/gzglite/skills/gzgl-update/SKILL.md) ·
+[Observed host coverage](docs/superpowers/specs/2026-12-22-update-skill-onboarding-scope.md#candidate-evidence)
 
 ## Project documentation
 
