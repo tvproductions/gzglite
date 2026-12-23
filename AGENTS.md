@@ -13,6 +13,12 @@ Superpowers workflow available in the current session for design, planning,
 implementation, and review. Use gz-skills for the distinct portable GovZero
 disciplines and preserve the active workflow's approval and evidence.
 Keep GZ Go Lite's architectural decisions in [docs/decisions](docs/decisions/).
+Write an ADR only for an architecture decision that meets the
+[gz-skills rule](https://github.com/tvproductions/gz-skills/blob/main/skills/gzs-architectural-decisions/SKILL.md#when-to-write-an-adr).
+Record everything else in its own home.
+The installed gz-skills skill governs; the link is for reference.
+[GZKit section 13](https://github.com/tvproductions/gzkit/blob/main/docs/governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14)
+gives the meanings of ADR and ASR.
 
 Follow the [work-to-release procedure](docs/releasing.md#from-product-intent-to-published-change)
 at requirements intake, implementation planning, closeout, and publication.

@@ -21,12 +21,11 @@ belong to the Go project's reviewed scope and activation.
    discovery are distinct operations.
 2. Use Superpowers for the owning design, plan, implementation, and review
    workflow. Start from the [recovered Go design](design.md) and surface the
-   unresolved choices before dependent implementation. Use the applicable
-   architectural-decision procedure for consequential new decisions and preserve
-   explicit approval of the exact decision when required.
-3. Bring in gz-skills for distinct needs such as an architectural decision,
-   change review, intent audit, idiomatic refactor, portability review, or
-   handoff. Leave scope, ordering, and verification with the active workflow.
+   unresolved choices before dependent implementation. For ADRs, follow
+   [AGENTS.md](../AGENTS.md).
+3. Bring in gz-skills for distinct needs such as a change review, intent audit,
+   idiomatic refactor, portability review, or handoff. Leave scope, ordering, and
+   verification with the active workflow.
 4. Use the [repo-local parity skill](../.agents/skills/gzgl-tier-parity/SKILL.md)
    for shared adopter, CLI, or release behavior. Capture the source contract and
    any Go-specific adaptation in the owning proposal or plan.
