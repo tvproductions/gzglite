@@ -320,8 +320,8 @@ and active-scope failures. Reuse the entry points established by
 
 **Priority:** Later · **State:** Proposed
 
-Agree on the Go-specific baseline additions through the owning design and
-ADR workflow. Qualify a single-module application, a library and a project
+Agree on the Go-specific baseline additions through the owning design.
+Qualify a single-module application, a library and a project
 with multiple related modules. Prove effective toolchain selection, module
 and package boundaries, direct dependencies, clean builds and installation.
 Exercise applicable deeper analysis during adoption and release, and the
