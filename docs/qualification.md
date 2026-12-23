@@ -44,6 +44,54 @@ and acceptance process.
 [GZ Lite migration test plan](https://github.com/tvproductions/gzlite/blob/3899da192292561a55b37a2cf053102a409aa53c/docs/superpowers/specs/2026-11-27-gzlite-rename-and-tool-split-design.md#8-testing-c)
 
 
+## Published native discovery on macOS
+
+On December 22, 2026, separate disposable Go repositories and isolated
+profiles exercised the published macOS ARM64 archives on macOS 26.6.2
+(25G83), Bash 3.2.57 and Go 1.27.5. Each archive and manifest matched
+the published checksums. The installed identities matched the published
+commits and the manifests matched the annotated tags.
+
+| Release | Publisher commit | macOS ARM64 archive SHA-256 |
+| --- | --- | --- |
+| [v0.1.0](https://github.com/tvproductions/gzglite/releases/tag/v0.1.0) | `4b5f0fe5bbdd0342e852db61c776fe78b065dedd` | `4598a1a41e50dd8a8d539c6a11d37b855f3fc3a92657037c245dc959e5920703` |
+| [v0.2.0](https://github.com/tvproductions/gzglite/releases/tag/v0.2.0) | `8828fdfe1cfe23c4ee7ca70c232a5c628a843c14` | `928d6e14d16f5db0c39f4654e9cd8817e0d74e308b5d2c265eda8efa13fff8a0` |
+
+In each repository, the installed CLI previewed and applied dual-host
+configuration for the full release commit. The hosts installed or refreshed
+their project marketplace at that commit. The `gzgl-update`,
+`superpowers:brainstorming` and `gzs-project-setup` skill files matched their
+publisher sources at the release and [component pins](sources.md#first-release-component-pins).
+Superpowers Backplane was disabled. Each CLI then previewed and applied
+`freshen --skill-source vendor --skill gzs-project-setup`. This produced
+one lock with two discovery paths and disabled the gz-skills plugin in both
+project configurations. The regular Codex and Claude settings files and the
+isolated profile settings matched before and after. Claude Code's separate
+global state file changed during setup, before the first discovery session.
+The file was checked by digest, so the specific change is unknown.
+
+Both releases produced the same discovery results in fresh sessions.
+Codex used the app-server session inventory. Claude Code used the startup
+inventory from CLI print mode.
+
+| Host and launch directory | Native configuration | After vendoring |
+| --- | --- | --- |
+| Codex CLI 0.179.0, root and nested | One gz-skills setup skill, plus `gzgl-update` and Superpowers | One setup skill from `.agents/skills/`. The Go Lite and Superpowers plugins remained discoverable. |
+| Claude Code 2.1.355, root | One gz-skills setup skill, plus `gzgl-update` and Superpowers | One setup skill from `.claude/skills/`. The Go Lite and Superpowers plugins remained discoverable. |
+| Claude Code 2.1.355, nested | The three project plugins and their skills were absent. | One setup skill from the root's `.claude/skills/`. The project plugins were absent. |
+| Both hosts, outside repository | None of the project skills | None of the project skills |
+
+Claude Code's documented shared settings lookup follows its launch
+directory. Its project skill lookup also checks parent directories through
+the repository root. [Settings lookup](https://code.claude.com/docs/en/settings#where-claude-code-keeps-the-local-file-in-a-git-repository) ·
+[Skill discovery](https://code.claude.com/docs/en/skills) ·
+[Go adopter guidance work](../BACKLOG.md#gzgl-20--clarify-claude-code-native-launch-scope)
+
+Linux AMD64 and Windows AMD64 remain unobserved for both hosts and archives.
+Raw inventories, reviewed fingerprints and checksum comparisons are
+retained privately under `native-published.HMawuJKr` in the maintainer's
+qualification directory.
+
 ## Companion evidence available now
 
 - The published gz-skills review observed Codex CLI 0.179.0 selecting the

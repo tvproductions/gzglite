@@ -8,6 +8,13 @@ Link selected work to the release scope and carry verified results and
 publication disposition back to its work ID.
 [Work-to-release procedure](docs/releasing.md#from-product-intent-to-published-change)
 
+Each proposed minor should deliver a bounded adopter outcome. Use the
+published Python behavior relevant to that outcome to set acceptance.
+Work items can advance through more than one release scope when their
+outcomes are independently verifiable. Carry remaining parity work forward
+under its owning item and link it to the roadmap. Use compatible patches
+to correct shipped commitments.
+
 The parity comparison is published GZ Lite [v0.31.0](https://github.com/tvproductions/gzlite/releases/tag/v0.31.0)
 at `5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6`, following the previous review
 at [v0.30.0](https://github.com/tvproductions/gzlite/releases/tag/v0.30.0)
@@ -33,7 +40,7 @@ earlier candidate remains evidence for that candidate.
 The [v0.2.0 release scope](docs/superpowers/specs/2026-12-21-gzglite-0.2.0-release-scope.md) owns the selected
 work, acceptance gates and release evidence. [GZGL-01](#gzgl-01--define-the-installed-verifier-workflow)
 delivers the increment. [GZGL-02](#gzgl-02--close-published-native-discovery-gaps)
-continues independently against published v0.1.0.
+continues independently against the published archives.
 
 ## R1 — Verifiable adoption and skills
 
@@ -52,7 +59,7 @@ and upgraded adopter CI fixtures matched their local replays.
 
 ### GZGL-02 — Close published native discovery gaps
 
-**Priority:** First to shape · **State:** Open evidence gap
+**Priority:** Continue as host sessions become available · **State:** Partial macOS evidence. Linux and Windows open.
 
 Exercise the published artifact in fresh Codex CLI and Claude Code CLI
 sessions at the project root, in a nested path and outside the project.
@@ -60,7 +67,32 @@ Confirm one effective skill source before and after switching to vendoring.
 Record host, platform and artifact identity and preserve user settings.
 Open a repair work item for a reproduced defect. Record host combinations
 that remain unobserved.
-[Existing evidence](docs/handoffs/2026-12-21-gzglite-0.1.0-post-release.md#published-identity-and-verification)
+
+On macOS ARM64, Codex CLI passed the root, nested and outside checks on
+v0.1.0 and v0.2.0. Claude Code passed the root and outside checks on both
+archives. From a nested start it found the vendored setup skill, while the
+root-configured plugins were absent. [GZGL-20](#gzgl-20--clarify-claude-code-native-launch-scope)
+owns that finding. The next evidence runs need both hosts on Linux AMD64
+and Windows AMD64, with each release archive verified independently.
+[Published-archive evidence](docs/qualification.md#published-native-discovery-on-macos)
+
+### GZGL-20 — Clarify Claude Code native launch scope
+
+**Priority:** With GZGL-12 · **State:** Reproduced on macOS ARM64
+
+Claude Code 2.1.355 starts without the repository root's project plugin
+settings when launched from a nested directory. Observed on both published
+Go releases. Reconcile the Go adopter instructions with the host's
+launch-directory rule. Acceptance covers one native setup skill when
+starting at the worktree root, one vendored setup skill from a nested start
+after the reviewed switch, and no project skills in the outside control.
+Preserve user settings and project-scoped activation.
+The published Python tier also uses project-scoped Claude installation.
+Carry that outcome forward and record any host-specific differences.
+[Update skill onboarding and repair](#gzgl-12--repair-activation-and-prove-the-fallback) ·
+[Host settings behavior](https://code.claude.com/docs/en/settings#where-claude-code-keeps-the-local-file-in-a-git-repository) ·
+[GZ Lite v0.31.0 Claude adoption](https://github.com/tvproductions/gzlite/blob/5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6/docs/adoption.md#claude-code) ·
+[Go reproduction](docs/qualification.md#published-native-discovery-on-macos)
 
 ### GZGL-03 — Qualify Go-aware companion workflows
 
@@ -105,15 +137,56 @@ and verify a drifted preview does not write.
 
 ### GZGL-12 — Repair activation and prove the fallback
 
-**Priority:** Next · **State:** Proposed
+**Priority:** First to shape · **State:** Proposed for the next adoption increment
 
-Exercise project-scoped localization of inherited activation and exact
-pinned-source repair through a reviewed preview and apply. Confirm rejection
-of stale approval, one effective skill source and preserved user settings.
-Run the documented update and shared project-settings procedures when the
-update skill or tier helper is unavailable. Reuse the shipped settings,
-vendoring, catalog and portability surfaces.
-[GZ Lite activation repair](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/adoption.md#repository-owned-installation-and-brownfield-repair)
+Advance [R1 project-scoped delivery and acceptance](docs/prd-1.0.0.md#r1--adopt-and-independently-verify-the-go-baseline).
+A new adopter can follow the shipped instructions to load and use the update
+skill. An existing adopter can repair missing, stale or inherited activation
+and refresh to the reviewed source without changing user defaults. When
+native discovery is unavailable, the adopter can finish a reviewed update
+through the documented CLI route. Reuse the shipped settings, vendoring,
+catalog and portability surfaces.
+
+GZ Lite v0.31.0 delivers its own update skill through the tier plugin on
+Codex and Claude and through its scoped launcher on OpenCode. Go Lite v0.2.0
+has the same publisher-plugin route on Codex and Claude. Its managed
+`.gzglite/README.md` explains the CLI workflow, and its vendor switch
+accepts skills from the pinned gz-skills component. A published v0.2.0
+preview with `--skill-source vendor --skill gzgl-update` rejected the tier
+skill as unknown.
+
+Shape the Codex and Claude work in bounded increments from the published
+Go v0.2.0 baseline and the GZ Lite v0.31.0 procedures. Include
+[Claude's root launch guidance](#gzgl-20--clarify-claude-code-native-launch-scope)
+in the adopter scenario. Review whether the CLI fallback satisfies the
+adopter need or whether to approve a managed skill copy under `.gzglite/`.
+For a local copy, specify pinned provenance, preservation of adopter edits,
+and how each host discovers one source when switching modes.
+
+Acceptance across GZGL-12
+
+- Start with a fresh Go worktree and the shipped instructions. Preview and
+  apply adoption, launch each selected host, and confirm one
+  `gzglite:gzgl-update` from the exact selected publisher revision.
+- Start with an existing project and a missing, stale or inherited source.
+  Preview and apply the project-only repair, reject a stale fingerprint,
+  and refresh to a reviewed pin. Verify the effective source in a fresh
+  session and verify user settings and the outside control.
+- With native discovery unavailable, follow the documented fallback through
+  status, reviewed freshen and verification. Exercise the manual
+  project-settings procedure when the helper is unavailable.
+- Record root and nested observations by host, including Claude's launch
+  boundary. Track broader platform evidence in
+  [GZGL-02](#gzgl-02--close-published-native-discovery-gaps) and additional
+  host activation in [GZGL-08](#gzgl-08--assess-additional-host-compatibility).
+
+The [first-adoption scope draft](docs/superpowers/specs/2026-12-22-update-skill-onboarding-scope.md)
+proposes verifying and documenting the existing native route in a patch.
+Project-only repair, native refresh and the fallback decision stay open
+under this item for later increments.
+[GZ Lite update skill delivery](https://github.com/tvproductions/gzlite/blob/5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6/docs/adoption-workflow.md#skills-and-executable-tools) ·
+[GZ Lite activation repair](https://github.com/tvproductions/gzlite/blob/5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6/docs/adoption.md#repository-owned-installation-and-brownfield-repair) ·
+[Go adopter onboarding](README.md#adopt-gz-go-lite-and-load-its-update-skill)
 
 ## R2 — Project steering and continuity
 

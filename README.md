@@ -4,6 +4,55 @@ GZ Go Lite (`gzglite`) is the Go counterpart to [GZ Lite](https://github.com/tvp
 
 GZ Go Lite [v0.2.0](https://github.com/tvproductions/gzglite/releases/tag/v0.2.0) is published. It adds a pinned adopter CI workflow, a passing-test requirement once Go source enters the Git index, and managed adopter instructions. See the [adopter verifier guide](docs/adopter-verification.md).
 
+## Adopt GZ Go Lite and load its update skill
+
+Use Git and Go 1.27.5. Verify your platform archive against the release's
+`SHA256SUMS`, extract it, put the executable on `PATH`, and compare
+`gzglite version --json` with the release manifest.
+[v0.2.0 downloads](https://github.com/tvproductions/gzglite/releases/tag/v0.2.0)
+
+From the Git worktree root, preview configuration for your host. Use
+`--host claude` for Claude Code or both host flags for both hosts.
+Review the preview before applying its fingerprint.
+
+```sh
+gzglite configure --project . --host codex
+gzglite configure --project . --host codex --apply --fingerprint REVIEWED_FINGERPRINT
+gzglite status --project .
+```
+
+A tagged `go install` build also needs `--release-ref FULL_RELEASE_COMMIT` on
+preview and apply. Use `freshen` for an existing Go Lite adoption and
+`migrate` for recognized legacy starter state. The reviewed change writes
+adoption state and a maintenance guide under `.gzglite/`. The project's
+native configuration pins the catalog that delivers `gzglite:gzgl-update`.
+
+- **Codex CLI.** Trust the reviewed worktree. From its root, inspect
+  `codex plugin marketplace list --json` and confirm the catalog in
+  `.codex/config.toml`. If the v0.2.0 snapshot needs fetching, run
+  `codex plugin marketplace upgrade gzglite-0-2-0 --json` from the
+  worktree. Let Codex resolve the project-enabled plugins, then confirm
+  `gzglite:gzgl-update` in a fresh project session.
+- **Claude Code.** Trust the reviewed worktree and work from its root so
+  Claude reads `.claude/settings.json`. Check
+  `claude plugin marketplace list --json`. If registration is missing,
+  substitute the configured full commit in
+  `claude plugin marketplace add 'https://github.com/tvproductions/gzglite.git#FULL_RELEASE_COMMIT' --scope project`.
+  For v0.2.0, install the update skill's plugin with
+  `claude plugin install gzglite@gzglite-0-2-0 --scope project`.
+  Repeat for `superpowers` and `gz-skills` if enabled and missing.
+  Check `claude plugin list --json`, then look for `/gzglite:gzgl-update`
+  in a fresh session at the worktree root.
+
+Confirm the skill source in the project and check that the project selection
+stays scoped from a separate outside session. If native discovery is
+unavailable, follow the CLI workflow in `.gzglite/README.md` or read the
+exact release's skill directly.
+[v0.2.0 update skill](https://github.com/tvproductions/gzglite/blob/v0.2.0/plugins/gzglite/skills/gzgl-update/SKILL.md) ·
+[Observed host coverage](docs/qualification.md#published-native-discovery-on-macos)
+
+## Project documentation
+
 | Document | Contents |
 | --- | --- |
 | [First-release design](docs/design.md) | The `0.1.0` proposal, approved scope, and decisions for review. |

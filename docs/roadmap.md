@@ -6,6 +6,18 @@ parity across smaller product increments. Each milestone links to the
 [scoped work](../BACKLOG.md) that advances the same PRD requirements. See the
 [changelog](../CHANGELOG.md) for published increments.
 
+## Release progression
+
+GZ Lite v0.31.0 is the comparison target for the applicable 1.0.0 outcomes.
+Advance toward it through small Go Lite minors. For each increment, start
+from the latest published Go release, select a coherent adopter outcome
+from the backlog, and compare the corresponding published GZ Lite
+workflow. Record the exact reference and qualify the selected behavior
+through an installed Go artifact. Carry remaining outcomes forward on the
+roadmap. The maintainer selects each release scope.
+[Product requirements](prd-1.0.0.md#requirements) ·
+[Scope and release procedure](releasing.md#from-product-intent-to-published-change)
+
 <a id="milestone-sequence"></a>
 <a id="product-increments"></a>
 
@@ -20,14 +32,25 @@ reviewed adoption and updates.
 
 ## Now
 
-Collect fresh native discovery evidence for published v0.1.0 as host sessions
-become available. [Discovery](../BACKLOG.md#gzgl-02--close-published-native-discovery-gaps)
+Continue native discovery for the published v0.1.0 and v0.2.0 archives on
+Linux AMD64 and Windows AMD64 as host sessions become available. The macOS
+evidence records the Claude Code nested launch limitation.
+[Discovery](../BACKLOG.md#gzgl-02--close-published-native-discovery-gaps) ·
+[Claude Code launch scope](../BACKLOG.md#gzgl-20--clarify-claude-code-native-launch-scope)
 
 ## Next
 
-Qualify newer companion skills and continue the other scoped adoption and host
-work. [Companion workflows](../BACKLOG.md#gzgl-03--qualify-go-aware-companion-workflows) ·
-[Adoption, repair and host work](../BACKLOG.md#r1--verifiable-adoption-and-skills)
+### Make the project-scoped update skill usable from first adoption (R1)
+
+The proposed first increment covers onboarding on Codex and Claude, including
+the observed Claude launch boundary. Project-only activation repair and the
+reviewed update fallback remain follow-up work.
+[First-adoption scope draft](superpowers/specs/2026-12-22-update-skill-onboarding-scope.md) ·
+[Update skill onboarding and repair](../BACKLOG.md#gzgl-12--repair-activation-and-prove-the-fallback)
+
+Then qualify newer companion skills and continue the other scoped adoption
+and host work. [Companion workflows](../BACKLOG.md#gzgl-03--qualify-go-aware-companion-workflows) ·
+[Adoption and host work](../BACKLOG.md#r1--verifiable-adoption-and-skills)
 
 ### Carry Go product work from scope to handoff (R2)
 
