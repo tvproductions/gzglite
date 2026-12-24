@@ -87,10 +87,121 @@ the repository root. [Settings lookup](https://code.claude.com/docs/en/settings#
 [Skill discovery](https://code.claude.com/docs/en/skills) ·
 [Go adopter guidance work](../BACKLOG.md#gzgl-20--clarify-claude-code-native-launch-scope)
 
-Linux AMD64 and Windows AMD64 remain unobserved for both hosts and archives.
 Raw inventories, reviewed fingerprints and checksum comparisons are
 retained privately under `native-published.HMawuJKr` in the maintainer's
 qualification directory.
+
+## Published native discovery on Windows
+
+On December 24, 2026, each Windows AMD64 archive ran in its own disposable
+Go repository with isolated host profiles on Windows build 26300, PowerShell
+7.6.11 and Go 1.27.5. Each archive and manifest matched the published checksums.
+The annotated tag, publisher commit, installed CLI payload and both marketplace
+checkouts matched the release identities.
+
+| Release | Publisher commit | Windows AMD64 archive SHA-256 |
+| --- | --- | --- |
+| [v0.1.0](https://github.com/tvproductions/gzglite/releases/tag/v0.1.0) | `4b5f0fe5bbdd0342e852db61c776fe78b065dedd` | `3c07add9c96fabc879ef1501c994736c99b72006265d388df5521aaee7878e3b` |
+| [v0.2.0](https://github.com/tvproductions/gzglite/releases/tag/v0.2.0) | `8828fdfe1cfe23c4ee7ca70c232a5c628a843c14` | `bf2d53770f485defe576416f097c62ac5a0fdb9a3f500c14210f0686011fb670` |
+| [v0.2.1](https://github.com/tvproductions/gzglite/releases/tag/v0.2.1) | `76a93efeb5cc72e9b4d4a078dda68ce88e933c7b` | `ec51c843d80fceb0773334ab622680e2ffa4ec68c4de5e55c4b2c800e5c1abe9` |
+
+**Registration blocked the first switch on every archive.** Claude Code's
+project-scoped marketplace registration removed `autoUpdate: false` from the
+managed marketplace entry. The pinned source and ref survived. A second
+v0.2.1 project configured only for Claude changed from `adopted` to `drifted`
+immediately after registration, before plugin installation. The vendor
+preview refused the conflicting key. [GZGL-21](../BACKLOG.md#gzgl-21--preserve-claude-marketplace-settings-during-registration)
+tracks the repair.
+
+Restoring only the missing field in each disposable project returned the
+project to `adopted`. The reviewed `freshen` fingerprint then applied the
+switch to vendored `gzs-project-setup`. One lock reported both copies current.
+Both project configurations disabled the gz-skills plugin. A repeat preview
+returned zero changes.
+
+Each cell below held across all three releases. Fresh Codex app-server
+inventories and Claude Code startup inventories checked the update skill,
+Superpowers brainstorming and gz-skills project setup. Both hosts' installed
+skill files matched the pinned sources. Backplane stayed disabled.
+
+| Host and launch directory | Native | Vendored after settings repair |
+| --- | --- | --- |
+| Codex CLI 0.180.0, root and nested | One of each from plugins | Update and brainstorming from plugins, one setup from `.agents/skills/` |
+| Claude Code 2.1.332, root | One of each from plugins | Update and brainstorming from plugins, one setup from `.claude/skills/` |
+| Claude Code 2.1.332, nested | All three absent | Only the project's vendored setup |
+| Both hosts, outside the worktree | All three absent | All three absent |
+
+Regular user settings and isolated profile settings retained their digests.
+Claude Code's separate isolated state file changed. Authenticated skill
+invocation and Linux AMD64 discovery remain open. The maintainer's private
+qualification directory holds the inventories, checksums and reviewed
+fingerprints under `native-windows-20261224`.
+
+## Windows registration repair
+
+On December 24, 2026, the [Windows archive checks](#published-native-discovery-on-windows)
+were repeated in new worktrees with separate profiles. Claude Code 2.1.332
+could not install the update plugin directly from a declared but unregistered
+catalog. Neither a fresh startup nor `claude plugin list --available --json`
+made the pinned catalog available. Project registration and installation
+resolved the expected commit but left the missing policy on each release.
+
+Each published CLI blocked the first `freshen` preview. To isolate the change,
+three private test builds used the modified reconciliation code with each
+original release's payload and catalog commit. Each preview proposed one
+change in `.claude/settings.json` to restore the omitted `autoUpdate: false`.
+Changing the commit after preview blocked application and preserved the edit.
+With the reviewed input restored, the fingerprint applied just that field.
+Each original archive then reported `adopted`, completed the reviewed vendor
+switch, and offered zero changes on repeat.
+
+All 36 fresh-session inventories matched the Windows table above.
+The project copied the pinned setup skill to both paths under one current
+lock. User settings retained their digests. Claude's isolated state file
+changed. The next candidate still needs its own archive and catalog replay.
+
+An additional Claude-only v0.2.1 project exercised policy repair and vendoring
+in a single reviewed plan. The regression test first exposed a mismatch
+between the edited JSON and the in-memory document used to validate plugin
+changes. After the fix, the preview disclosed both edits. The four-path apply
+restored the policy, disabled the native gz-skills plugin and installed one
+current setup skill. The published CLI reported `adopted` and an empty repeat
+preview. A fresh root inventory showed one project setup skill and one plugin
+update skill. The outside control had neither.
+
+## Windows catalog refresh
+
+In an isolated v0.2.0 project, Codex and Claude Code each discovered zero
+update skills with empty plugin caches. Fetching the declared catalog in
+Codex and completing project-scoped registration, installation and the
+[reviewed policy repair](#windows-registration-repair) in Claude produced one
+update skill per host. A reviewed v0.2.1 archive `freshen` updated both host
+files and the lock. Both root inventories returned to zero until the hosts
+loaded the new catalog.
+
+After project refresh, both catalog checkouts resolved to the v0.2.1 commit.
+Fresh root sessions each found one update skill from v0.2.1. Claude listed
+the v0.2.0 project installation as disabled. Both outside controls remained
+empty of project skills at all four steps. The published CLI reported
+`adopted` with no repeat edits. Regular and isolated user settings retained
+their digests. Claude's separate isolated state changed. The two registrations
+used the private repair builds described above. Native discovery and skill
+execution remain separate observations.
+
+## CLI fallback without plugins
+
+In a separate Windows Go repository with empty plugin caches, the checksummed
+v0.2.0 CLI configured both hosts. Following the manual path without calling
+the initialization helper, exclusive creation of `.gz-skills/settings.json` with
+`{"schema_version":1,"profile":null}` left the profile pending. The installed
+CLI subsequently read it without modifying it.
+
+Following the managed guide, the v0.2.1 archive previewed changes to the two
+project host files and adoption lock. Applying the reviewed fingerprint
+preserved project guidance and the pending profile. Status reported
+`adopted`, the next preview had no changes and `verify --project .` exited
+zero. Local tests ran. Hosted CI and native discovery still required separate
+execution. [Fallback work](../BACKLOG.md#gzgl-12--repair-activation-and-prove-the-fallback)
 
 ## Companion evidence available now
 

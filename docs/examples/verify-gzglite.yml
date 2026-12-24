@@ -5,7 +5,7 @@ permissions:
 env:
   GOTOOLCHAIN: local
   GOWORK: 'off'
-  GZGLITE_VERSION: '0.2.0'
+  GZGLITE_VERSION: '0.2.1'
 jobs:
   verify:
     runs-on: ubuntu-24.04

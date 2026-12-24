@@ -38,9 +38,10 @@ Codex and Claude, including Claude's worktree-root launch guidance.
 
 ## Now
 
-Continue native discovery for the published archives on Linux AMD64 and
-Windows AMD64 as host sessions become available. The macOS evidence records
-Claude Code's nested launch limitation and the v0.2.1 first-time workflow.
+Run both hosts against each published archive on Linux AMD64 when available.
+Windows AMD64 reproduced Claude Code's nested launch limitation. Repeat the
+[locally verified registration repair](qualification.md#windows-registration-repair)
+and vendor switch with the next candidate's own catalog.
 [Discovery](../BACKLOG.md#gzgl-02--close-published-native-discovery-gaps) ·
 [Claude Code launch scope](../BACKLOG.md#gzgl-20--clarify-claude-code-native-launch-scope)
 

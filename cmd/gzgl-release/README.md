@@ -65,11 +65,46 @@ Use the same project-scoped install command with `superpowers` or
 `gz-skills` if the corresponding project plugin is enabled and missing.
 Check `claude plugin list --json` for the plugin from the configured catalog
 at project scope. Compare the installed commit with the configured commit
-if the host reports it. Start a fresh session at the worktree root and type
-`/` in the prompt. Look for one `/gzglite:gzgl-update` entry.
+if the host reports it. Check the project settings below, then start a
+fresh session at the worktree root and type `/` in the prompt. Look for one
+`/gzglite:gzgl-update` entry.
 [Claude Code plugin discovery](https://code.claude.com/docs/en/plugins/install#confirm-the-plugin-works)
 
+### Review Claude registration
+
+Run `gzglite status --project .`. If the state is `adopted`, continue to
+discovery. If Claude registration left `.claude/settings.json` in drift,
+compare the project catalog's Git URL and full commit with the reviewed
+release. Stop on a different source, an explicit change to the update policy
+or any unexplained edits.
+
+Claude Code can omit `autoUpdate: false` when registering the pinned catalog.
+Use the CLI for the adopted release and review the preview. Expect one
+change restoring the missing `autoUpdate` field to `false` for that catalog.
+If the preview blocks or shows other changes, stop and inspect the findings.
+Older CLIs through v0.2.1 block this repair. A tagged source install also
+needs `--release-ref FULL_RELEASE_COMMIT` on preview and apply.
+
+```sh
+gzglite freshen --project .
+```
+
+Apply the reviewed fingerprint, then confirm `adopted` before switching skill
+sources.
+
+```sh
+gzglite freshen --project . --apply --fingerprint REVIEWED_FINGERPRINT
+gzglite status --project .
+```
+
 ### Check project scope
+
+After a release change, repeat the host checks for the new catalog ID and
+commit. If `status` reports `adopted` but the picker is empty, check the
+new catalog's registration and project plugins again. Confirm that the
+previous version is inactive and the new one appears once at the root.
+If a user or inherited setting activates a second copy, stop and review its
+source with the project owner.
 
 For each configured host, start a separate fresh session outside the
 worktree and use the same picker to confirm the project-selected update

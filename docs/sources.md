@@ -26,6 +26,20 @@ The November 28 handoff confirmed use of the exact released GZ Lite `v0.14.1` co
 
 The November 27 design grouped the Go references with the Go-tier work. The November 28 handoff clarified delivery order. Publish the first Go tier with the pinned fallback, publish dedicated language references in gz-skills afterward, and adopt the newer skill pin in an aligned Go-tier release. Component release and activation choices stay independent.
 
+## Current companion pins
+
+The [Go bundle](../internal/bundle/payload/bundle.json) owns the release tags,
+commit IDs and activation defaults for both generated marketplaces. The
+[GZ Lite v0.31.0 bundle](https://github.com/tvproductions/gzlite/blob/5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6/bundle.json)
+also selects [Superpowers v7.1.0](https://github.com/obra/superpowers/releases/tag/v7.1.0)
+and defers [Backplane v0.4.0](https://github.com/tvproductions/superpowers-backplane/releases/tag/v0.4.0).
+Go Lite advances from the comparison bundle's gz-skills v0.16.4 to
+[v0.17.0](https://github.com/tvproductions/gz-skills/releases/tag/v0.17.0)
+for the ADR guidance and routing used by this project's agent instructions.
+The Go CLI uses the same gz-skills revision for vendoring. Adopters review
+the preview and fingerprint before applying changes. Track installed behavior
+and native discovery under [GZGL-03](../BACKLOG.md#gzgl-03--qualify-go-aware-companion-workflows).
+
 ## Standalone draft checkpoint
 
 The public handoffs name the early `2026-11-27-gzg-starter-design.md` and the newer `2026-11-28-gzglite-design.md`. The November 28 handoff records SHA-256 `901198d2638ed9e24aa74f71dae9f195035e5ef7f36ed372f2b82ea484b6abe7` for the newer draft. It says the drafts were kept outside the GZ Lite checkout. The tracked handoff and issue supply the reconstructable scope and unresolved decisions. The draft itself was unavailable when these documents were assembled. The [first-release design](design.md) therefore records the recovered requirements and open questions for review.
@@ -46,13 +60,12 @@ byte-range behavior when upgrading. Go module checksums pin the dependency.
 ## Publisher module-file parser
 
 The baseline assessment parses adopter module metadata with the Go project's
-`golang.org/x/mod/modfile`. The pin
-`v0.36.1-0.20261204171627-32bf2f0c693c` matches the revision vendored by the
-qualified Go 1.27.5 command. It supports the same module-file grammar during
+`golang.org/x/mod/modfile`. The v0.44.0 parser differs from the copy in
+Go 1.27.5 only in comments. It supports the same module-file grammar during
 read-only assessment without requiring an installed adopter toolchain. The
-module requires Go 1.25.0. Its manifest lists `golang.org/x/tools v0.44.0`,
+module requires Go 1.26.0. Its manifest lists `golang.org/x/tools v0.53.0`,
 used in upstream zip tests. The CLI imports only pure-Go packages from x/mod
 for this parser and adds no transitive compiled module. Go module checksums
 pin the download. Review parser behavior against qualified toolchains when
 upgrading. The upstream BSD-3-Clause license is at the module root in
-`LICENSE`. [Source and license](https://go.googlesource.com/mod/+/32bf2f0c693c/LICENSE)
+`LICENSE`. [Source and license](https://go.googlesource.com/mod/+/refs/tags/v0.44.0/LICENSE)

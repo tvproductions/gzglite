@@ -1,6 +1,6 @@
 # Verify an adopted Go project
 
-Use the installed GZ Go Lite v0.2.0 verifier in a checkout with one root Go
+Use the installed GZ Go Lite v0.2.1 verifier in a checkout with one root Go
 module. The verifier supports Go 1.27.5 and later 1.27 patches. Use exactly
 Go 1.27.5 locally when reproducing the supplied CI workflow.
 
@@ -10,7 +10,7 @@ Download the archive for your platform. Verify its SHA-256 against the
 matching entry in the release's `SHA256SUMS` before extraction. Use the
 same platform archive and checksum as CI when comparing runs byte for byte.
 Extract into a new directory, add it to your PATH and run these commands
-from the adopter checkout. [GZ Go Lite v0.2.0 release](https://github.com/tvproductions/gzglite/releases/tag/v0.2.0)
+from the adopter checkout. [GZ Go Lite v0.2.1 release](https://github.com/tvproductions/gzglite/releases/tag/v0.2.1)
 
 ```sh
 gzglite version --json
@@ -27,7 +27,7 @@ Exit 1 means a required check failed or was blocked.
 Copy the [pinned workflow](examples/verify-gzglite.yml) into your project's
 `.github/workflows/`. Set the repository Actions variable
 `GZGLITE_ARCHIVE_SHA256` to the trusted SHA-256 for
-`gzglite_0.2.0_linux_amd64.tar.gz` from the release. The workflow verifies
+`gzglite_0.2.1_linux_amd64.tar.gz` from the release. The workflow verifies
 the digest before it extracts the archive and runs the same command as local
 verification. Review the version and archive digest together when updating
 the pin. Keep project-specific checks, coverage commands and schedules in

@@ -19,7 +19,7 @@
     {
       "name": "superpowers",
       "source": {
-        "ref": "22f0b463e7a5e579904dd6211a520321035526f7",
+        "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
         "source": "url",
         "url": "https://github.com/obra/superpowers.git"
       },
@@ -32,7 +32,7 @@
     {
       "name": "superpowers-backplane",
       "source": {
-        "ref": "39fbe3065c16ac119c4c10a3c2428fda39d57e61",
+        "ref": "0963ecd460cce3219bbb7100bab9c068025871b6",
         "source": "url",
         "url": "https://github.com/tvproductions/superpowers-backplane.git"
       },
@@ -45,7 +45,7 @@
     {
       "name": "gz-skills",
       "source": {
-        "ref": "fa8bc11d05d57eb98484cbdae81033ea825db956",
+        "ref": "c0ea24b8c21627cdbe87d011f99d03a4a42ce698",
         "source": "url",
         "url": "https://github.com/tvproductions/gz-skills.git"
       },

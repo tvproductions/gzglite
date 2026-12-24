@@ -254,7 +254,7 @@ func TestSkillSourceRouting(t *testing.T) {
 	calls := 0
 	skills := func(ctx context.Context, source vendor.Source, pin string) (vendor.Snapshot, error) {
 		calls++
-		if pin != "fa8bc11d05d57eb98484cbdae81033ea825db956" || source != (vendor.Source{}) {
+		if pin != "c0ea24b8c21627cdbe87d011f99d03a4a42ce698" || source != (vendor.Source{}) {
 			t.Fatal(source, pin)
 		}
 		snapshot, e := vendor.Resolve(ctx, vendor.Source{Directory: src}, "")

@@ -20,9 +20,9 @@ func TestPinnedPayload(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []Component{
-		{Name: "superpowers", Repository: "https://github.com/obra/superpowers", Release: "v7.0.2", Revision: "22f0b463e7a5e579904dd6211a520321035526f7", Status: "released; selected independently of deferred Backplane", EnabledByDefault: true},
-		{Name: "superpowers-backplane", Repository: "https://github.com/tvproductions/superpowers-backplane", Release: "v0.3.0", Revision: "39fbe3065c16ac119c4c10a3c2428fda39d57e61", Status: "released; deferred, adoption and host acceptance incomplete"},
-		{Name: "gz-skills", Repository: "https://github.com/tvproductions/gz-skills", Release: "v0.15.0", Revision: "fa8bc11d05d57eb98484cbdae81033ea825db956", Status: "released", EnabledByDefault: true},
+		{Name: "superpowers", Repository: "https://github.com/obra/superpowers", Release: "v7.1.0", Revision: "522986dabe61efd8bee711a6ffe30df679cf6195", Status: "released; selected independently of deferred Backplane", EnabledByDefault: true},
+		{Name: "superpowers-backplane", Repository: "https://github.com/tvproductions/superpowers-backplane", Release: "v0.4.0", Revision: "0963ecd460cce3219bbb7100bab9c068025871b6", Status: "released; deferred, adoption and host acceptance incomplete"},
+		{Name: "gz-skills", Repository: "https://github.com/tvproductions/gz-skills", Release: "v0.17.0", Revision: "c0ea24b8c21627cdbe87d011f99d03a4a42ce698", Status: "released", EnabledByDefault: true},
 	}
 	if !reflect.DeepEqual(payload.Components, want) {
 		t.Fatalf("components = %+v, want %+v", payload.Components, want)
@@ -105,9 +105,9 @@ func TestNativeCatalogs(t *testing.T) {
 			t.Fatalf("%s marketplace = %q; plugins = %v", path, catalog.Name, catalog.Plugins)
 		}
 		revisions := map[string]string{
-			"superpowers":           "22f0b463e7a5e579904dd6211a520321035526f7",
-			"superpowers-backplane": "39fbe3065c16ac119c4c10a3c2428fda39d57e61",
-			"gz-skills":             "fa8bc11d05d57eb98484cbdae81033ea825db956",
+			"superpowers":           "522986dabe61efd8bee711a6ffe30df679cf6195",
+			"superpowers-backplane": "0963ecd460cce3219bbb7100bab9c068025871b6",
+			"gz-skills":             "c0ea24b8c21627cdbe87d011f99d03a4a42ce698",
 		}
 		for _, plugin := range catalog.Plugins {
 			if plugin.Name == "gzglite" {

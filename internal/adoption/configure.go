@@ -168,6 +168,7 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 		}
 		keys := nativeKeys(h, target, payload)
 		input := i.Data
+		var repair string
 		if operation == "configure" && h == "claude" {
 			if e := checkFreshenOverlay(read, "", keys); e != nil {
 				return block(e.Error())
@@ -187,7 +188,7 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 					return block(e.Error())
 				}
 			}
-			input, err = reconcileNative(h, i, base[path].Keys, keys)
+			input, repair, err = reconcileNative(h, i, base[path].Keys, keys)
 			if err != nil {
 				return block(path + ": " + err.Error())
 			}
@@ -207,9 +208,14 @@ func installNative(tree worktree.Tree, target bundle.Release, payload bundle.Pay
 		if legacy != nil && !bytes.Equal(input, i.Data) {
 			review = "Retire recorded entries from " + legacy.market + "\n" + review
 		}
-		if operation == "freshen" && !bytes.Equal(input, i.Data) {
+		if repair != "" && reflect.DeepEqual(base[path].Keys, keys) {
+			review = repair
+		} else if operation == "freshen" && !bytes.Equal(input, i.Data) {
 			oldKeys, _ := json.Marshal(base[path].Keys)
 			review = "Reconcile recorded entries " + string(oldKeys) + " to " + review
+			if repair != "" {
+				review = repair + "\n" + review
+			}
 		}
 		projected[h] = change.File(after, 0644)
 		add(path, i, after, review)

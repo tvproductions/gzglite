@@ -125,6 +125,113 @@ func TestFreshenThreeIdentities(t *testing.T) {
 	}
 }
 
+func TestFreshenClaudeRegistration(t *testing.T) {
+	tree, r, p := fixture(t)
+	reviewSkills(t, tree, func() (change.Plan, error) {
+		return Configure(tree, r, p, Selection{Hosts: []string{"claude"}})
+	}, true)
+	path := filepath.Join(tree.Root, hostPaths["claude"])
+	// Claude's project registration keeps the pinned source but omits the policy.
+	source := fmt.Sprintf(`{"source":"git","url":"%s.git","ref":"%s"}`, r.Repository, r.Commit)
+	entry := `{"source":` + source + `}`
+	plugins, err := json.Marshal(nativeKeys("claude", r, p)["enabledPlugins"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := `{"enabledPlugins":` + string(plugins) + `,"projectOnly": 9007199254740993, "extraKnownMarketplaces":{"orchard":{"custom":true},"` + p.Marketplace + `":` + entry + `}}`
+	put(t, path, doc)
+	build := func() (change.Plan, error) { return Freshen(tree, r, p, Selection{}) }
+	plan, err := build()
+	if err != nil || len(plan.Findings) != 0 || len(plan.Changes) != 1 || plan.Changes[0].Path != hostPaths["claude"] ||
+		!strings.Contains(plan.Changes[0].Diff, p.Marketplace+".autoUpdate") || strings.Contains(plan.Changes[0].Diff, "projectOnly") {
+		t.Fatalf("expected only a reviewed policy repair: %v %v %v", err, plan.Findings, plan.Changes)
+	}
+	assertContents(t, path, doc)
+	token := reviewSkills(t, tree, build, false)
+	for name, replacement := range map[string]string{
+		"changed ref": strings.Replace(entry, r.Commit, strings.Repeat("b", 40), 1),
+		"changed URL": strings.Replace(entry, r.Repository, "https://example.invalid/other", 1),
+		"enabled":     `{"autoUpdate":true,"source":` + source + `}`,
+		"null":        `{"autoUpdate":null,"source":` + source + `}`,
+		"extra field": `{"custom":true,"source":` + source + `}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			edited := strings.Replace(doc, entry, replacement, 1)
+			put(t, path, edited)
+			conflict, err := build()
+			if err != nil || len(conflict.Changes) != 0 || len(conflict.Findings) == 0 {
+				t.Fatal("expected registration conflict", conflict, err)
+			}
+			assertContents(t, path, edited)
+		})
+	}
+	changed := strings.Replace(doc, "9007199254740993", "123", 1)
+	put(t, path, changed)
+	if _, err := (change.Engine{Tree: tree}).Apply(t.Context(), token, build); err == nil {
+		t.Fatal("accepted stale fingerprint")
+	}
+	assertContents(t, path, changed)
+	reviewSkills(t, tree, build, true)
+	assertContents(t, path, strings.Replace(changed, entry, `{"source":`+source+`,"autoUpdate":false}`, 1))
+	if status, err := Status(tree, r); err != nil || status.State != "adopted" {
+		t.Fatal(status, err)
+	}
+	if repeat, err := build(); err != nil || len(repeat.Changes)+len(repeat.Findings) != 0 {
+		t.Fatal(repeat, err)
+	}
+}
+
+func TestFreshenClaudeRegistrationDuringVendorSwitch(t *testing.T) {
+	tree, r, p := fixture(t)
+	vendored := skillFixture(t, &r, &p)
+	reviewSkills(t, tree, func() (change.Plan, error) {
+		return Configure(tree, r, p, Selection{Hosts: []string{"claude", "codex"}})
+	}, true)
+	omitClaudePolicy(t, filepath.Join(tree.Root, hostPaths["claude"]))
+	build := func() (change.Plan, error) { return Freshen(tree, r, p, vendored) }
+	plan, err := build()
+	if err != nil || len(plan.Findings) != 0 {
+		t.Fatal(err, plan.Findings)
+	}
+	idx := slices.IndexFunc(plan.Changes, func(c change.Change) bool { return c.Path == hostPaths["claude"] })
+	if idx < 0 || !strings.Contains(plan.Changes[idx].Diff, ".autoUpdate") ||
+		!strings.Contains(plan.Changes[idx].Diff, `"gz-skills@`+p.Marketplace+`": false`) {
+		t.Fatal("incomplete registration and vendor switch preview")
+	}
+	reviewSkills(t, tree, build, true)
+	verifySwitch(t, tree, p)
+	if status, err := Status(tree, r); err != nil || status.State != "adopted" {
+		t.Fatal(status, err)
+	}
+}
+
+func omitClaudePolicy(t *testing.T, path string) {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registered := bytes.Replace(b, []byte(`"autoUpdate":false,`), nil, 1)
+	if bytes.Equal(b, registered) {
+		t.Fatal("expected a recorded marketplace policy")
+	}
+	put(t, path, string(registered))
+}
+
+func TestFreshenClaudeRegistrationUpgrade(t *testing.T) {
+	tree, r, p := earlier(t, "claude")
+	path := filepath.Join(tree.Root, hostPaths["claude"])
+	omitClaudePolicy(t, path)
+	reviewSkills(t, tree, func() (change.Plan, error) { return Freshen(tree, r, p, Selection{}) }, true)
+	got, err := os.ReadFile(path)
+	if err != nil || bytes.Contains(got, []byte("gzglite-0-0-7")) {
+		t.Fatal(string(got), err)
+	}
+	if status, err := Status(tree, r); err != nil || status.State != "adopted" {
+		t.Fatal(status, err)
+	}
+}
+
 func TestNativeConflictAndStaleEdit(t *testing.T) {
 	tree, r, p := earlier(t)
 	build := func() (change.Plan, error) { return Freshen(tree, r, p, Selection{}) }

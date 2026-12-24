@@ -43,7 +43,7 @@ func TestCatalogRejectsDuplicateAndDifferentTrees(t *testing.T) {
 	const market = ".claude-plugin/marketplace.json"
 	const dup = "plugins/gzglite/skills/other/SKILL.md"
 	write(desc, bytes.ReplaceAll(files[desc], []byte("./skills/"), []byte("../other/")))
-	write(market, bytes.ReplaceAll(files[market], []byte("22f0b46"), []byte("11f0b46")))
+	write(market, bytes.Replace(files[market], []byte("522986d"), []byte("122986d"), 1))
 	write(dup, []byte("---\nname: gzgl-update\n---\n"))
 	write(skill+"agents/openai.yaml", []byte("policy: {}"))
 	got, err := Check(root)

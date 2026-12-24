@@ -53,13 +53,23 @@ native configuration pins the catalog that delivers `gzglite:gzgl-update`.
   Repeat for `superpowers` and `gz-skills` if enabled and missing.
   Check `claude plugin list --json` for that catalog and project scope.
   Compare the installed commit with the configured commit if reported.
+  Run `gzglite status --project .` again. If registration removed
+  `autoUpdate: false` from that catalog, review the
+  [project settings repair](cmd/gzgl-release/README.md#review-claude-registration)
+  before switching skill sources.
   In a fresh session at the root, type `/` and look for one
   `/gzglite:gzgl-update` entry.
 
 Use the same picker in a separate fresh session outside the worktree to
-confirm the project-selected update skill is absent. If native discovery is
-unavailable, follow the CLI workflow in `.gzglite/README.md` or read the
-exact release's skill directly.
+confirm the project-selected update skill is absent. After an upgrade,
+repeat the root and outside checks against the new catalog ID. A clean
+`status` can precede plugin installation. If the new update skill is missing,
+repeat the project registration and installation checks above for the new
+commit. If the old source is still active or two sources appear, stop and
+review their scopes before changing any settings.
+
+When native discovery is unavailable, follow the CLI workflow in
+`.gzglite/README.md` or read the exact release's skill directly.
 [v0.2.1 update skill](https://github.com/tvproductions/gzglite/blob/v0.2.1/plugins/gzglite/skills/gzgl-update/SKILL.md) ·
 [Observed host coverage](docs/superpowers/specs/2026-12-22-update-skill-onboarding-scope.md#candidate-evidence)
 

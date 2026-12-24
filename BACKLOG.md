@@ -59,7 +59,7 @@ and upgraded adopter CI fixtures matched their local replays.
 
 ### GZGL-02 — Close published native discovery gaps
 
-**Priority:** Continue as host sessions become available · **State:** Partial macOS evidence. Linux and Windows open.
+**Priority:** Continue as host sessions become available · **State:** Windows discovery recorded on three archives. Partial macOS evidence. Linux open.
 
 Exercise the published artifact in fresh Codex CLI and Claude Code CLI
 sessions at the project root, in a nested path and outside the project.
@@ -72,11 +72,17 @@ On macOS ARM64, Codex CLI passed the root, nested and outside checks on
 v0.1.0 and v0.2.0. Claude Code passed the root and outside checks on both
 archives. From a nested start it found the vendored setup skill, while the
 root-configured plugins were absent. [GZGL-20](#gzgl-20--clarify-claude-code-native-launch-scope)
-owns that finding. The next evidence runs need both hosts on Linux AMD64
-and Windows AMD64, with each release archive verified independently.
-The v0.2.1 candidate that shipped has macOS root and outside discovery
-evidence for both hosts. Its nested and vendor-switch combinations remain
-open.
+owns that finding. Windows AMD64 reproduced the same launch boundary on
+v0.1.0, v0.2.0 and v0.2.1. Both hosts found one update skill at the root
+and none outside. Claude marketplace registration blocked the vendor
+switch on all three archives. The replay continued after restoring the
+omitted field in the disposable projects. Repeat the switch after
+[GZGL-21](#gzgl-21--preserve-claude-marketplace-settings-during-registration)
+and exercise both hosts on Linux AMD64 with each archive verified separately.
+[Windows evidence](docs/qualification.md#published-native-discovery-on-windows)
+
+On macOS, the shipped v0.2.1 candidate has root and outside discovery
+evidence for both hosts. Nested and vendor-switch checks remain open there.
 [v0.1.0 and v0.2.0 archive evidence](docs/qualification.md#published-native-discovery-on-macos) ·
 [v0.2.1 evidence](docs/superpowers/specs/2026-12-22-update-skill-onboarding-scope.md#candidate-evidence)
 
@@ -96,6 +102,27 @@ Continue broader nested and vendor-switch observations under
 [Host settings behavior](https://code.claude.com/docs/en/settings#where-claude-code-keeps-the-local-file-in-a-git-repository) ·
 [GZ Lite v0.31.0 Claude adoption](https://github.com/tvproductions/gzlite/blob/5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6/docs/adoption.md#claude-code) ·
 [Go reproduction](docs/qualification.md#published-native-discovery-on-macos)
+
+### GZGL-21 — Preserve Claude marketplace settings during registration
+
+**State:** Local repair verified on Windows AMD64 · **Owner:** GZGL-12 activation repair
+
+In a fresh project configured with the published v0.2.1 archive, follow
+the shipped Claude Code registration instructions. With Claude Code 2.1.332,
+`claude plugin marketplace add` at project scope removed the catalog's
+`autoUpdate: false` from `.claude/settings.json` while preserving the Git
+source and commit. Go Lite reported drift and blocked the reviewed vendor
+switch. The same sequence affected v0.1.0 and v0.2.0.
+[Windows reproduction](docs/qualification.md#published-native-discovery-on-windows) ·
+[Activation repair](#gzgl-12--repair-activation-and-prove-the-fallback)
+
+The [Windows repair replay](docs/qualification.md#windows-registration-repair)
+covers fresh registration, reviewed repair of an existing catalog and the
+vendor switch. The CLI restores only the omitted policy when the entire
+Git source matches the recorded pin. A changed source, an explicit policy
+change or a stale fingerprint blocks the edit. The archive guide and
+repository guide describe the review. The next candidate needs a replay
+with its own published catalog and checksummed binary.
 
 ### GZGL-03 — Qualify Go-aware companion workflows
 
@@ -140,7 +167,13 @@ and verify a drifted preview does not write.
 
 ### GZGL-12 — Repair activation and prove the fallback
 
-**Priority:** Next · **State:** First-time onboarding shipped in v0.2.1. Activation repair, refresh and fallback remain open.
+**Priority:** Next · **State:** First-time onboarding shipped in v0.2.1. Windows project refresh and CLI fallback exercised locally.
+
+Windows evidence covers [Claude registration repair](#gzgl-21--preserve-claude-marketplace-settings-during-registration),
+[missing activation and refresh from v0.2.0 to v0.2.1](docs/qualification.md#windows-catalog-refresh)
+and a [reviewed CLI update with empty plugin caches](docs/qualification.md#cli-fallback-without-plugins).
+Inherited or duplicate activation, authenticated use and candidate replay
+remain open. The maintainer owns the managed copy decision.
 
 Advance [R1 project-scoped delivery and acceptance](docs/prd-1.0.0.md#r1--adopt-and-independently-verify-the-go-baseline).
 A new adopter can follow the shipped instructions to load and use the update

@@ -51,18 +51,26 @@ func checkFreshenOverlay(read func(string) (change.Image, error), retired string
 	}
 }
 
-// Remove only obsolete or changing keys still equal to their recorded base.
+// Claude's project-scoped marketplace add can omit the explicit update policy.
+// DecodeLock has already verified the complete baseline against the release.
+func missingClaudePolicy(actual, recorded any) bool {
+	base, ok := recorded.(map[string]any)
+	return ok && len(base) == 2 && base["autoUpdate"] == false &&
+		reflect.DeepEqual(actual, map[string]any{"source": base["source"]})
+}
+
+// Reconcile owned keys against the lock and report any scoped policy repair.
 // A key already at target (including an absent retired key) needs no edit.
-func reconcileNative(host string, current change.Image, base, want Groups) ([]byte, error) {
+func reconcileNative(host string, current change.Image, base, want Groups) ([]byte, string, error) {
 	if len(base) == 0 {
-		return current.Data, nil
+		return current.Data, "", nil
 	}
 	doc := map[string]any{}
 	if current.Kind != "absent" {
 		var err error
 		doc, err = parseNative(host, current.Data)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 	}
 	catalogs, plugins := "marketplaces", "plugins"
@@ -81,10 +89,11 @@ func reconcileNative(host string, current change.Image, base, want Groups) ([]by
 			active = table["enabled"]
 		}
 		if active != false {
-			return nil, fmt.Errorf("project plugin %s.%s uses retiring catalog", plugins, key)
+			return nil, "", fmt.Errorf("project plugin %s.%s uses retiring catalog", plugins, key)
 		}
 	}
 	drop := map[string]map[string]bool{}
+	repair := ""
 	for _, group := range slices.Sorted(maps.Keys(base)) {
 		entries, _ := doc[group].(map[string]any)
 		for _, key := range slices.Sorted(maps.Keys(base[group])) {
@@ -101,8 +110,23 @@ func reconcileNative(host string, current change.Image, base, want Groups) ([]by
 			if present == needed && reflect.DeepEqual(actual, target) {
 				continue
 			}
-			if !present || !reflect.DeepEqual(actual, base[group][key]) {
-				return nil, fmt.Errorf("conflicting native key %s.%s", group, key)
+			recorded := base[group][key]
+			omitted := host == "claude" && group == catalogs && missingClaudePolicy(actual, recorded)
+			if omitted && needed && reflect.DeepEqual(recorded, target) {
+				data, err := addJSON(current.Data, []string{group, key, "autoUpdate"}, false)
+				if err != nil {
+					return nil, "", err
+				}
+				current.Data = data
+				// removeNativeKeys verifies the whole document after any plugin edits.
+				entries[key] = recorded
+				repair = fmt.Sprintf("Restore missing %s.%s.autoUpdate = false", group, key)
+				continue
+			}
+			// A retiring catalog can also have this exact source-only shape.
+			unchanged := present && reflect.DeepEqual(actual, recorded)
+			if !unchanged && (needed || !omitted) {
+				return nil, "", fmt.Errorf("conflicting native key %s.%s", group, key)
 			}
 			if drop[group] == nil {
 				drop[group] = map[string]bool{}
@@ -112,7 +136,8 @@ func reconcileNative(host string, current change.Image, base, want Groups) ([]by
 		}
 	}
 	if len(drop) == 0 {
-		return current.Data, nil
+		return current.Data, repair, nil
 	}
-	return removeNativeKeys(host, current.Data, doc, drop)
+	data, err := removeNativeKeys(host, current.Data, doc, drop)
+	return data, repair, err
 }
