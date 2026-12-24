@@ -1,57 +1,52 @@
-# Repair project plugin activation with `localize`
+# Repair duplicate update plugins with `localize`
 
-**Draft for maintainer review, December 24, 2026.** The maintainer selected
-the command. The scope and behavior below are proposed for approval.
+**GZGL-12 · December 24, 2026 · Revised for maintainer review.** The
+maintainer selected the separate command. The first increment below covers
+one recorded host and the `gzglite` update plugin.
 
-## Adopter outcome
+## What the replay proved
 
-An existing Go project can select its recorded update plugin in Codex or
-Claude Code even when the user has enabled another version. The adopter
-reviews the exact project edits and checks discovery in a fresh session.
-Other projects keep their own activation.
+In the [Windows replay](../../qualification.md#windows-inherited-update-plugin),
+an adopted v0.2.1 project inherited v0.2.0. Both hosts loaded two update
+sources. Claude showed one command. Disabling the older identity in the
+project left one pinned source at the root and preserved v0.2.0 outside.
+Claude still loaded the inherited copy from a nested directory.
+
+Repair that case while keeping the adopted release. Stop for review when the
+source is uncertain. Use `freshen` separately to change versions. Combining
+repair with an upgrade would make it unclear which version the operator
+reviewed. [ADR-0001](../../decisions/ADR-0001-001-select-first-release-command-scope.md#consequences)
+deferred this command for the first release.
 
 This advances [R1](../../prd-1.0.0.md#requirements) through the
 [roadmap](../../roadmap.md#next) and [GZGL-12](../../../BACKLOG.md#gzgl-12--repair-activation-and-prove-the-fallback).
-The [Windows replay](../../qualification.md#windows-inherited-update-plugin)
-showed why this needs its own check. Both clients loaded two update sources
-while the CLI reported `adopted`. Claude listed a single command.
-
-The published Go baseline is [v0.2.1](../../../CHANGELOG.md#021---2026-12-23)
-at `76a93efeb5cc72e9b4d4a078dda68ce88e933c7b`. The working bundle at
-`48b7860` still says 0.2.1 and has a different payload. Match the full
-release identity. Adding a command would be a minor increment under the
+The published Go baseline is [v0.2.1](../../../CHANGELOG.md#021---2026-12-23).
+Compare the archive commit and payload digest against the lock. The
+post-release checkout still reports 0.2.1 with a different payload.
+Adding a command would be a minor increment under the
 [release procedure](../../releasing.md#select-and-verify-the-release-scope).
 Release selection and publication remain with the maintainer.
 
-## Approaches
-
-The maintainer selected a separate `localize` command. It gives an adopter
-one host and one recorded release to review. It adds a command to document
-and qualify. A `freshen --repair-activation` flag would reuse the update
-entry point but would require rules for combining repair with a release
-change, a host change or a switch to vendored skills. A separate plan also
-keeps inherited settings out of ordinary upgrades.
-[ADR-0001](../../decisions/ADR-0001-001-select-first-release-command-scope.md#consequences)
-deferred the command for the first release.
-
 ## Published comparison
 
-GZ Lite v0.31.0 at `5d28ee37ea3d1aa06ee041713977ebcc42c5c7d6` already
-ships `localize`. It accepts a project, one host and a reviewed starter
-commit. It reads inherited identities, selects the project source and
-disables duplicates in project settings, including an existing Claude local
-file. It preserves installs, unrelated settings and adoption records.
-Its result separates configuration from runtime readiness.
+[GZ Lite v0.31.0](../../releasing.md#from-product-intent-to-published-change)
+ships `localize`. It takes a reviewed starter revision and one host, checks
+for loose update skills, selects the project release and disables duplicate
+plugins by name. It also inspects Claude's local file. It leaves adoption
+records and user installs intact and reports runtime readiness separately.
 [Adoption procedure](https://github.com/tvproductions/gzlite/blob/v0.31.0/docs/adoption.md#repository-owned-installation-and-brownfield-repair) ·
 [Command and pin selection](https://github.com/tvproductions/gzlite/blob/v0.31.0/src/gzlite/cli.py#L1059-L1130) ·
-[Host overrides](https://github.com/tvproductions/gzlite/blob/v0.31.0/src/gzlite/native_scope.py#L12-L118)
+[Host overrides](https://github.com/tvproductions/gzlite/blob/v0.31.0/src/gzlite/native_scope.py#L12-L118) ·
+[Discovery check](https://github.com/tvproductions/gzlite/blob/v0.31.0/src/gzlite/cli.py#L390-L412)
 
-Match that outcome for adopted Go projects. Go uses its existing release
-identity, settings ownership, fingerprint and recovery conventions. Python
-also supports unadopted projects and OpenCode. Go uses `configure` for first
-adoption and qualifies additional hosts under GZGL-08. Use the current Go
-Codex worktree file until GZGL-02 qualifies the tracked source workflow.
-This leaves those parts of parity open.
+Go retains that workflow for the update plugin with a reviewed fingerprint.
+GZ Lite also changes companion activation. The Windows evidence covers only
+`gzglite`. The Go adoption validators already reject ambiguous companion
+sources, and vendored gz-skills has its own ownership rules. Preserve those
+rules and stop on a companion conflict. Track companion repair separately
+under GZGL-12. Use `configure` for first adoption. Keep the Go Codex
+worktree file until GZGL-02 qualifies checkout-local activation. Other hosts
+remain under GZGL-08. These differences leave full parity open.
 
 ## Command and review
 
@@ -63,105 +58,168 @@ gzglite localize --project . --host codex
 gzglite localize --project . --host codex --apply --fingerprint REVIEWED_TOKEN
 ```
 
-Use the existing Go JSON change result, exit codes and recovery flags.
-Report the host, locked version and commit, relevant plugin identities by
-settings layer, effective configured state, and each proposed key and old
-and new value. Show a missing value explicitly. Never print a whole profile
-or unrelated settings. Label native discovery as unverified. A clean repeat
-preview lists no writes. Blocked previews explain the conflict and give no
-apply token.
-
 Require an existing valid Go adoption lock, an owned worktree and a recorded
 host. Check the release, components, skill mode and managed host keys against
 the recorded release. A matching installed archive supplies its own release
 identity. For a tagged Go install, pass the running build's publisher commit
-via `--release-ref` as today. The project lock selects the repair pin.
-For an older adoption, verify the recorded full commit against its annotated
-tag in the canonical repository. Check the manifest's payload digest against
-the lock and verify the bundle definition against its manifest entry. Use
-the existing isolated Git fetch with no project-supplied remotes. Older pins
-therefore need network access on preview and apply. Stop if verification fails.
-Keep the recorded release and component pins even when the running CLI is
-newer. Use `freshen` separately for a reviewed upgrade.
+via `--release-ref` as today. The lock selects the repair pin.
+For an older release, fetch its annotated tag from the canonical Go
+repository using the [isolated Git environment](../../../internal/bundle/release.go).
+Match its full commit and manifest payload digest to the lock. Verify the
+bundle definition against its manifest entry. Both preview and apply require
+network access for a historical lock or duplicate. Block unavailable or mismatched
+evidence. Never fetch a remote named in adopter settings.
 
-## What can change
+## Identify the sources
 
-Read only the selected host's user defaults, resolving `CODEX_HOME` or
-`CLAUDE_CONFIG_DIR` with the same defaults as Go's skill discovery.
-Read the selected worktree settings and, for Claude, the existing
-`.claude/settings.local.json` at higher precedence. Consider only the tier
-plugin and component names in the verified adoption. Match the complete
-plugin name before `@` and retain the exact marketplace identity. Require
-an explicit boolean for each relevant activation entry. A missing entry
-inherits from the preceding layer. Block a conflicting declaration of the
-selected catalog in any layer. Present an unknown owner for reconciliation
-if the entry cannot be tied to a managed plugin identity.
+Read the selected host's inherited settings using the home resolution in
+[Go discovery](../../../internal/vendor/discovery.go). Include Claude's
+user plugin and marketplace registrations as read-only evidence. Read
+project settings and then Claude's existing local overlay. Reject unsafe
+paths, malformed values, duplicate keys and profile paths that alias any
+write target, including an absent target.
 
-1. Restore missing project entries from the recorded baseline. Preserve an
-   existing selected catalog's URL, revision and policy. Allow the narrow
-   [missing Claude registration policy](../../qualification.md#windows-registration-repair)
-   correction when its source matches. Block conflicting source or policy
-   edits, ambiguous identities and malformed or unsafe inputs.
-2. Restore the selected plugin booleans to the recorded activation. Keep
-   Backplane off and respect the adopted vendoring choice for gz-skills.
-   For another enabled marketplace identity with the same managed plugin
-   name, preview a project-scoped disable. Preserve other catalogs, disabled
-   entries and unrelated plugins. Never remove installations or write a
-   user file.
-3. Put the complete reviewed selection in `.codex/config.toml` for Codex
-   or `.claude/settings.json` for Claude. If an existing Claude local file
-   contradicts that selection, preview removal of the conflicting plugin
-   key so the project value wins. For example, remove a local `false` for
-   the selected update plugin. A local `true` would keep the old catalog
-   active on the next upgrade. Preserve unrelated local keys and leave an
-   absent overlay absent. Flag an existing matching local enablement that
-   may need review when its catalog retires.
-4. Preserve unrelated bytes, comments, permissions and the adoption lock.
-   Reject edits that cannot preserve the surrounding document. Never
-   enable a conflicting marketplace to make a preview succeed.
+- Require the project's locked `gzglite@CATALOG` to be enabled in its main
+  settings with the recorded publisher, Git commit and policy. Route missing
+  activation, registration drift and source changes to the existing reviewed
+  adoption or refresh procedures. Do not change the catalog to make it fit.
+- Reject a conflicting registration for the locked catalog in any layer.
+  If the lock or any release input disagrees with the publisher, report
+  the identity and stop. Keep the project's reviewed source intact.
+- Read explicit booleans for each full plugin identity. Missing keys
+  inherit in user → project → Claude local order. Consider an identity if
+  it is enabled after layering or explicitly enabled in the primary project
+  file. Go's project validator rejects an active project duplicate even
+  when the Claude local overlay masks it.
+- For every duplicate to edit, require the exact name `gzglite` and a
+  strictly older published Go catalog. Verify the canonical Git URL, full
+  tag commit, catalog name and `plugins/gzglite` entry in the corresponding
+  host marketplace at that commit. Use Codex marketplace declarations or
+  Claude marketplace settings and registration records. Verify the tag
+  using the same canonical release lookup as the lock. Require all
+  available evidence for the identity to agree. Reject conflicting sources,
+  missing evidence, same-version aliases and unknown publishers such as
+  `gzglite@company`. A newer active duplicate also blocks repair. Disabling
+  a future target in the project can prevent `freshen` from selecting it.
+- Leave all other inactive identities and unrelated plugins alone. Preserve all
+  companion choices, including vendored skills and deferred components.
+  An enabled duplicate companion that fails the host validators blocks
+  repair even when the update plugin can be fixed.
+- Before proposing edits, inspect the selected host's worktree discovery
+  directories. Check `.agents/skills` and `.codex/skills` for Codex and
+  `.claude/skills` for Claude. Reuse the directory capture and skill header
+  checks in [Go adoption](../../../internal/adoption/skill_source.go).
+  A directory named `gzgl-update` or a direct child's `SKILL.md` declaring
+  that name blocks repair. Report the path for manual reconciliation.
+  Leave the copy intact. Block an unsafe or unreadable discovery surface.
 
-Use a dedicated activation planner alongside the existing Go adoption
-operations. Reuse lock validation, native key generation, bounded settings
-readers, format-preserving edits and the change engine. Keep ordinary
-`configure`, `freshen` and `status` conflict rules intact. Check that
-the proposed result satisfies the existing host and overlay validators.
+## Exact project edits
 
-Bind the preview to the worktree, journal generation, selected host, verified
-release, lock and all settings read, including absent files. Record project
-inputs through the normal change plan. Include an opaque digest of the
-resolved user settings location, presence and bytes in the fingerprint.
-Keep user contents and absolute profile paths out of output and backups.
-Rebuild under the writer lock on apply. Reject changed inputs before writing.
-Use the existing private journal and separate recovery preview for interrupted
-project writes.
+Show the host, locked commit, triggering layer, file, exact key, before and
+after values and audience for each edit. Evaluate each row against the
+original inputs and combine all required edits in one preview.
+
+| Condition | Edit | Who sees it |
+| --- | --- | --- |
+| An older `gzglite` plugin is enabled in the primary project file | Set that boolean to `false` even if masked locally | Shared project |
+| User enables an older plugin and the project key is absent | Add a project disable unless Claude local already sets it to `false` | Shared project |
+| Claude local sets the selected plugin to either `true` or `false` | Remove the local key and inherit the locked project's `true` | This checkout |
+| Claude local enables a verified older plugin | Remove its local key and apply the rules above to any enabled lower layer | This checkout and any listed project edit |
+
+Keep existing disables for older identities. For a duplicate enabled only
+locally, remove just that local entry. Keep an absent overlay absent.
+Block any Claude local registration of the selected catalog. Even an exact
+copy passes the current [overlay check](../../../internal/adoption/legacy_native.go)
+and can survive retirement. Report it for manual reconciliation. Check the
+proposed overlay for both current use and [retirement](../../../internal/adoption/freshen.go).
+
+Both primary files can be shared. For example, an inherited-only duplicate
+in profile A on v0.2.1 produces this review item for Claude.
+
+```text
+Shared project edit · .claude/settings.json
+User profile enables gzglite@gzglite-0-2-0
+enabledPlugins["gzglite@gzglite-0-2-0"]  absent → false
+Sharing this file also disables this source for teammates in the project.
+```
+
+Bind that scope to approval even if the file is currently untracked. Only
+edit an existing `.claude/settings.local.json` when Git confirms it is both
+untracked and ignored. Include that decision in the fingerprint and recheck
+on apply. Block a required edit to a shared overlay. Preserve the other
+host, user defaults, registries, installs, caches and adoption lock.
+
+## Supported edits and failure behavior
+
+Keep the existing JSON result, exit codes and recovery flags. Use scoped
+change descriptions for edits and findings for blockers. Never emit unrelated
+settings. Reuse the change journal. Keep the conflict rules of `configure`,
+`freshen` and `status` intact. The existing
+[native editor](../../../internal/adoption/native.go) adds missing entries
+and rejects conflicting booleans. Reuse its insertion paths and add only the
+scoped replacements below.
+
+- **Codex.** Write `.codex/config.toml`. Insert a missing identity using
+  the existing helper for an ordinary plugin table or a top-level inline
+  `plugins` map. In an existing `[plugins."IDENTITY"]` table replace only
+  the `true` token of a direct `enabled` assignment. Preserve comments,
+  line endings and other fields. Block dotted or inline replacements,
+  ambiguous keys and insertions that cannot round-trip.
+- **Claude.** Write `.claude/settings.json` and any reviewed local removals.
+  Use strict JSON. Add a missing member to `enabledPlugins` or replace only
+  its boolean token. Use [existing key removal](../../../internal/adoption/legacy_native.go)
+  for local entries. Keep an empty object. Reject duplicate members,
+  invalid groups, comments and non-boolean activation values.
+- Parse the result again. Compare it with the original plus the reviewed key
+  operations. Validate the projected host configuration, preserve unrelated
+  bytes and file modes, and refuse the entire plan on any conflict. A repeat
+  preview lists zero writes.
+
+Fingerprint the host, release, worktree, journal generation, lock, all project
+inputs and discovery directories, including absent inputs. Bind read-only
+profile and registry paths, presence and contents through opaque digests.
+Omit private paths, raw profiles and unrelated fields from the public result.
+Rebuild under the writer lock. Reject a changed input before writing.
+Recovery uses its own preview and fingerprint from the private journal.
+Report native discovery as unverified until checked in a fresh host session.
+A blocked preview names the layer and conflict and offers no apply token.
 
 ## Acceptance
 
-- Exercise both hosts with isolated profiles in an invented Go repository.
-  Cover a clean project, missing activation, an active older user plugin,
-  a project duplicate and a conflicting Claude local override. Test native
-  and vendored gz-skills, deferred Backplane, unrelated settings and a second
-  host that retains its original bytes.
-- Reject invalid locks, an unrecorded host, changed source or policy,
-  ambiguous ownership, malformed files and unsafe paths. Verify a changed
-  profile, project file, overlay or lock invalidates the preview, including
-  creation of an absent input. Preserve the intervening edit. Exercise
-  recovery between Claude writes, then prove a repeat preview is empty.
-- Use an installed CLI against the published v0.2.1 project with inherited
-  v0.2.0. Verify exactly one enabled update source at the root at the
-  recorded commit. Compare installed skill bytes and actual catalog revision.
-  Check user settings digests and an outside inventory before and after.
-  Repeat in a nested directory. Launch Claude at the root for acceptance
-  and record any nested fallback separately. Record invocation separately
-  from source discovery.
-- After repairing a conflicting Claude local override, run a reviewed
-  `freshen` to a different pin without hand edits. Check that the old local
-  key cannot reactivate the retired catalog. Repeat discovery on both hosts
-  after catalog refresh. If the user also enables the retiring project pin,
-  expect that identity to become inherited again. Repeat the `localize`
-  preview at the new pin and verify the outside control.
-  Keep candidate qualification open until the selected archive and its
-  own catalog are available.
+1. Reproduce the edit table for both hosts. Cover user-only and
+   project duplicates, an already disabled identity and a clean repeat.
+   Check unrelated bytes, permissions, user files, adoption records, the
+   second host, native and vendored skill modes and an outside repository.
+2. Test profile A with inherited v0.2.0 and profile B without it in the
+   same v0.2.1 worktree. Show the shared effect before apply. Require one
+   pinned source at each root and unchanged outside inventories. Activate
+   v0.2.0 in B afterwards. Confirm the shared disable acts inside and B
+   retains v0.2.0 outside. Separately mask A's user-only duplicate with a
+   Claude local `false`. Require an empty preview and unchanged shared bytes.
+   With an explicit project `true` under that mask, expect only a project flip.
+   With only a local `true` for a duplicate, expect just its removal.
+3. Block a foreign catalog with the same name, a spoofed catalog URL, an
+   active newer duplicate, a matching local catalog, a tracked
+   overlay requiring an edit, an invalid lock, a loose copy by name or header,
+   unsafe paths and unsupported edits. Assert zero writes. Exercise TOML
+   comments, inline and dotted conflicts, and removal of the first, middle,
+   last and only member of a JSON object. Refuse stale fingerprints after a
+   settings, profile, registration, discovery, Git tracking or lock change,
+   including creation of an absent file. Preserve concurrent edits byte for byte.
+4. Put a matching local `true` for the selected Claude plugin and a local
+   `true` for an older duplicate in one fixture. Repeat with the selected
+   value `false`. Recover an interruption between the two files. Reapply
+   from a new preview, then run reviewed `freshen` to a distinct release
+   without manual edits. Verify the old override cannot pin the retiring
+   catalog. If the user enables that pin, review the next `localize` after
+   refresh. Check the outside inventory again.
+5. Replay the [Windows controls](../../qualification.md#windows-inherited-update-plugin)
+   with an installed candidate, a v0.2.1 adoption and inherited v0.2.0.
+   Compare actual catalog commit and skill bytes in fresh root sessions,
+   including Claude's loaded directories. Require one pinned update source.
+   Record nested discovery separately and launch Claude at the root. Keep
+   installation, discovery and authenticated invocation as separate results.
+   Leave candidate qualification open until its own archive and catalog run.
 
-Catalog installation and refresh stay with the host. A managed update skill
-copy, additional hosts and changes to the CLI fallback need separate review.
+Host installation, catalog refresh, companion repair and the managed skill
+copy decision remain separate from this increment.

@@ -178,10 +178,14 @@ reviewed fixture override left one pinned source at each root and preserved
 the inherited source outside. A nested Claude launch still selected the
 user copy. Authenticated use and candidate replay remain open.
 
-**Next:** Review the [proposed `localize` design](docs/superpowers/specs/2026-12-24-localize-design.md)
-for adopted Codex and Claude projects. The maintainer selected the command
-already available in GZ Lite v0.31.0. The v0.2.1 Go CLI offers no duplicate
-repair preview. The maintainer owns the managed copy decision.
+**Next:** Review the [revised `localize` design](docs/superpowers/specs/2026-12-24-localize-design.md)
+for one recorded host at a time. The first increment covers a verified
+older `gzglite` update source. A project override can affect teammates who
+share that file. The preview must show that effect before approval.
+
+GZ Lite v0.31.0 also repairs companion plugins. Keep that parity work open
+until Go can verify ownership and preserve native and vendored activation.
+The maintainer owns the managed copy decision.
 
 Advance [R1 project-scoped delivery and acceptance](docs/prd-1.0.0.md#r1--adopt-and-independently-verify-the-go-baseline).
 A new adopter can follow the shipped instructions to load and use the update
