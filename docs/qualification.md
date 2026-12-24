@@ -188,6 +188,54 @@ their digests. Claude's separate isolated state changed. The two registrations
 used the private repair builds described above. Native discovery and skill
 execution remain separate observations.
 
+## Windows inherited update plugin
+
+On December 24, 2026, a disposable Windows AMD64 Go worktree used the
+[v0.2.1 archive](#published-native-discovery-on-windows) with Go 1.27.5,
+PowerShell 7.6.11, Codex CLI 0.180.0 and Claude Code 2.1.332. The cached
+archive and manifest matched the release checksums. The annotated tag, CLI
+and project lock agreed on the release identity. Separate profiles reused
+copies of the catalog and plugin caches from the Windows refresh run. Both
+hosts' update skill files matched the tagged sources for
+[v0.2.0](https://github.com/tvproductions/gzglite/tree/v0.2.0/plugins/gzglite/skills/gzgl-update)
+and [v0.2.1](https://github.com/tvproductions/gzglite/tree/v0.2.1/plugins/gzglite/skills/gzgl-update).
+
+The only inherited plugin enabled in each test profile was
+`gzglite@gzglite-0-2-0`. The project enabled `gzglite@gzglite-0-2-1`.
+Fresh Codex app-server inventories reported enabled skill paths. Claude
+Code startup logs identified the plugin directories loaded alongside the
+command inventory. The outside control was a separate Git repository.
+
+| Launch directory and settings | Codex update sources | Claude update sources |
+| --- | --- | --- |
+| Root, clean profile | Project v0.2.1 | Project v0.2.1 |
+| Outside, clean profile | None | None |
+| Outside, inherited plugin | User v0.2.0 | User v0.2.0 |
+| Root, inherited plugin | User v0.2.0 and project v0.2.1 | Both loaded, one command listed |
+| Root, project override | Project v0.2.1 | Project v0.2.1 |
+| Nested, project override | Project v0.2.1 | User v0.2.0 |
+| Outside, project override | User v0.2.0 | User v0.2.0 |
+
+With both sources loaded, Claude listed one `gzglite:gzgl-update` command.
+Its name alone could not identify the selected revision. The published CLI
+reported `adopted`, and both `configure` and `freshen` previewed zero edits.
+
+A private fixture preview disabled only `gzglite@gzglite-0-2-0` in the
+project's Codex plugin table and Claude `enabledPlugins` map. Its fingerprint
+covered the proposed files, both settings layers, Claude's plugin and
+marketplace records and the adoption lock. Adding an adopter comment to the
+project TOML invalidated both that preview and the CLI's separate empty
+`freshen` preview. Both stale applies refused the write. After a new review,
+the fixture applied the two overrides and retained the comment. The resulting
+files matched the preview. Both isolated user settings files and the lock
+retained their digests. Status reported `adopted`, the repeat `freshen`
+preview was empty and local `verify --project .` exited zero.
+
+Launch Claude Code at the worktree root. A nested launch still exposed the
+inherited skill after the root passed. This replay covers discovery with
+primed caches. Authenticated invocation and a shipped project-only repair
+remain open under [GZGL-12](../BACKLOG.md#gzgl-12--repair-activation-and-prove-the-fallback).
+
 ## CLI fallback without plugins
 
 In a separate Windows Go repository with empty plugin caches, the checksummed

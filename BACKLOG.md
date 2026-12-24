@@ -167,13 +167,21 @@ and verify a drifted preview does not write.
 
 ### GZGL-12 — Repair activation and prove the fallback
 
-**Priority:** Next · **State:** First-time onboarding shipped in v0.2.1. Windows project refresh and CLI fallback exercised locally.
+**Priority:** Next · **State:** First-time onboarding shipped in v0.2.1. Windows project refresh, inherited plugin overrides and CLI fallback exercised locally.
 
 Windows evidence covers [Claude registration repair](#gzgl-21--preserve-claude-marketplace-settings-during-registration),
 [missing activation and refresh from v0.2.0 to v0.2.1](docs/qualification.md#windows-catalog-refresh)
 and a [reviewed CLI update with empty plugin caches](docs/qualification.md#cli-fallback-without-plugins).
-Inherited or duplicate activation, authenticated use and candidate replay
-remain open. The maintainer owns the managed copy decision.
+The [Windows inherited plugin replay](docs/qualification.md#windows-inherited-update-plugin)
+reproduced two update sources at the root despite an `adopted` status. A
+reviewed fixture override left one pinned source at each root and preserved
+the inherited source outside. A nested Claude launch still selected the
+user copy. Authenticated use and candidate replay remain open.
+
+**Next:** Review the [proposed `localize` design](docs/superpowers/specs/2026-12-24-localize-design.md)
+for adopted Codex and Claude projects. The maintainer selected the command
+already available in GZ Lite v0.31.0. The v0.2.1 Go CLI offers no duplicate
+repair preview. The maintainer owns the managed copy decision.
 
 Advance [R1 project-scoped delivery and acceptance](docs/prd-1.0.0.md#r1--adopt-and-independently-verify-the-go-baseline).
 A new adopter can follow the shipped instructions to load and use the update
