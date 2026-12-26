@@ -87,32 +87,19 @@ func resolveRelease(ctx context.Context, build Release, suppliedRef, repository 
 		return Release{}, fmt.Errorf("tagged source build requires --release-ref FULL_SHA")
 	}
 
-	tag := "v" + build.Version
 	dir, err := os.MkdirTemp("", "gzglite-release-*")
 	if err != nil {
-		return Release{}, fmt.Errorf("create scratch repository: %w", err)
-	}
-	defer os.RemoveAll(dir)
-	env := gitEnvironment()
-	if _, err := gitOutput(ctx, dir, env, "init", "--bare", "--quiet", "--template="); err != nil {
 		return Release{}, err
 	}
-	ref := "refs/tags/" + tag
-	if _, err := gitOutput(ctx, dir, env, "fetch", "--quiet", "--depth=1", "--no-tags", "--", repository, ref+":"+ref); err != nil {
-		return Release{}, fmt.Errorf("fetch canonical release tag %s: %w", tag, err)
-	}
-	if _, err := gitOutput(ctx, dir, env, "rev-parse", "--verify", ref+"^{tag}"); err != nil {
-		return Release{}, fmt.Errorf("canonical release %s requires an annotated tag: %w", tag, err)
-	}
-	peeled, err := gitOutput(ctx, dir, env, "rev-parse", "--verify", ref+"^{commit}")
+	defer os.RemoveAll(dir)
+	commit, err := fetchTag(ctx, dir, repository, "v"+build.Version)
 	if err != nil {
 		return Release{}, err
 	}
-	commit := strings.TrimSpace(string(peeled))
 	if commit != suppliedRef {
-		return Release{}, fmt.Errorf("canonical release tag %s resolves to %s, supplied %s", tag, commit, suppliedRef)
+		return Release{}, fmt.Errorf("canonical release tag %s resolves to %s, supplied %s", "v"+build.Version, commit, suppliedRef)
 	}
-	committed, err := gitOutput(ctx, dir, env, "cat-file", "blob", commit+":"+ManifestPath)
+	committed, err := gitOutput(ctx, dir, gitEnvironment(), "cat-file", "blob", commit+":"+ManifestPath)
 	if err != nil {
 		return Release{}, fmt.Errorf("read canonical payload manifest at %s: %w", commit, err)
 	}
@@ -125,6 +112,26 @@ func resolveRelease(ctx context.Context, build Release, suppliedRef, repository 
 	}
 	build.Commit = commit
 	return build, nil
+}
+
+func fetchTag(ctx context.Context, dir, repository, tag string) (string, error) {
+	env := gitEnvironment()
+	if _, err := gitOutput(ctx, dir, env, "init", "--bare", "--quiet", "--template="); err != nil {
+		return "", err
+	}
+	ref := "refs/tags/" + tag
+	if _, err := gitOutput(ctx, dir, env, "fetch", "--quiet", "--depth=1", "--no-tags", "--", repository, ref+":"+ref); err != nil {
+		return "", fmt.Errorf("fetch canonical release tag %s: %w", tag, err)
+	}
+	if _, err := gitOutput(ctx, dir, env, "rev-parse", "--verify", ref+"^{tag}"); err != nil {
+		return "", fmt.Errorf("canonical release %s requires an annotated tag: %w", tag, err)
+	}
+	peeled, err := gitOutput(ctx, dir, env, "rev-parse", "--verify", ref+"^{commit}")
+	if err != nil {
+		return "", err
+	}
+	commit := strings.TrimSpace(string(peeled))
+	return commit, nil
 }
 
 func fullCommit(value string) bool {

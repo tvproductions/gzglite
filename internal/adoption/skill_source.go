@@ -162,6 +162,14 @@ func PlanSkillSource(tree worktree.Tree, payload bundle.Payload, current Lock, s
 }
 
 func checkCopies(tree worktree.Tree, inputs map[string]change.Identity, host string, owned map[string]bool, names []string, returning bool) error {
+	return inspectCopies(tree, inputs, host, owned, func(id string) bool { return strings.HasPrefix(id, "gzs-") || owned[id] || slices.Contains(names, id) }, returning, "gz-skills")
+}
+
+func checkUpdateCopies(tree worktree.Tree, inputs map[string]change.Identity, host string) error {
+	return inspectCopies(tree, inputs, host, nil, func(id string) bool { return id == "gzgl-update" }, false, "gzgl-update")
+}
+
+func inspectCopies(tree worktree.Tree, inputs map[string]change.Identity, host string, owned map[string]bool, conflict func(string) bool, returning bool, component string) error {
 	scope := "." + surface(host) + "/skills"
 	scopes := []string{scope}
 	if host == "codex" {
@@ -186,8 +194,8 @@ func checkCopies(tree worktree.Tree, inputs map[string]change.Identity, host str
 			}
 			header := skillHeaderName(data)
 			for _, id := range []string{name, header} {
-				if strings.HasPrefix(id, "gzs-") || owned[id] || slices.Contains(names, id) {
-					return fmt.Errorf("ambiguous local gz-skills source in %s/%s", path, name)
+				if conflict(id) {
+					return fmt.Errorf("ambiguous local %s source in %s/%s", component, path, name)
 				}
 			}
 		}
