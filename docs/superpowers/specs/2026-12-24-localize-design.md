@@ -1,9 +1,9 @@
 # Repair duplicate update plugins with `localize`
 
-**GZGL-12 · Approved December 26, 2026.** The maintainer approved the
-narrowed design at `2629d56` in the design review conversation. It covers
-one recorded host and the `gzglite` update plugin. The
-[implementation plan](../plans/2026-12-26-localize.md) tracks execution.
+**GZGL-12 · December 26, 2026.** The maintainer approved the narrow scope
+at `2629d56` for one recorded host and the `gzglite` update plugin. The
+[implementation plan](../plans/2026-12-26-localize.md) includes the subsequent
+review corrections to source verification, recovery and acceptance.
 
 ## What the replay proved
 
@@ -92,16 +92,24 @@ write target, including an absent target.
   it is enabled after layering or explicitly enabled in the primary project
   file. Go's project validator rejects an active project duplicate even
   when the Claude local overlay masks it.
-- For every duplicate to edit, require the exact name `gzglite` and a
-  strictly older published Go catalog. Verify the canonical Git URL, full
-  tag commit, catalog name and `plugins/gzglite` entry in the corresponding
-  host marketplace at that commit. Use Codex marketplace declarations or
-  Claude marketplace settings and registration records. Verify the tag
-  using the same canonical release lookup as the lock. Require all
-  available evidence for the identity to agree. Reject conflicting sources,
-  missing evidence, same-version aliases and unknown publishers such as
-  `gzglite@company`. A newer active duplicate also blocks repair. Disabling
-  a future target in the project can prevent `freshen` from selecting it.
+- Only disable an exact `gzglite` identity from a strictly older release.
+  Verify the catalog name, publisher URL, full commit and the host's
+  `plugins/gzglite` entry against the publisher's annotated tag. Compare
+  canonical Go tags, including the leading `v`. Block a foreign namesake,
+  a same-version alias or a newer active duplicate. A shared disable for a
+  newer release can prevent `freshen` from selecting it.
+
+| Host | Required source evidence in addition to the canonical tag and host catalog |
+| --- | --- |
+| Codex | The identity's marketplace declaration names the canonical Git source and pins its full commit. |
+| Claude | A matching Git declaration pins the full commit, or the known marketplace establishes the canonical URL and its corresponding installed plugin record pins that commit for the applicable scope. |
+
+Require independent publisher verification before editing. Missing Claude
+registration is acceptable with a verified pinned declaration. Require all
+applicable records to agree even when masked. Reject an unpinned URL,
+an unmatched install, a conflicting revision or unreadable evidence.
+Report declared and loaded sources separately.
+
 - Leave all other inactive identities and unrelated plugins alone. Preserve all
   companion choices, including vendored skills and deferred components.
   An enabled duplicate companion that fails the host validators blocks
@@ -180,8 +188,13 @@ Fingerprint the host, release, worktree, journal generation, lock, all project
 inputs and discovery directories, including absent inputs. Bind read-only
 profile and registry paths, presence and contents through opaque digests.
 Omit private paths, raw profiles and unrelated fields from the public result.
-Rebuild under the writer lock. Reject a changed input before writing.
-Recovery uses its own preview and fingerprint from the private journal.
+Rebuild under the writer lock. Reject changed inputs before writing.
+For interrupted Claude edits, recheck the overlay's tracking, ignore and
+path safety before issuing a recovery fingerprint and again under the
+writer lock before restoring either file. Block a newly shared or aliased
+overlay even when its bytes match the journal. Leave both files and the
+pending journal intact. After eligibility is restored, require a fresh
+recovery review. Recovery uses local evidence and the private journal offline.
 Report native discovery as unverified until checked in a fresh host session.
 A blocked preview names the layer and conflict and offers no apply token.
 
@@ -207,20 +220,28 @@ A blocked preview names the layer and conflict and offers no apply token.
    last and only member of a JSON object. Refuse stale fingerprints after a
    settings, profile, registration, discovery, Git tracking or lock change,
    including creation of an absent file. Preserve concurrent edits byte for byte.
-4. Put a matching local `true` for the selected Claude plugin and a local
-   `true` for an older duplicate in one fixture. Repeat with the selected
-   value `false`. Recover an interruption between the two files. Reapply
-   from a new preview, then run reviewed `freshen` to a distinct release
-   without manual edits. Verify the old override cannot pin the retiring
-   catalog. If the user enables that pin, review the next `localize` after
-   refresh. Check the outside inventory again.
+4. Use one invented history offline. Inherit v0.2.0, adopt v0.2.1 and
+   upgrade to a fixture-only v0.3.0. In the Claude overlay enable the oldest
+   key. Test the selected key with both `true` and `false`. Interrupt
+   after local removal and before the shared write.
+   Track the overlay or remove its ignore rule before recovery preview
+   and separately after preview. Both cases must refuse restoration with
+   zero writes. Restore eligibility, review recovery offline and compare
+   both files to their exact originals. Reapply from a fresh preview and
+   run reviewed `freshen` to the newest release without manual edits.
+   Verify retirement, then enable the retired source at user scope and
+   review a separate repair. Check the outside inventory again.
 5. Replay the [Windows controls](../../qualification.md#windows-inherited-update-plugin)
-   with an installed candidate, a v0.2.1 adoption and inherited v0.2.0.
-   Compare actual catalog commit and skill bytes in fresh root sessions,
-   including Claude's loaded directories. Require one pinned update source.
-   Record nested discovery separately and launch Claude at the root. Keep
-   installation, discovery and authenticated invocation as separate results.
-   Leave candidate qualification open until its own archive and catalog run.
+   on the published v0.2.1 adoption with inherited v0.2.0. Snapshot the
+   original lock, managed guidance and pins before repair. Require identical
+   bytes afterwards, even when the running CLI embeds different pins.
+   Count enabled Codex skill paths and Claude's loaded plugin directories.
+   Two loaded sources fail even when Claude lists one command. For each
+   profile require exactly one root source matching the locked commit and
+   tagged skill bytes, with unchanged outside controls. Record nested results
+   separately. Separate installation, discovery and authenticated use. A
+   private test build can exercise the CLI. Candidate qualification requires
+   the candidate's own archive and catalog.
 
 Host installation, catalog refresh, companion repair and the managed skill
 copy decision remain separate from this increment.
