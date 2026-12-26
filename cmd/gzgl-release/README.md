@@ -70,6 +70,45 @@ fresh session at the worktree root and type `/` in the prompt. Look for one
 `/gzglite:gzgl-update` entry.
 [Claude Code plugin discovery](https://code.claude.com/docs/en/plugins/install#confirm-the-plugin-works)
 
+### Start Claude from a subdirectory
+
+Claude reads shared plugin settings from its launch directory. In a
+subdirectory, even one `/gzglite:gzgl-update` entry can point to an older
+user install. From anywhere inside the reviewed worktree, use the following
+commands to start a fresh session at its root. Your shell returns to the
+original directory when Claude exits.
+
+**PowerShell**
+
+```powershell
+$root = git rev-parse --show-toplevel
+if ($LASTEXITCODE -ne 0 -or !$root) { throw 'Open a Git worktree first' }
+Push-Location -LiteralPath $root -ErrorAction Stop
+try {
+    if (!(Test-Path -LiteralPath .claude/settings.json -PathType Leaf)) {
+        throw 'Missing project settings'
+    }
+    claude
+} finally {
+    Pop-Location
+}
+```
+
+**Bash or sh**
+
+```sh
+(
+    root=$(git rev-parse --show-toplevel) || exit 1
+    cd "$root" || exit 1
+    test -f .claude/settings.json || { echo 'Missing project settings' >&2; exit 1; }
+    claude
+)
+```
+
+At the root, check `claude plugin list --json` against the project catalog
+and commit as described above. If the active source is unclear, stop and
+review the plugin scopes before invoking the update skill.
+
 ### Review Claude registration
 
 Run `gzglite status --project .`. If the state is `adopted`, continue to
@@ -129,9 +168,9 @@ gzglite localize --project . --recover
 gzglite localize --project . --recover --apply --fingerprint RECOVERY_FINGERPRINT
 ```
 
-Restart the host at the worktree root. Check the pinned source and repeat
-the outside control below. Claude can still inherit the user plugin when
-started in a nested directory.
+Restart the host at the worktree root. From a nested directory, use the
+[Claude launch commands](#start-claude-from-a-subdirectory). Check the
+pinned source and repeat the outside control below.
 
 ### Check project scope
 

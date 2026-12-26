@@ -309,6 +309,23 @@ Each refusal preserved the edit. After restoring the input, the test checked
 the exact approved change and an empty repeat. The observed Go file modes
 and managed bytes survived each check.
 
+#### Starting Claude from a nested directory
+
+The December 26 Windows replay used a disposable copy of profile A and a
+fresh v0.2.1 adoption. After the two reviewed disables, all six managed files
+and settings matched the saved project. The published CLI reported `adopted`.
+The project lock selected the v0.2.1 commit. Both hosts' cached update skill
+files matched the Git blobs at v0.2.0 and v0.2.1.
+
+Claude Code 2.1.332 loaded one inherited v0.2.0 directory on a direct nested
+launch. The [PowerShell root launch](../cmd/gzgl-release/README.md#start-claude-from-a-subdirectory)
+from that same directory loaded one v0.2.1 directory in startup diagnostics.
+PowerShell restored the starting directory and stopped before launch outside
+Git or without project settings. Git Bash reported one enabled v0.2.1 plugin
+with the same root selection. The separate Git control loaded v0.2.0.
+Codex CLI 0.180.0 reported one enabled v0.2.1 path at root and below it and
+one v0.2.0 path outside.
+
 **Authenticated invocation remains open on both hosts.** Codex and Claude
 reported signed out with disposable copies of each saved profile's settings.
 With an isolated signed-in profile, start at the worktree root and invoke

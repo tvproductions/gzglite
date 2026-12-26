@@ -62,6 +62,9 @@ before applying the fingerprint. This command requires a build that includes GZG
   `autoUpdate: false` from that catalog, review the
   [project settings repair](cmd/gzgl-release/README.md#review-claude-registration)
   before switching skill sources.
+  From a subdirectory, use the
+  [PowerShell or shell launch instructions](cmd/gzgl-release/README.md#start-claude-from-a-subdirectory).
+  A direct nested launch can load an older user plugin under the same name.
   In a fresh session at the root, type `/` and look for one
   `/gzglite:gzgl-update` entry.
 
