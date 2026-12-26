@@ -8,6 +8,8 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+
+	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
 // Recover previews without a lock or writes when fingerprint is empty.
@@ -26,6 +28,9 @@ func (e Engine) Recover(ctx context.Context, operation, fingerprint string) (Res
 	}
 	if j.State != "pending" || j.Operation != operation {
 		return Result{}, fmt.Errorf("no pending %s transaction", operation)
+	}
+	if err := e.checkLocalSettings(ctx, operation, j.Steps); err != nil {
+		return Result{}, err
 	}
 	r := e.restorePlan(j)
 	if len(r.Findings) > 0 {
@@ -156,4 +161,18 @@ func (e Engine) restorePlan(j journal) Result {
 	r := p.result("blocked")
 	r.Locations = []string{j.Location}
 	return r
+}
+
+// The journal describes bytes. An ignored settings file can become shared
+// without any byte change, so check eligibility for the entire batch first.
+func (e Engine) checkLocalSettings(ctx context.Context, operation string, steps []step) error {
+	if operation != "localize" {
+		return nil
+	}
+	for _, s := range steps {
+		if s.Path == worktree.ClaudeOverlay {
+			return e.Tree.CheckPrivateOverlay(ctx)
+		}
+	}
+	return nil
 }

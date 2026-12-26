@@ -113,7 +113,6 @@ func planLocalize(ctx context.Context, tree worktree.Tree, host string, build bu
 		if err := tree.CheckPrivateOverlay(ctx); err != nil {
 			return err
 		}
-		p.Options["overlay"] = "ignored-untracked"
 	}
 	return layers.edit(tree, host, release, want, changes, p)
 }

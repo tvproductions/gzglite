@@ -30,6 +30,11 @@ preview and apply. Use `freshen` for an existing Go Lite adoption and
 adoption state and a maintenance guide under `.gzglite/`. The project's
 native configuration pins the catalog that delivers `gzglite:gzgl-update`.
 
+If two update plugins load in an adopted project, review
+`gzglite localize --project . --host codex` or select `--host claude`.
+Check the [shared settings and recovery steps](cmd/gzgl-release/README.md#repair-duplicate-update-plugins)
+before applying the fingerprint. This command requires a build that includes GZGL-12.
+
 - **Codex CLI.** Trust the reviewed worktree and run Codex from its root.
   Find the GZ Go Lite entry under `marketplaces` in `.codex/config.toml`.
   Use its name as `CATALOG_ID` and compare its `ref` with the release

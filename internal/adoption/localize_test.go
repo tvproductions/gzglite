@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -74,7 +75,7 @@ func applyRepair(t *testing.T, tree worktree.Tree, build func() (change.Plan, er
 
 func (f repairFixture) plan(t *testing.T, host string) (change.Plan, error) {
 	t.Helper()
-	return Localize(t.Context(), f.tree, host, f.releases["0.3.0"], func(_ context.Context, h, v string) (bundle.Release, bundle.Payload, error) {
+	return Localize(t.Context(), f.tree, host, f.releases["0.2.0"], func(_ context.Context, h, v string) (bundle.Release, bundle.Payload, error) {
 		if h != host || f.releases[v].Commit == "" {
 			return bundle.Release{}, bundle.Payload{}, fmt.Errorf("unexpected lookup")
 		}
@@ -106,11 +107,11 @@ func requireRepair(t *testing.T, f repairFixture, host string, paths ...string) 
 	}
 	r, err := p.Preview(f.tree)
 	if err != nil || r.Fingerprint == "" || len(r.Changes) != len(paths) {
-		t.Fatalf("preview %+v: %v", r, err)
+		t.Fatalf("preview %s, %d edits, %v: %v", r.Status, len(r.Changes), r.Findings, err)
 	}
 	for _, path := range paths {
 		if !slices.ContainsFunc(r.Changes, func(c change.Change) bool { return c.Path == path }) {
-			t.Fatal(r.Changes)
+			t.Fatal("missing edit", path)
 		}
 	}
 	return r
@@ -254,4 +255,214 @@ func TestLocalizePublisherInputs(t *testing.T) {
 	p := f.payloads[r.Version]
 	p.Components[0].Revision = strings.Repeat("e", 40)
 	refuseRepair(t, f, "claude")
+}
+
+func (f repairFixture) ignored(t *testing.T, body string) {
+	t.Helper()
+	put(t, filepath.Join(f.tree.Root, ".gitignore"), localSettings+"\n")
+	put(t, filepath.Join(f.tree.Root, localSettings), body)
+}
+
+func TestLocalizePlan(t *testing.T) {
+	history := repairHistory(t)
+	for _, host := range []string{"claude", "codex"} {
+		f := history.adopt(t, host)
+		t.Setenv("CODEX_HOME", filepath.Join(t.TempDir(), "private-codex-name"))
+		t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(t.TempDir(), "private-claude-name"))
+		f.profile(t, host)
+		before := requireRepair(t, f, host, hostPaths[host])
+		repeat := requireRepair(t, f, host, hostPaths[host])
+		if before.Fingerprint != repeat.Fingerprint {
+			t.Fatal("unstable fingerprint")
+		}
+		serialized, err := json.Marshal(before)
+		if err != nil || strings.Contains(string(serialized), "private-codex-name") || strings.Contains(string(serialized), "private-claude-name") {
+			t.Fatal("private profile output")
+		}
+		applyRepair(t, f.tree, func() (change.Plan, error) { return f.plan(t, host) })
+		requireRepair(t, f, host)
+		put(t, filepath.Join(f.tree.Root, hostPaths[host]), "")
+		refuseRepair(t, f, host)
+	}
+}
+
+func TestLocalizeStale(t *testing.T) {
+	h := repairHistory(t)
+	for _, which := range []string{"profile", "registry", "discovery", "lock", "ignore", "tracked", "second", "alias"} {
+		t.Run(which, func(t *testing.T) {
+			f := h.adopt(t, "claude")
+			f.profile(t, "claude")
+			f.ignored(t, `{"enabledPlugins":{"gzglite@gzglite-0-2-0":true}}`)
+			r := requireRepair(t, f, "claude", localSettings, hostPaths["claude"])
+			local := filepath.Join(f.tree.Root, localSettings)
+			switch which {
+			case "profile":
+				put(t, filepath.Join(os.Getenv("CLAUDE_CONFIG_DIR"), "settings.json"), "{}")
+			case "registry":
+				put(t, filepath.Join(os.Getenv("CLAUDE_CONFIG_DIR"), "plugins/known_marketplaces.json"), "{}")
+			case "discovery":
+				put(t, filepath.Join(f.tree.Root, ".claude/skills/new/SKILL.md"), "notes")
+			case "lock":
+				put(t, filepath.Join(f.tree.Root, LockPath), "{}")
+			case "ignore":
+				put(t, filepath.Join(f.tree.Root, ".gitignore"), "!"+localSettings+"\n")
+			case "tracked":
+				stageLocal(t, f.tree, true)
+			case "second":
+				put(t, filepath.Join(f.tree.Root, hostPaths["claude"]), "{}")
+			case "alias":
+				t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(f.tree.Root, ".claude"))
+			}
+			if _, err := (change.Engine{Tree: f.tree}).Apply(t.Context(), r.Fingerprint, func() (change.Plan, error) { return f.plan(t, "claude") }); err == nil {
+				t.Fatal("accepted changed inputs")
+			}
+			if data, err := os.ReadFile(local); err != nil || !strings.Contains(string(data), oldPlugin) {
+				t.Fatal("partial write")
+			}
+		})
+	}
+}
+
+func stageLocal(t *testing.T, tree worktree.Tree, track bool) {
+	t.Helper()
+	args := []string{"add", "-f", "--", localSettings}
+	if !track {
+		args = []string{"rm", "--cached", "-f", "--", localSettings}
+	}
+	if b, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", tree.Root}, args...)...).CombinedOutput(); err != nil {
+		t.Fatal(err, string(b))
+	}
+}
+
+type stopAfterLocal struct {
+	context.Context
+	file string
+}
+
+func (c stopAfterLocal) Err() error {
+	b, err := os.ReadFile(c.file)
+	if err == nil && !strings.Contains(string(b), oldPlugin) {
+		return context.Canceled
+	}
+	return c.Context.Err()
+}
+
+func TestLocalizeRecovery(t *testing.T) {
+	h := repairHistory(t)
+	for _, cause := range []string{"index", "ignore", "alias"} {
+		t.Run(cause, func(t *testing.T) {
+			f := h.adopt(t, "claude")
+			f.profile(t, "claude")
+			f.ignored(t, `{"enabledPlugins":{"gzglite@gzglite-0-2-0":true}}`)
+			build := func() (change.Plan, error) { return f.plan(t, "claude") }
+			r := requireRepair(t, f, "claude", localSettings, hostPaths["claude"])
+			e := change.Engine{Tree: f.tree}
+			local := filepath.Join(f.tree.Root, localSettings)
+			if _, err := e.Apply(stopAfterLocal{t.Context(), local}, r.Fingerprint, build); err == nil {
+				t.Fatal("missed interruption")
+			}
+			assertFile := func(path string, want change.Identity) {
+				t.Helper()
+				img, err := change.Capture(f.tree, path)
+				if err != nil || img.Identity() != want {
+					t.Fatalf("unexpected %s bytes: %v", path, err)
+				}
+			}
+			for _, edit := range r.Changes {
+				if edit.Path == localSettings {
+					assertFile(edit.Path, edit.After)
+				} else {
+					assertFile(edit.Path, edit.Before)
+				}
+			}
+			pending, err := e.Pending()
+			if err != nil {
+				t.Fatal(err)
+			}
+			journal := func() string {
+				b, err := os.ReadFile(pending.Location)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return string(b)
+			}
+			before := journal()
+			review, err := e.Recover(t.Context(), "localize", "")
+			if err != nil || review.Fingerprint == "" || review.Fingerprint == r.Fingerprint {
+				t.Fatal(err)
+			}
+			profile := os.Getenv("CLAUDE_CONFIG_DIR")
+			switch cause {
+			case "index":
+				stageLocal(t, f.tree, true)
+			case "ignore":
+				put(t, filepath.Join(f.tree.Root, ".gitignore"), "!"+localSettings+"\n")
+			case "alias":
+				t.Setenv("CLAUDE_CONFIG_DIR", filepath.Dir(local))
+			}
+			for _, token := range []string{"", review.Fingerprint} {
+				got, err := e.Recover(t.Context(), "localize", token)
+				if err == nil || got.Fingerprint != "" || before != journal() {
+					t.Fatal("unsafe recovery", cause, err)
+				}
+				for _, edit := range r.Changes {
+					if edit.Path == localSettings {
+						assertFile(edit.Path, edit.After)
+					} else {
+						assertFile(edit.Path, edit.Before)
+					}
+				}
+			}
+			switch cause {
+			case "index":
+				stageLocal(t, f.tree, false)
+			case "ignore":
+				put(t, filepath.Join(f.tree.Root, ".gitignore"), localSettings+"\n")
+			case "alias":
+				t.Setenv("CLAUDE_CONFIG_DIR", profile)
+			}
+			reviewed, err := e.Recover(t.Context(), "localize", "")
+			if err != nil || reviewed.Fingerprint == "" {
+				t.Fatal(err)
+			}
+			if _, err = e.Recover(t.Context(), "localize", reviewed.Fingerprint); err != nil {
+				t.Fatal(err)
+			}
+			for _, edit := range r.Changes {
+				assertFile(edit.Path, edit.Before)
+			}
+			applyRepair(t, f.tree, build)
+		})
+	}
+}
+
+func TestLocalizeThenFreshen(t *testing.T) {
+	h := repairHistory(t)
+	for _, value := range []bool{true, false} {
+		f := h.adopt(t, "claude")
+		f.profile(t, "claude")
+		f.ignored(t, fmt.Sprintf(`{"enabledPlugins":{"%s":true,"%s":%t},"retained":1e1}`, oldPlugin, lockedPlugin, value))
+		applyRepair(t, f.tree, func() (change.Plan, error) { return f.plan(t, "claude") })
+		local, err := os.ReadFile(filepath.Join(f.tree.Root, localSettings))
+		if err != nil || strings.Contains(string(local), "gzglite@") || !strings.Contains(string(local), "1e1") {
+			t.Fatal(string(local), err)
+		}
+		requireRepair(t, f, "claude")
+		applyRepair(t, f.tree, func() (change.Plan, error) {
+			return Freshen(f.tree, h.releases["0.3.0"], h.payloads["0.3.0"], Selection{Hosts: []string{"claude"}})
+		})
+		after, err := os.ReadFile(filepath.Join(f.tree.Root, hostPaths["claude"]))
+		if err != nil || strings.Contains(string(after), lockedPlugin) || !strings.Contains(string(after), h.releases["0.3.0"].Commit) {
+			t.Fatal(string(after), err)
+		}
+		prior := h.releases["0.2.1"]
+		keys := nativeKeys("claude", prior, h.payloads[prior.Version])
+		keys["enabledPlugins"] = map[string]any{lockedPlugin: true}
+		profile, err := json.Marshal(keys)
+		if err != nil {
+			t.Fatal(err)
+		}
+		put(t, filepath.Join(os.Getenv("CLAUDE_CONFIG_DIR"), "settings.json"), string(profile))
+		requireRepair(t, f, "claude", hostPaths["claude"])
+	}
 }

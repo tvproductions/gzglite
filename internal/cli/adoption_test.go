@@ -305,3 +305,56 @@ func adoptionVersion(t *testing.T) string {
 	}
 	return version
 }
+
+func TestLocalizeRouting(t *testing.T) {
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	root := t.TempDir()
+	if err := exec.Command("git", "init", "-q", root).Run(); err != nil {
+		t.Fatal(err)
+	}
+	p, err := bundle.Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	release := bundle.Release{Version: adoptionVersion(t), Repository: "https://github.com/tvproductions/gzglite", Commit: strings.Repeat("c", 40), PayloadSHA256: p.Digest}
+	calls := 0
+	resolve := func(ctx context.Context, ref string) (bundle.Release, error) {
+		calls++
+		if ref != "" && ref != release.Commit {
+			t.Fatal("unexpected release ref")
+		}
+		return release, nil
+	}
+	invoke := func(want int, op string, flags ...string) change.Result {
+		t.Helper()
+		var out, diag bytes.Buffer
+		args := append([]string{op, "--project", root, "--json"}, flags...)
+		if got := run(t.Context(), args, &out, &diag, resolve); got != want {
+			t.Fatalf("%v: got %d want %d %s %s", args, got, want, out.String(), diag.String())
+		}
+		var result change.Result
+		if out.Len() > 0 && json.Unmarshal(out.Bytes(), &result) != nil {
+			t.Fatalf("invalid JSON %s", out.String())
+		}
+		return result
+	}
+	for _, args := range [][]string{{}, {"--host", "other"}, {"--host", "codex", "--host", "claude"}, {"--host", "codex", "--host", "codex"}, {"--host", "codex", "--apply"}, {"--host", "claude", "--fingerprint", "x"}, {"--host", "codex", "--all"}, {"--skill-source", "vendor"}, {"--recover", "--host", "codex"}, {"--recover", "--release-ref", release.Commit}} {
+		invoke(2, "localize", args...)
+	}
+	invoke(1, "localize", "--recover")
+	if calls != 0 {
+		t.Fatal("resolved publisher on invalid flags or recovery")
+	}
+	invoke(1, "localize", "--host", "codex")
+	initial := invoke(0, "configure", "--host", "codex", "--host", "claude")
+	invoke(0, "configure", "--host", "codex", "--host", "claude", "--apply", "--fingerprint", initial.Fingerprint)
+	for _, host := range []string{"codex", "claude"} {
+		review := invoke(0, "localize", "--host", host, "--release-ref", release.Commit)
+		if review.Operation != "localize" || review.Fingerprint == "" || len(review.Changes) != 0 {
+			t.Fatal(review.Status)
+		}
+		invoke(1, "localize", "--host", host, "--apply", "--fingerprint", "stale")
+		invoke(0, "localize", "--host", host, "--apply", "--fingerprint", review.Fingerprint)
+	}
+}

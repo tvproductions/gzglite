@@ -27,7 +27,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer, resolve resolver) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: gzglite <version|catalog|release|vendor|configure|migrate|freshen|status|project-settings|portability|baseline|verify> [options]")
+		fmt.Fprintln(stderr, "usage: gzglite <version|catalog|release|vendor|configure|migrate|freshen|localize|status|project-settings|portability|baseline|verify> [options]")
 		return exitInvalid
 	}
 
@@ -38,7 +38,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, resolve r
 		return runVendor(ctx, args[1:], stdout, stderr)
 	case "baseline", "verify":
 		return runBaseline(ctx, args[0], args[1:], stdout, stderr)
-	case "configure", "migrate", "freshen", "status":
+	case "configure", "migrate", "freshen", "localize", "status":
 		return runAdoption(ctx, args[0], args[1:], stdout, stderr, resolve, vendor.Resolve)
 	case "project-settings":
 		return runSettings(ctx, args[1:], stdout, stderr)

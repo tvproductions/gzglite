@@ -262,6 +262,9 @@ func (e Engine) Apply(ctx context.Context, fingerprint string, build func() (Pla
 	if err := e.association(ctx); err != nil {
 		return r, err
 	}
+	if err := e.checkLocalSettings(ctx, p.Operation, steps); err != nil {
+		return r, err
+	}
 	if prev.State != "" {
 		// Retain the previous recovery copies even when a later operation starts.
 		prev.Location = filepath.Join(e.Tree.GitDir, "gzglite-"+rand.Text()+".json")

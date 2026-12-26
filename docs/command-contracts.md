@@ -15,6 +15,7 @@ commands and tests used for comparison.
 | `configure`, `status`, `version` | Preview and apply fresh project configuration, inspect repository-managed state and selected hosts, and identify the running CLI. |
 | `migrate` | Read a recognized legacy starter lock, identify the source revision, preview the move to `.gzglite/`, and apply the reviewed transformation. |
 | `freshen` | Reconcile an existing Go-tier adoption to a reviewed target release, including owned manifests, update guidance, and component pins. Give project-owned findings to the project for review. |
+| `localize` | For one recorded host, review and disable verified older update plugins at the project root. Preserve the lock and profiles. Confirm discovery separately in fresh sessions. [GZGL-12](superpowers/specs/2026-12-24-localize-design.md) |
 | `project-settings inspect`, `initialize`, and `select` | Inspect settings, initialize when absent, or explicitly select the project mode using the shared settings contract. |
 | `portability` | Inspect line endings in the selected Git index and report tracked CRLF and mixed endings in scope. Distinguish clean results, findings, and invalid or unavailable inspection. |
 | `vendor` | Offer the reviewed snapshot route when a project uses vendored skills. The reference surface is `list`, `install`, `status`, `update`, and `propagate`. |

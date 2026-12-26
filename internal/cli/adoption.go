@@ -56,6 +56,9 @@ func runAdoption(ctx context.Context, op string, args []string, out, diag io.Wri
 		if e := selection.ValidateSource(); e != nil {
 			return fail(exitInvalid, e)
 		}
+		if op == "localize" && !recovering && len(selection.Hosts) != 1 {
+			return fail(exitInvalid, fmt.Errorf("localize requires one recorded --host"))
+		}
 		if op == "configure" && !recovering && len(selection.Hosts) == 0 {
 			return fail(exitInvalid, fmt.Errorf("configure requires --host"))
 		}
@@ -115,6 +118,9 @@ func runAdoption(ctx context.Context, op string, args []string, out, diag io.Wri
 			selection.Snapshot = &snapshot
 		}
 		build := func() (change.Plan, error) {
+			if op == "localize" {
+				return adoption.Localize(ctx, tree, selection.Hosts[0], target, bundle.LookupCatalog)
+			}
 			if op == "freshen" {
 				return adoption.Freshen(tree, target, payload, selection)
 			}

@@ -82,33 +82,9 @@ func parseLayer(host, name string, img change.Image) (settingsLayer, error) {
 func readLayers(tree worktree.Tree, host string, p *change.Plan, read func(string) (change.Image, error)) (layers, error) {
 	l := layers{root: tree.Root}
 	path := hostPaths[host]
-	home, err := os.UserHomeDir()
+	dir, err := tree.ProfileDirectory(host)
 	if err != nil {
-		return l, fmt.Errorf("cannot resolve %s profile", host)
-	}
-	env := "CODEX_HOME"
-	if host == "claude" {
-		env = "CLAUDE_CONFIG_DIR"
-	}
-	dir := os.Getenv(env)
-	if dir == "" {
-		dir = filepath.Join(home, filepath.Dir(path))
-	}
-	dir, err = filepath.Abs(dir)
-	if err != nil {
-		return l, fmt.Errorf("cannot resolve %s profile", host)
-	}
-	projectDir := filepath.Join(tree.Root, filepath.Dir(path))
-	profile, err := os.Stat(dir)
-	if err != nil && !os.IsNotExist(err) {
-		return l, fmt.Errorf("cannot inspect %s profile", host)
-	}
-	target, err := os.Stat(projectDir)
-	if err != nil && !os.IsNotExist(err) {
 		return l, err
-	}
-	if strings.EqualFold(dir, projectDir) || profile != nil && target != nil && os.SameFile(profile, target) {
-		return l, fmt.Errorf("%s profile aliases project settings", host)
 	}
 	project, err := read(path)
 	if err != nil {

@@ -97,6 +97,42 @@ gzglite freshen --project . --apply --fingerprint REVIEWED_FINGERPRINT
 gzglite status --project .
 ```
 
+### Repair duplicate update plugins
+
+Run `localize` at the root of an adopted worktree with the command that
+supports this repair. Choose one host already recorded in the lock. Use
+`--host codex` for Codex or `--host claude` for Claude Code.
+
+```sh
+gzglite localize --project . --host claude
+gzglite localize --project . --host claude --apply --fingerprint REVIEWED_FINGERPRINT
+```
+
+Review the selected commit, source layer, file, plugin key and values.
+A shared disable also affects teammates who use that older source in the
+project. An ignored, untracked Claude local override can be removed for
+this checkout alone. Apply only after reviewing every proposed edit.
+Run the preview again and expect zero changes. The project keeps its
+locked release. Use `freshen` separately for upgrades.
+
+The CLI checks historical tags and catalogs against the Go publisher
+during preview and apply. Allow network access for those checks. A tagged
+source install also requires `--release-ref FULL_RELEASE_COMMIT` for the
+running build on both calls. Reconcile an unknown publisher, an ambiguous
+registration, companion conflicts or loose update skills before retrying.
+
+For an interrupted repair, keep Claude's local file ignored and untracked.
+Review the offline restore before applying its own fingerprint.
+
+```sh
+gzglite localize --project . --recover
+gzglite localize --project . --recover --apply --fingerprint RECOVERY_FINGERPRINT
+```
+
+Restart the host at the worktree root. Check the pinned source and repeat
+the outside control below. Claude can still inherit the user plugin when
+started in a nested directory.
+
 ### Check project scope
 
 After a release change, repeat the host checks for the new catalog ID and
