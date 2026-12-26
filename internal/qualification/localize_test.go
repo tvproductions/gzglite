@@ -69,53 +69,90 @@ func TestInstalledLocalize(t *testing.T) {
 				user, path = filepath.Join(os.Getenv("CLAUDE_CONFIG_DIR"), "settings.json"), ".claude/settings.json"
 				profile = fmt.Sprintf(`{"enabledPlugins":{"%s":true},"extraKnownMarketplaces":{"gzglite-0-2-0":{"autoUpdate":false,"source":{"source":"git","url":"%s","ref":"%s"}}}}`, old, url, sha)
 			}
-			if err := os.WriteFile(user, []byte(profile), 0600); err != nil {
-				t.Fatal(err)
-			}
-			before := f.read(path)
-			check := func(want string) {
+			writeProfile := func(body string) {
 				t.Helper()
+				if err := os.WriteFile(user, []byte(body), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			writeProfile(profile)
+			before := f.read(path)
+			mode := func(name string) os.FileMode {
+				t.Helper()
+				info, err := os.Lstat(name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return info.Mode()
+			}
+			modes := map[string]os.FileMode{user: mode(user)}
+			for file := range files {
+				name := filepath.Join(f.root, file)
+				modes[name] = mode(name)
+			}
+			settings := filepath.Join(f.root, path)
+			modes[settings] = mode(settings)
+			check := func(wantProfile, wantProject string) {
+				t.Helper()
+				for file, original := range modes {
+					if got := mode(file); got != original {
+						t.Fatalf("changed mode of %s from %v to %v", file, original, got)
+					}
+				}
 				for file, original := range files {
 					if f.read(file) != original {
 						t.Fatal("changed adoption baseline", file)
 					}
 				}
 				raw, err := os.ReadFile(user)
-				if err != nil || string(raw) != profile || f.read(path) != want {
-					t.Fatal("unexpected settings change", err)
+				if err != nil || string(raw) != wantProfile {
+					t.Fatal("unexpected user settings change", err)
+				}
+				if f.read(path) != wantProject {
+					t.Fatal("unexpected project settings change", path)
 				}
 			}
 			fingerprint := f.review(args...)
+			changedProfile := profile + "\n"
+			writeProfile(changedProfile)
+			f.run(1, append(args, "--apply", "--fingerprint", fingerprint)...)
+			check(changedProfile, before)
+			writeProfile(profile)
+			check(profile, before)
+
+			fingerprint = f.review(args...)
 			changed := before + "\n"
 			f.put(path, changed)
 			f.run(1, append(args, "--apply", "--fingerprint", fingerprint)...)
-			check(changed)
+			check(profile, changed)
+			f.put(path, before)
+			check(profile, before)
 			var result change.Result
 			if err := json.Unmarshal([]byte(f.run(0, args...)), &result); err != nil || len(result.Changes) != 1 || result.Changes[0].Path != path || !strings.Contains(result.Changes[0].Diff, old) {
 				t.Fatalf("unexpected preview %v", err)
 			}
 			f.run(0, append(args, "--apply", "--fingerprint", result.Fingerprint)...)
-			expected := changed
+			expected := before
 			if host == "claude" {
 				// Use the adopted settings as the byte baseline. Only one added
 				// boolean is allowed. Whitespace and number spelling must survive.
-				start := strings.Index(changed, `"enabledPlugins"`)
+				start := strings.Index(before, `"enabledPlugins"`)
 				if start < 0 {
 					t.Fatal("missing Claude group")
 				}
-				close := strings.IndexByte(changed[start:], '}') + start
-				expected = changed[:close] + `,"` + old + `":false` + changed[close:]
+				close := strings.IndexByte(before[start:], '}') + start
+				expected = before[:close] + `,"` + old + `":false` + before[close:]
 			} else {
 				expected += "\n[plugins.\"" + old + "\"]\nenabled = false\n"
 			}
-			check(expected)
+			check(profile, expected)
 			if err := json.Unmarshal([]byte(f.run(0, args...)), &result); err != nil || len(result.Changes) != 0 || result.Fingerprint == "" {
 				t.Fatal("nonempty repeat", err)
 			}
 			if !strings.Contains(f.run(0, "status", "--project", "."), `"state":"adopted"`) {
 				t.Fatal("adoption drift")
 			}
-			check(expected)
+			check(profile, expected)
 		})
 	}
 }

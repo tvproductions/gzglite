@@ -284,9 +284,37 @@ older source outside, both profiles still proposed zero edits for each host.
 Launch Claude at the project root. The nested session inherited user scope.
 
 The offline tests cover private override eligibility, interrupted recovery
-and a subsequent reviewed upgrade on invented history. The installed check
-covers private CLI behavior and primed discovery. Authenticated invocation
-and candidate archive and catalog qualification remain open.
+and a subsequent reviewed upgrade on invented history.
+
+### Installed replay and invocation status
+
+On December 26, 2026, the [task 3 review](superpowers/plans/2026-12-26-localize.md#task-3-prove-the-installed-result-for-both-profiles)
+checked all 18 saved inventories across two profiles, three launch locations
+and three stages. All eight cached update skill files matched their tagged
+Git blobs. Across the repair, only the two project settings digests changed.
+Enabling the inherited plugin later in B changed only B's two user settings.
+
+The [pushed handoff](https://github.com/tvproductions/gzglite/actions/runs/51964046221)
+passed hosted verification. On Windows AMD64, the v0.2.1 control ZIP matched
+`SHA256SUMS` and the manifest matched the local annotated tag and commit.
+The extracted executable matched the control digest above. A private build
+from `d8848a3` used the same embedded payload as the earlier private build.
+Its executable SHA-256 was
+`30b6121f9ba1ef2ac1e9ffa1f74e8bc8f47f7ff2dbe05ce1cac5605b538477e1`.
+
+Both host cases passed `go test -v -count=1 ./internal/qualification -run '^TestInstalledLocalize$'`
+with the control in both slots and then with the private build. The expanded
+test invalidated the fingerprint independently through user and project edits.
+Each refusal preserved the edit. After restoring the input, the test checked
+the exact approved change and an empty repeat. The observed Go file modes
+and managed bytes survived each check.
+
+**Authenticated invocation remains open on both hosts.** Codex and Claude
+reported signed out with disposable copies of each saved profile's settings.
+With an isolated signed-in profile, start at the worktree root and invoke
+`gzgl-update` for a read-only review. Compare the loaded path and skill bytes
+with the lock, count every loaded source and recheck the separate Git control.
+Repeat with the candidate's own archive and catalog when selected.
 
 ## CLI fallback without plugins
 

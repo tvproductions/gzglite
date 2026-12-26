@@ -178,11 +178,12 @@ reviewed fixture override left one pinned source at each root and preserved
 the inherited source outside. A nested Claude launch still selected the
 user copy. Authenticated use and candidate replay remain open.
 
-**Next:** Review the [private build results](docs/qualification.md#reviewed-inherited-plugin-repair)
-against the [approved repair plan](docs/superpowers/plans/2026-12-26-localize.md).
-Both profiles loaded only the project pin at the root after repair.
-Keep authenticated use and replay with a selected candidate archive and
-catalog open.
+**Next:** Prove authenticated use of `gzgl-update` at the project root on
+Codex and Claude Code when isolated signed-in profiles are available.
+The [task 3 review](docs/qualification.md#installed-replay-and-invocation-status)
+confirmed one pinned source per repaired root. Both saved profiles were
+signed out on each host. Replay with the selected candidate's archive and
+catalog once the maintainer selects a release scope.
 
 GZ Lite v0.31.0 also repairs companion plugins. Keep that parity work open
 until Go can verify ownership and preserve native and vendored activation.
