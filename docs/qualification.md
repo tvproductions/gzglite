@@ -236,6 +236,58 @@ inherited skill after the root passed. This replay covers discovery with
 primed caches. Authenticated invocation and a shipped project-only repair
 remain open under [GZGL-12](../BACKLOG.md#gzgl-12--repair-activation-and-prove-the-fallback).
 
+## Reviewed inherited plugin repair
+
+GZGL-12 passed the Windows AMD64 project-root replay on a private build
+from `4b1cbf3eb27c1e99b506bee406c28e972c43b668`. Both CLIs reported
+0.2.1. The publisher tag and control payload identified the adoption.
+The later executable verified that older project's definition and component
+pins against the published tag. Its version label alone could not identify
+the project. The private build used Go 1.27.5 and PowerShell 7.6.11.
+
+| Input | SHA-256 |
+| --- | --- |
+| Published v0.2.1 Windows AMD64 ZIP | `ec51c843d80fceb0773334ab622680e2ffa4ec68c4de5e55c4b2c800e5c1abe9` |
+| Extracted control CLI | `67097847d65ac20ddcc5567faa29539e319467991b4a48ff97d64b7530057e9a` |
+| Private CLI | `8fc20ee1bea163e24c4136ed16c07bedcd40b4eef39305890b8c4fa9e403ec37` |
+| Private embedded payload | `c215023e36a9005c17e3a72d2acd67dc84b9a0d054e8410a501d64e28f34e942` |
+
+The cached ZIP and release manifest matched the published checksums.
+The annotated tag, peeled commit, manifest, extracted CLI and new project lock
+agreed. The [installed test](../internal/qualification/localize_test.go)
+first used the control for both executable paths. It configured both
+hosts and rejected the unknown command. With the private build as the test
+binary, both host cases passed against the published control. Each refused
+a stale review, applied the reviewed edit, preserved the original lock,
+instructions, README and user settings byte for byte, reported adoption and
+proposed zero further edits.
+
+A separate shared adoption used two isolated profiles with primed plugin
+caches. Catalogs, descriptors and skill files matched the
+v0.2.0 and v0.2.1 tags. Each row used a fresh process. Codex CLI 0.180.0
+reported enabled paths through the app server's `skills/list` response. Claude Code
+2.1.332 startup diagnostics identified plugin directories used for skill discovery. The replay compared
+the update skill file at each source against its tag.
+
+| Settings in the shared worktree | Root, both hosts | Nested Codex | Nested Claude | Separate Git control, both hosts |
+| --- | --- | --- | --- | --- |
+| A inherited v0.2.0 before repair | Both versions | Both versions | v0.2.0 | v0.2.0 |
+| B started clean | v0.2.1 | v0.2.1 | None | None |
+| A applied once per host | v0.2.1 | v0.2.1 | v0.2.0 | v0.2.0 |
+| B shared that checkout | v0.2.1 | v0.2.1 | None | None |
+| B enabled v0.2.0 afterwards | v0.2.1 | v0.2.1 | v0.2.0 | v0.2.0 |
+
+Each apply inserted one shared disable for `gzglite@gzglite-0-2-0`.
+Only the two reviewed host settings files changed. User settings and all
+managed pins retained their digests across CLI writes. After B enabled the
+older source outside, both profiles still proposed zero edits for each host.
+Launch Claude at the project root. The nested session inherited user scope.
+
+The offline tests cover private override eligibility, interrupted recovery
+and a subsequent reviewed upgrade on invented history. The installed check
+covers private CLI behavior and primed discovery. Authenticated invocation
+and candidate archive and catalog qualification remain open.
+
 ## CLI fallback without plugins
 
 In a separate Windows Go repository with empty plugin caches, the checksummed
