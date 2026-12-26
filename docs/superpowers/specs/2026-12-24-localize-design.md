@@ -1,8 +1,9 @@
 # Repair duplicate update plugins with `localize`
 
-**GZGL-12 · December 24, 2026 · Revised for maintainer review.** The
-maintainer selected the separate command. The first increment below covers
-one recorded host and the `gzglite` update plugin.
+**GZGL-12 · Approved December 26, 2026.** The maintainer approved the
+narrowed design at `2629d56` in the design review conversation. It covers
+one recorded host and the `gzglite` update plugin. The
+[implementation plan](../plans/2026-12-26-localize.md) tracks execution.
 
 ## What the replay proved
 

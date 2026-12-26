@@ -178,10 +178,10 @@ reviewed fixture override left one pinned source at each root and preserved
 the inherited source outside. A nested Claude launch still selected the
 user copy. Authenticated use and candidate replay remain open.
 
-**Next:** Review the [revised `localize` design](docs/superpowers/specs/2026-12-24-localize-design.md)
-for one recorded host at a time. The first increment covers a verified
-older `gzglite` update source. A project override can affect teammates who
-share that file. The preview must show that effect before approval.
+**Next:** Review the [implementation plan](docs/superpowers/plans/2026-12-26-localize.md)
+for the [approved `localize` design](docs/superpowers/specs/2026-12-24-localize-design.md).
+The first increment covers one recorded host and a verified older
+`gzglite` update source. Show the effect on teammates before approval.
 
 GZ Lite v0.31.0 also repairs companion plugins. Keep that parity work open
 until Go can verify ownership and preserve native and vendored activation.
