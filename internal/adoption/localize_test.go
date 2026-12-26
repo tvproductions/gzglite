@@ -75,7 +75,12 @@ func applyRepair(t *testing.T, tree worktree.Tree, build func() (change.Plan, er
 
 func (f repairFixture) plan(t *testing.T, host string) (change.Plan, error) {
 	t.Helper()
-	return Localize(t.Context(), f.tree, host, f.releases["0.2.0"], func(_ context.Context, h, v string) (bundle.Release, bundle.Payload, error) {
+	return f.withBuild(t, host, f.releases["0.2.0"])
+}
+
+func (f repairFixture) withBuild(t *testing.T, host string, build bundle.Release) (change.Plan, error) {
+	t.Helper()
+	return Localize(t.Context(), f.tree, host, build, func(_ context.Context, h, v string) (bundle.Release, bundle.Payload, error) {
 		if h != host || f.releases[v].Commit == "" {
 			return bundle.Release{}, bundle.Payload{}, fmt.Errorf("unexpected lookup")
 		}
@@ -464,5 +469,21 @@ func TestLocalizeThenFreshen(t *testing.T) {
 		}
 		put(t, filepath.Join(os.Getenv("CLAUDE_CONFIG_DIR"), "settings.json"), string(profile))
 		requireRepair(t, f, "claude", hostPaths["claude"])
+	}
+}
+
+func TestLocalizeSameVersionControl(t *testing.T) {
+	f := repairHistory(t).adopt(t, "codex")
+	build := f.releases["0.2.1"]
+	build.Commit = strings.Repeat("d", 40)
+	build.PayloadSHA256 = strings.Repeat("e", 64)
+	plan, err := f.withBuild(t, "codex", build)
+	if err != nil || len(plan.Findings) != 0 || !strings.Contains(plan.Target, f.releases["0.2.1"].Commit) {
+		t.Fatalf("published lock rejected: %v %v", err, plan.Findings)
+	}
+	build.Commit = f.releases["0.2.1"].Commit
+	plan, err = f.withBuild(t, "codex", build)
+	if err == nil && len(plan.Findings) == 0 {
+		t.Fatal("accepted different payload at the same commit")
 	}
 }

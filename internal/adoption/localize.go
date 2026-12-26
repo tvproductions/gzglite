@@ -59,7 +59,9 @@ func planLocalize(ctx context.Context, tree worktree.Tree, host string, build bu
 		return fmt.Errorf("invalid publisher identity")
 	}
 	var payload bundle.Payload
-	if release.Version == build.Version {
+	// A pre-release checkout may still carry the previous version label.
+	// Use the embedded definition only for the very same publisher commit.
+	if release.Commit == build.Commit {
 		if release != build {
 			return fmt.Errorf("locked release differs from running build")
 		}
