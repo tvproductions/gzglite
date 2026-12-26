@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -191,6 +192,8 @@ func TestLocalizeSources(t *testing.T) {
 		refuseRepair(t, f, host)
 		put(t, installs, fmt.Sprintf(`{"version":2,"plugins":{"%s":[{"scope":"user","gitCommitSha":"%s"}]}}`, oldPlugin, history.releases["0.2.0"].Commit))
 		requireRepair(t, f, host, hostPaths[host])
+		put(t, installs, fmt.Sprintf(`{"version":2,"plugins":{"%s":[{"scope":"project","projectPath":%q,"gitCommitSha":"%s"}]}}`, oldPlugin, f.tree.Root, history.releases["0.2.0"].Commit))
+		refuseRepair(t, f, host)
 		put(t, known, "{}")
 		refuseRepair(t, f, host)
 		put(t, file, string(original))
@@ -430,6 +433,9 @@ func TestLocalizeRecovery(t *testing.T) {
 			if err != nil || reviewed.Fingerprint == "" {
 				t.Fatal(err)
 			}
+			if cause != "alias" && reviewed.Fingerprint == review.Fingerprint {
+				t.Fatal("restored Git state accepted an earlier review")
+			}
 			if _, err = e.Recover(t.Context(), "localize", reviewed.Fingerprint); err != nil {
 				t.Fatal(err)
 			}
@@ -485,5 +491,54 @@ func TestLocalizeSameVersionControl(t *testing.T) {
 	plan, err = f.withBuild(t, "codex", build)
 	if err == nil && len(plan.Findings) == 0 {
 		t.Fatal("accepted different payload at the same commit")
+	}
+}
+
+func TestLocalizeCompanionRetirement(t *testing.T) {
+	f := repairHistory(t).adopt(t, "claude")
+	f.profile(t, "claude")
+	f.ignored(t, `{"enabledPlugins":{"gz-skills@gzglite-0-2-1":true}}`)
+	refuseRepair(t, f, "claude")
+}
+
+func TestLocalizeRegistryAlias(t *testing.T) {
+	root := t.TempDir()
+	alias := strings.ToUpper(root)
+	if runtime.GOOS != "windows" {
+		alias = filepath.Join(t.TempDir(), "alias")
+		if err := os.Symlink(root, alias); err != nil {
+			t.Fatal(err)
+		}
+	}
+	locked := bundle.Release{Repository: testfixture.Publisher, Commit: strings.Repeat("a", 40)}
+	const market = "gzglite-0-2-0"
+	reg := registrations{}
+	data := fmt.Sprintf(`{"%s":{"source":{"source":"git","url":"%s.git"}}}`, market, locked.Repository)
+	if err := reg.read("known_marketplaces", []byte(data)); err != nil {
+		t.Fatal(err)
+	}
+	data = fmt.Sprintf(`{"version":2,"plugins":{"%s":[{"scope":"user","gitCommitSha":"%s"},{"scope":"project","projectPath":%q,"gitCommitSha":"%s"}]}}`, oldPlugin, locked.Commit, alias, strings.Repeat("b", 40))
+	if err := reg.read("installed_plugins", []byte(data)); err != nil {
+		t.Fatal(err)
+	}
+	if reg.verify(market, locked, true, root, false) == nil {
+		t.Fatal("aliased conflicting project registration accepted")
+	}
+}
+
+func TestLocalizeUnsafeProfile(t *testing.T) {
+	f := repairHistory(t).adopt(t, "claude")
+	file := filepath.Join(os.Getenv("CLAUDE_CONFIG_DIR"), "settings.json")
+	if err := os.Symlink(filepath.Join(f.tree.Root, hostPaths["claude"]), file); err != nil {
+		if runtime.GOOS != "windows" {
+			t.Fatal(err)
+		}
+		if err := os.Link(filepath.Join(f.tree.Root, hostPaths["claude"]), file); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := f.plan(t, "claude")
+	if err != nil || len(p.Findings) != 1 || !strings.Contains(p.Findings[0], "profile") {
+		t.Fatalf("unsafe inherited settings read first: %v %v", p.Findings, err)
 	}
 }

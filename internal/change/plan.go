@@ -220,6 +220,29 @@ func CaptureFile(tree worktree.Tree, name string, limit int64) (Image, error) {
 	return inspectLimited(tree, filepath.ToSlash(name), false, limit, nil)
 }
 
+// ReadProfile reads one external settings file. Never expose the profile
+// location in planner errors. Lstat before opening to reject pipes and links.
+func ReadProfile(name string) (Image, error) {
+	const limit = 16 << 20
+	img := Absent()
+	info, err := os.Lstat(name)
+	if os.IsNotExist(err) {
+		return img, nil
+	}
+	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
+		return img, fmt.Errorf("unsafe profile input")
+	}
+	f, err := os.Open(name)
+	if err != nil {
+		return img, fmt.Errorf("cannot open profile input")
+	}
+	data, err := readLimited(f, limit)
+	if err != nil {
+		return img, fmt.Errorf("cannot read profile input")
+	}
+	return File(data, info.Mode()), nil
+}
+
 func readLimited(file *os.File, limit int64) ([]byte, error) {
 	defer file.Close()
 	if limit == 0 {

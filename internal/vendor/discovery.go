@@ -88,13 +88,14 @@ func observe(tree worktree.Tree, surface string, projected *change.Image, inputs
 		user = filepath.Join(dir, filepath.Base(path))
 	}
 	enabled := map[string]bool{}
-	data, err := os.ReadFile(user)
-	if err == nil {
-		if e := pluginLayer(surface, data, enabled); e != nil {
+	profile, err := change.ReadProfile(user)
+	if err != nil {
+		return "", err
+	}
+	if profile.Kind == "file" {
+		if e := pluginLayer(surface, profile.Data, enabled); e != nil {
 			return "", fmt.Errorf("invalid inherited %s settings", surface)
 		}
-	} else if !os.IsNotExist(err) {
-		return "", err
 	}
 	paths := []string{path}
 	if surface == "claude" {

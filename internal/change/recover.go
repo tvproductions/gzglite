@@ -29,7 +29,8 @@ func (e Engine) Recover(ctx context.Context, operation, fingerprint string) (Res
 	if j.State != "pending" || j.Operation != operation {
 		return Result{}, fmt.Errorf("no pending %s transaction", operation)
 	}
-	if err := e.checkLocalSettings(ctx, operation, j.Steps); err != nil {
+	eligibility, err := e.localSettingsEvidence(ctx, operation, j.Steps)
+	if err != nil {
 		return Result{}, err
 	}
 	r := e.restorePlan(j)
@@ -43,7 +44,7 @@ func (e Engine) Recover(ctx context.Context, operation, fingerprint string) (Res
 	if err != nil {
 		return r, err
 	}
-	token := digest(b)
+	token := digest(append(b, eligibility...))
 	if fingerprint == "" {
 		r.Fingerprint = token
 		r.Status = "preview"
@@ -165,14 +166,14 @@ func (e Engine) restorePlan(j journal) Result {
 
 // The journal describes bytes. An ignored settings file can become shared
 // without any byte change, so check eligibility for the entire batch first.
-func (e Engine) checkLocalSettings(ctx context.Context, operation string, steps []step) error {
+func (e Engine) localSettingsEvidence(ctx context.Context, operation string, steps []step) (string, error) {
 	if operation != "localize" {
-		return nil
+		return "", nil
 	}
 	for _, s := range steps {
 		if s.Path == worktree.ClaudeOverlay {
-			return e.Tree.CheckPrivateOverlay(ctx)
+			return e.Tree.PrivateOverlayEvidence(ctx)
 		}
 	}
-	return nil
+	return "", nil
 }

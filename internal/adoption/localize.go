@@ -90,20 +90,16 @@ func planLocalize(ctx context.Context, tree worktree.Tree, host string, build bu
 	p.Target = release.Repository + "@" + release.Commit + ":" + payload.Digest
 	p.Options["skill_source"] = lock.SkillSource
 	p.Observations = []string{fmt.Sprintf("%s locked at %s. Verify discovery in a fresh root session.", host, release.Commit)}
-	current, err := read(hostPaths[host])
+	layers, err := readLayers(tree, host, p, read)
 	if err != nil {
 		return err
 	}
-	source, err := PlanSkillSource(tree, payload, lock, Selection{Hosts: []string{host}, SkillSource: lock.SkillSource}, map[string]change.Image{host: current})
+	source, err := PlanSkillSource(tree, payload, lock, Selection{Hosts: []string{host}, SkillSource: lock.SkillSource}, map[string]change.Image{host: layers.project.image})
 	if err != nil || len(source.Changes) != 0 || len(source.Findings) != 0 {
 		return fmt.Errorf("reconcile %s companion skills before repair", host)
 	}
 	maps.Copy(p.Inputs, source.Inputs)
 	if err := checkUpdateCopies(tree, p.Inputs, host); err != nil {
-		return err
-	}
-	layers, err := readLayers(tree, host, p, read)
-	if err != nil {
 		return err
 	}
 	want := nativeKeys(host, release, payload)
@@ -112,11 +108,13 @@ func planLocalize(ctx context.Context, tree worktree.Tree, host string, build bu
 		return err
 	}
 	if len(changes.local) > 0 {
-		if err := tree.CheckPrivateOverlay(ctx); err != nil {
+		evidence, err := tree.PrivateOverlayEvidence(ctx)
+		if err != nil {
 			return err
 		}
+		p.Options["overlay_evidence"] = evidence
 	}
-	return layers.edit(tree, host, release, want, changes, p)
+	return layers.edit(host, release, payload.Marketplace, want, changes, p)
 }
 
 type repairs struct {
@@ -135,7 +133,7 @@ func (l layers) decide(ctx context.Context, host string, locked bundle.Release, 
 	if _, ok := l.project.markets[payload.Marketplace]; !ok {
 		return edits, fmt.Errorf("missing project marketplace")
 	}
-	if err := l.verify(host, payload.Marketplace, locked); err != nil {
+	if err := l.verify(host, payload.Marketplace, locked, false); err != nil {
 		return edits, err
 	}
 	if _, ok := l.local.plugins[selected]; ok {
@@ -173,12 +171,10 @@ func (l layers) decide(ctx context.Context, host string, locked bundle.Release, 
 		if err != nil || old.Marketplace != market || r.Version != version || !validRelease(r) || r.Repository != locked.Repository || old.Digest != r.PayloadSHA256 {
 			return edits, fmt.Errorf("cannot verify published %s catalog %s", host, market)
 		}
-		if err := l.verify(host, market, r); err != nil {
+		if err := l.verify(host, market, r, user); err != nil {
 			return edits, err
 		}
-		if user && !l.hasUserSource(host, market) {
-			return edits, fmt.Errorf("missing inherited publisher evidence for %s", market)
-		}
+
 		options[market] = r.Commit + ":" + r.PayloadSHA256
 		if local {
 			edits.local[id] = "local"
@@ -197,14 +193,7 @@ func (l layers) decide(ctx context.Context, host string, locked bundle.Release, 
 	return edits, nil
 }
 
-func (l layers) hasUserSource(host, market string) bool {
-	if _, ok := l.user.markets[market]; ok {
-		return true
-	}
-	return host == "claude" && l.registry.known[market] != nil
-}
-
-func (l layers) verify(host, market string, r bundle.Release) error {
+func (l layers) verify(host, market string, r bundle.Release, inherited bool) error {
 	declared := false
 	for _, layer := range []settingsLayer{l.user, l.project, l.local} {
 		value, exists := layer.markets[market]
@@ -216,8 +205,12 @@ func (l layers) verify(host, market string, r bundle.Release) error {
 		}
 		declared = true
 	}
+	_, userPin := l.user.markets[market]
 	if host == "claude" {
-		return l.registry.verify(market, r, declared, l.root)
+		return l.registry.verify(market, r, declared, l.root, inherited && !userPin)
+	}
+	if inherited && !userPin {
+		return fmt.Errorf("missing inherited marketplace evidence for %s", market)
 	}
 	if !declared {
 		return fmt.Errorf("missing pinned Codex marketplace %s", market)

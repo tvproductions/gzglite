@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -106,31 +105,21 @@ func readLayers(tree worktree.Tree, host string, p *change.Plan, read func(strin
 	}
 	profileRead := func(rel string) (change.Image, error) {
 		file := filepath.Join(dir, rel)
-		img := change.Absent()
-		info, e := os.Lstat(file)
-		if e == nil {
-			if !info.Mode().IsRegular() {
-				return img, fmt.Errorf("unsafe %s profile input", host)
+		img, err := change.ReadProfile(file)
+		if err != nil {
+			return img, fmt.Errorf("unsafe %s profile input", host)
+		}
+		if img.Kind == "file" {
+			info, e := os.Stat(file)
+			if e != nil {
+				return img, fmt.Errorf("cannot inspect %s profile input", host)
 			}
 			for _, name := range []string{path, localSettings} {
 				target, e := os.Stat(filepath.Join(tree.Root, name))
-				if e == nil && os.SameFile(info, target) {
+				if e != nil && !os.IsNotExist(e) || target != nil && os.SameFile(info, target) {
 					return img, fmt.Errorf("%s profile aliases project settings", host)
 				}
 			}
-			handle, e := os.Open(file)
-			if e != nil {
-				return img, fmt.Errorf("cannot open %s profile input", host)
-			}
-			defer handle.Close()
-			const limit = 16 << 20
-			data, e := io.ReadAll(io.LimitReader(handle, limit+1))
-			if e != nil || len(data) > limit {
-				return img, fmt.Errorf("cannot read %s profile input", host)
-			}
-			img = change.File(data, info.Mode())
-		} else if !os.IsNotExist(e) {
-			return img, fmt.Errorf("cannot inspect %s profile input", host)
 		}
 		identity := img.Identity()
 		p.Options["profile:"+rel] = fmt.Sprintf("%x", sha256.Sum256([]byte(file+"\x00"+identity.Kind+"\x00"+identity.SHA256)))
@@ -187,7 +176,7 @@ func (reg *registrations) read(name string, data []byte) error {
 	return nil
 }
 
-func (reg registrations) verify(market string, r bundle.Release, pinned bool, root string) error {
+func (reg registrations) verify(market string, r bundle.Release, pinned bool, root string, requireUser bool) error {
 	conflict := fmt.Errorf("incomplete or conflicting Claude registration for %s", market)
 	known, exists := reg.known[market]
 	if exists {
@@ -201,7 +190,7 @@ func (reg registrations) verify(market string, r bundle.Release, pinned bool, ro
 		}
 	}
 	raw, installed := reg.installed["gzglite@"+market]
-	matched := false
+	matched, user := false, false
 	if installed {
 		rows, ok := raw.([]any)
 		if !ok || len(rows) == 0 {
@@ -211,12 +200,21 @@ func (reg registrations) verify(market string, r bundle.Release, pinned bool, ro
 			entry, _ := row.(map[string]any)
 			switch entry["scope"] {
 			case "user":
+				user = true
 			case "local", "project":
 				project, _ := entry["projectPath"].(string)
 				if !filepath.IsAbs(project) {
 					return conflict
 				}
-				if filepath.Clean(project) != filepath.Clean(root) {
+				directory, err := os.Stat(project)
+				if err != nil || !directory.IsDir() {
+					return conflict
+				}
+				current, err := os.Stat(root)
+				if err != nil {
+					return conflict
+				}
+				if !os.SameFile(directory, current) {
 					continue
 				}
 			default:
@@ -228,7 +226,7 @@ func (reg registrations) verify(market string, r bundle.Release, pinned bool, ro
 			matched = true
 		}
 	}
-	if exists != matched || !pinned && !matched {
+	if requireUser && !user || exists != matched || !pinned && !matched {
 		return conflict
 	}
 	return nil

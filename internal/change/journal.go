@@ -262,8 +262,12 @@ func (e Engine) Apply(ctx context.Context, fingerprint string, build func() (Pla
 	if err := e.association(ctx); err != nil {
 		return r, err
 	}
-	if err := e.checkLocalSettings(ctx, p.Operation, steps); err != nil {
+	evidence, err := e.localSettingsEvidence(ctx, p.Operation, steps)
+	if err != nil {
 		return r, err
+	}
+	if evidence != p.Options["overlay_evidence"] {
+		return r, fmt.Errorf("local settings eligibility changed")
 	}
 	if prev.State != "" {
 		// Retain the previous recovery copies even when a later operation starts.

@@ -11,10 +11,9 @@ import (
 	"github.com/pelletier/go-toml/v2/unstable"
 	"github.com/tvproductions/gzglite/internal/bundle"
 	"github.com/tvproductions/gzglite/internal/change"
-	"github.com/tvproductions/gzglite/internal/worktree"
 )
 
-func (l layers) edit(tree worktree.Tree, host string, locked bundle.Release, want Groups, edits repairs, p *change.Plan) error {
+func (l layers) edit(host string, locked bundle.Release, market string, want Groups, edits repairs, p *change.Plan) error {
 	group, _ := pluginGroups(host)
 	for _, local := range []bool{true, false} {
 		layer, keys, path, audience := l.project, edits.shared, hostPaths[host], "shared project (affects teammates)"
@@ -79,7 +78,7 @@ func (l layers) edit(tree worktree.Tree, host string, locked bundle.Release, wan
 		}
 		if local {
 			overlay, err := parseClaudeOverlay(data)
-			if err != nil || overlay.check("", want) != nil {
+			if err != nil || overlay.check("", want) != nil || overlay.check(market, Groups{}) != nil {
 				return fmt.Errorf("reconcile local plugin choices before repair")
 			}
 		} else {

@@ -3,6 +3,7 @@ package worktree
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,17 +13,42 @@ import (
 // ClaudeOverlay is eligible for checkout-only edits while it remains private.
 const ClaudeOverlay = ".claude/settings.local.json"
 
-// CheckPrivateOverlay requires a positive ignored, untracked listing. Git
+// PrivateOverlayEvidence requires a positive ignored, untracked listing. Git
 // excludes tracked paths even when an ignore rule would otherwise match.
-func (tree Tree) CheckPrivateOverlay(ctx context.Context) error {
-	if _, err := tree.ProfileDirectory("claude"); err != nil {
-		return err
+func (tree Tree) PrivateOverlayEvidence(ctx context.Context) (string, error) {
+	dir, err := tree.ProfileDirectory("claude")
+	if err != nil {
+		return "", err
+	}
+	target, err := os.Lstat(filepath.Join(tree.Root, ClaudeOverlay))
+	if err != nil || !target.Mode().IsRegular() {
+		return "", fmt.Errorf("invalid %s", ClaudeOverlay)
+	}
+	for _, name := range []string{"settings.json", "settings.local.json", "plugins/known_marketplaces.json", "plugins/installed_plugins.json"} {
+		entry, e := os.Stat(filepath.Join(dir, name))
+		if e != nil && !os.IsNotExist(e) || entry != nil && os.SameFile(entry, target) {
+			return "", fmt.Errorf("unsafe Claude settings alias")
+		}
 	}
 	out, err := tree.listFiles(ctx, "--others", "--ignored", "--exclude-standard", "--", ClaudeOverlay)
 	if err != nil || !bytes.Equal(out, []byte(ClaudeOverlay+"\x00")) {
-		return fmt.Errorf("%s must be ignored and untracked", ClaudeOverlay)
+		return "", fmt.Errorf("%s must be ignored and untracked", ClaudeOverlay)
 	}
-	return nil
+	// A force-add followed by removal from the index restores the same
+	// bytes and eligibility. Bind the review to the observed Git inputs too.
+	evidence := sha256.New()
+	for _, file := range []string{filepath.Join(tree.GitDir, "index"), filepath.Join(tree.Root, ".gitignore"), filepath.Join(tree.Root, ".claude", ".gitignore"), filepath.Join(tree.GitDir, "info", "exclude")} {
+		info, e := os.Stat(file)
+		if os.IsNotExist(e) {
+			fmt.Fprintln(evidence, "missing")
+			continue
+		}
+		if e != nil || !info.Mode().IsRegular() {
+			return "", fmt.Errorf("cannot inspect local Git eligibility")
+		}
+		fmt.Fprintln(evidence, info.Size(), info.ModTime().UnixNano())
+	}
+	return fmt.Sprintf("%x", evidence.Sum(nil)), nil
 }
 
 // ProfileDirectory rejects a profile that aliases the worktree settings,
